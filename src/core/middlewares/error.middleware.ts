@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../errors/AppError'
+import { PrettifyLimitError } from '../errors/PrettifyLimitError'
 
 export const globalErrorHandler = (
   err: any,
@@ -10,7 +11,13 @@ export const globalErrorHandler = (
   let statusCode = err.statusCode || 500
   let message = err.message || 'Internal Server Error'
 
-  // 0. Handle our custom AppErrors first!
+  // 0a. Handle PrettifyLimitError — returns structured payload, not just a message
+  if (err instanceof PrettifyLimitError) {
+    res.status(422).json(err.payload)
+    return
+  }
+
+  // 0b. Handle our custom AppErrors first!
   if (err instanceof AppError) {
     statusCode = err.statusCode
     message = err.message

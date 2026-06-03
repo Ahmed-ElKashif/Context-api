@@ -546,6 +546,30 @@
       ]
     },
     {
+      "name": "✨ Prettify  (/api/prettify)",
+      "item": [
+        {
+          "name": "Format Document",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/prettify/{{docId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "description": "Transforms unstructured Word, Excel, or TextSnippet documents into a clean, structured JSON schema."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Admin",
       "item": [
         {

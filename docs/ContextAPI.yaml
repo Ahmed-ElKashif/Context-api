@@ -49,6 +49,8 @@ tags:
     description: "Global vector search and multi-document synthesis."
   - name: "Comparison"
     description: "Deep semantic analysis and cross-examination between two documents."
+  - name: "Prettify"
+    description: "AI-powered structural formatting of documents."
 
 components:
   securitySchemes:
@@ -146,6 +148,19 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    PrettifyLimitError422:
+      description: "Unprocessable Entity - The document exceeds Prettify size limits."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            properties:
+              error: { type: "string", example: "PRETTIFY_LIMIT_EXCEEDED" }
+              fileType: { type: "string", example: "Excel" }
+              limit: { type: "object" }
+              actual: { type: "object" }
+              message: { type: "string" }
+              suggestion: { type: "string" }
 
 security:
   - bearerAuth: []
@@ -377,3 +392,42 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/prettify/{documentId}:
+    post:
+      tags: ["Prettify"]
+      summary: "Format a document into structured JSON ⚡"
+      description: "Transforms unstructured Word, Excel, or TextSnippet documents into a clean, structured JSON schema."
+      operationId: "prettifyDocument"
+      parameters:
+        - name: "documentId"
+          in: "path"
+          required: true
+          description: "Unique Document ID"
+          schema: { type: "string" }
+      responses:
+        "200":
+          description: "Structured JSON representing the formatted document."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                properties:
+                  success: { type: "boolean" }
+                  data: { type: "object" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "Forbidden - You do not own this document."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/PrettifyLimitError422" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/InternalServer" }
+        "504":
+          description: "Gateway Timeout - The AI model timed out analyzing the document."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }

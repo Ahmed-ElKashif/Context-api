@@ -11,6 +11,7 @@ import { FolderOrganizerService } from '../features/ai/organizer/folder-organize
 import { FolderProposerService } from '../features/ai/organizer/folder-proposer.service'
 import { DocumentChatService } from '../features/documents/chat/document-chat.service'
 import { ComparisonService } from '../features/comparison/comparison.service'
+import { PrettifyAgentService } from '../features/ai/prettify/prettify-agent.service'
 
 /**
  * @description Central model registry. Instantiates all LangChain model objects once
@@ -131,6 +132,15 @@ export class ModelRegistry {
       new ChatOpenAI({
         model: 'gpt-4o-mini',
         temperature: 0.3 // Higher temp for collaborative thought partner
+      })
+    )
+
+    // ─── Prettify Agent (GPT-4o-mini — structured document formatting) ──────
+    PrettifyAgentService.init(
+      new ChatOpenAI({
+        model: 'gpt-4o-mini',
+        temperature: 0.1,   // Low — structured output must be deterministic
+        maxTokens: 4096     // Explicitly capped for JSON output
       })
     )
 

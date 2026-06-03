@@ -17,6 +17,7 @@ export interface IDocument extends Document {
   cognitiveScore?: number
   cognitiveReason?: string
 
+  prettifiedJson?: Record<string, any> | null
   summary?: string
   tags: string[]
   extractedText?: string
@@ -67,6 +68,7 @@ const documentSchema = new Schema<IDocument>(
     },
     cognitiveReason: { type: String },
 
+    prettifiedJson: { type: Schema.Types.Mixed, default: null },
     summary: { type: String },
     tags: { type: [String], default: [] },
     extractedText: { type: String },
