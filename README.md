@@ -45,7 +45,7 @@
 [![Context Web Frontend](https://img.shields.io/badge/🔗_Paired_With-Context_Web-61DAFB?style=flat-square)](https://github.com/youssef1232004/context-mvp-front)
 [![Context Mobile App](https://img.shields.io/badge/🔗_Paired_With-Context_Mobile-000020?style=flat-square)](https://github.com/youssef1232004/context-mobile)
 [![Context Desktop](https://img.shields.io/badge/🔗_Paired_With-Context_Desktop-2563EB?style=flat-square)](https://github.com/Ahmed-ElKashif/Context-Desktop)
-
+[![Context Local API (Ollama)](https://img.shields.io/badge/🔗_Paired_With-Context_Local_API_(Ollama)-000000?style=flat-square)](<OLLAMA_GITHUB_REPO_URL>)
 </div>
 
 ---
