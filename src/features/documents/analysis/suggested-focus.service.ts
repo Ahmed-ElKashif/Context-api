@@ -24,7 +24,10 @@ export interface SuggestedFocusResult {
   isUnread:      boolean
   cloudinaryUrl?: string
   summary?:      string
+  tags:          string[]
   score:         number
+  createdAt:     Date
+  updatedAt:     Date
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -64,7 +67,7 @@ export class SuggestedFocusService {
   static async getTopFocusDocuments(userId: string): Promise<SuggestedFocusResult[]> {
     const docs = await DocumentModel
       .find({ user: userId, aiStatus: 'Analyzed' })
-      .select('title fileType cognitiveLoad cognitiveScore aiStatus isUnread cloudinaryUrl summary createdAt')
+      .select('title fileType cognitiveLoad cognitiveScore aiStatus isUnread cloudinaryUrl summary tags createdAt updatedAt')
       .lean()
 
     const scored = docs.map((doc) => ({
@@ -77,6 +80,9 @@ export class SuggestedFocusService {
       isUnread:      doc.isUnread,
       cloudinaryUrl: doc.cloudinaryUrl,
       summary:       doc.summary,
+      tags:          doc.tags || [],
+      createdAt:     doc.createdAt,
+      updatedAt:     doc.updatedAt,
       score: SuggestedFocusService.scoreDocument({
         cognitiveLoad: doc.cognitiveLoad,
         createdAt:     doc.createdAt,

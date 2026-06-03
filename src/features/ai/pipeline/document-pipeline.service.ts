@@ -192,12 +192,13 @@ export class DocumentPipelineService {
         await DocumentModel.findByIdAndUpdate(id, { aiStatus: 'Failed' })
 
         try {
-          const fallbackDoc = await DocumentModel.findById(id).select('user')
+          const fallbackDoc = await DocumentModel.findById(id).select('user title')
           if (fallbackDoc && fallbackDoc.user) {
             aiEvents.emit('status-update', {
               userId: fallbackDoc.user.toString(),
               documentId: id,
-              aiStatus: 'Failed'
+              aiStatus: 'Failed',
+              document: fallbackDoc
             })
           }
         } catch (emitErr) {
