@@ -190,6 +190,7 @@ export class UploadService {
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i]
+      //Fixed for mobile devices file name issues
       let originalName = Buffer.from(file.originalname, 'latin1').toString('utf8')
       try {
         originalName = decodeURIComponent(originalName)

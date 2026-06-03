@@ -4,10 +4,12 @@ import { AppError } from '../../core/errors/AppError'
 import { COOKIE_NAME } from '../../core/middlewares/auth.middleware'
 import { User } from '../users/user.model'
 
-const COOKIE_OPTIONS = {
+import { CookieOptions } from 'express'
+
+const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax' as const,
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
   path: '/'
 }
@@ -23,11 +25,9 @@ export const register = async (req: Request, res: Response, next: NextFunction):
     }
     res.cookie(COOKIE_NAME, result.token!, COOKIE_OPTIONS)
 
-    const isNativeClient = req.headers['client-type'] === 'native'
-
     res.status(201).json({
       success: true,
-      token: isNativeClient ? result.token : undefined,
+      token: result.token,
       user: {
         id: result.user?._id,
         fullName: result.user?.fullName,
@@ -60,11 +60,9 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     }
     res.cookie(COOKIE_NAME, result.token!, COOKIE_OPTIONS)
 
-    const isNativeClient = req.headers['client-type'] === 'native'
-
     res.status(200).json({
       success: true,
-      token: isNativeClient ? result.token : undefined,
+      token: result.token,
       user: {
         id: result.user?._id,
         fullName: result.user?.fullName,
@@ -121,7 +119,11 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
     await req.user.save()
   }
   
-  res.clearCookie(COOKIE_NAME, { path: '/' })
+  res.clearCookie(COOKIE_NAME, { 
+    path: '/',
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+  })
   res.status(200).json({ success: true, message: 'Logged out.' })
 }
 
