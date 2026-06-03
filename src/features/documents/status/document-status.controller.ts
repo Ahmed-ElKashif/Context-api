@@ -45,17 +45,19 @@ export const streamDocumentStatuses = async (
 
     // Set headers for Server-Sent Events (SSE)
     res.setHeader('Content-Type', 'text/event-stream')
-    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Cache-Control', 'no-cache, no-transform') // no-transform disables compression buffering
     res.setHeader('Connection', 'keep-alive')
     res.setHeader('X-Accel-Buffering', 'no') // Disable proxy buffering (e.g. Nginx)
 
     // Send initial handshake event
     res.write('retry: 10000\n') // Ask client to retry connection every 10s if closed
     res.write(`data: ${JSON.stringify({ connected: true })}\n\n`)
+    if (typeof (res as any).flush === 'function') (res as any).flush() // Force flush if compression is active
 
     const onStatusUpdate = (event: { userId: string; documentId: string; aiStatus: string; document?: any }) => {
       if (event.userId === userId) {
         res.write(`data: ${JSON.stringify(event)}\n\n`)
+        if (typeof (res as any).flush === 'function') (res as any).flush() // Force flush
       }
     }
 
