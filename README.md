@@ -255,6 +255,17 @@ Returns: `synthesis`, `similarityPercentage`, `similarities`, `differences`, `un
 </details>
 
 <details>
+<summary><b>✨ Prettify — <code>/api/prettify</code></b></summary>
+
+| Method | Route          | Description                                                                 |
+| ------ | -------------- | --------------------------------------------------------------------------- |
+| `POST` | `/:documentId` | ⚡ Transform unformatted documents (Word, Excel, Text) into structured JSON |
+
+> **Note:** Prettify uses a fail-fast O(1) synchronous limit enforcer to prevent huge documents from consuming excessive AI budget. Supported sizes are capped at 750 cells for Excel, 15k chars for Word, and 8k chars for TextSnippets. Uses `gpt-4o-mini` with strictly enforced Zod schemas.
+
+</details>
+
+<details>
 <summary><b>🛡️ Admin — <code>/api/admin</code></b> <em>(admin role required — internal only)</em></summary>
 
 | Method  | Route                | Description                                 |

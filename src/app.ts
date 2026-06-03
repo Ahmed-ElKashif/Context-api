@@ -20,6 +20,7 @@ import folderRoutes from './features/folders/folder.routes'
 import comparisonRoutes from './features/comparison/comparison.routes'
 import settingsRoutes from './features/settings/settings.routes'
 import paymentRoutes from './features/payments/payment.routes'
+import prettifyRoutes from './features/prettify/prettify.routes'
 
 import { analyticsMiddleware } from './core/middlewares/analytics.middleware'
 import { csrfProtection } from './core/middlewares/csrf.middleware'
@@ -142,6 +143,7 @@ app.use('/api/documents', documentRoutes)
 app.use('/api/ai', aiRoutes)
 app.use('/api/folders', folderRoutes)
 app.use('/api/comparison', comparisonRoutes)
+app.use('/api/prettify', prettifyRoutes)
 app.use('/api/admin', adminRoutes) // Admin routes (must be last to avoid conflicts) 
 app.use('/api/analytics', analyticsRoutes) // Analytics routes (after all other routes so it can track them)
 

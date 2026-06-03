@@ -54,7 +54,12 @@ export const streamDocumentStatuses = async (
     res.write(`data: ${JSON.stringify({ connected: true })}\n\n`)
     if (typeof (res as any).flush === 'function') (res as any).flush() // Force flush if compression is active
 
-    const onStatusUpdate = (event: { userId: string; documentId: string; aiStatus: string; document?: any }) => {
+    const onStatusUpdate = (event: {
+      userId: string
+      documentId: string
+      aiStatus: string
+      document?: any
+    }) => {
       if (event.userId === userId) {
         res.write(`data: ${JSON.stringify(event)}\n\n`)
         if (typeof (res as any).flush === 'function') (res as any).flush() // Force flush
