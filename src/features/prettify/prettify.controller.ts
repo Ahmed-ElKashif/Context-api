@@ -8,8 +8,8 @@ export const prettifyDocument = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const documentId = req.params.documentId
-    const userId = (req as any).user._id
+    const documentId = req.params.documentId as string
+    const userId = (req as any).user._id as string
 
     // Prettify logic
     const result = await PrettifyService.prettify(documentId, userId)
