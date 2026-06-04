@@ -2,6 +2,9 @@ import { Request, Response, NextFunction } from 'express'
 import { PrettifyService } from './prettify.service'
 import { estimateTokens } from '../../core/services/token-budget.service'
 
+const PRETTIFY_MODEL = 'gpt-4o-mini'
+const SYSTEM_PROMPT_TOKEN_OVERHEAD = 500
+
 export const prettifyDocument = async (
   req: Request,
   res: Response,
@@ -9,19 +12,19 @@ export const prettifyDocument = async (
 ): Promise<void> => {
   try {
     const documentId = req.params.documentId as string
-    const userId = (req as any).user._id as string
+    const userId = req.user?._id?.toString() || (req as any).user?.id
     const force = req.query.force === 'true'
 
     // Prettify logic
-    const result = await PrettifyService.prettify(documentId, userId, force)
+    const { data: result, cached } = await PrettifyService.prettify(documentId, userId, force)
 
-    // Log the tokens used if this was not a cache hit (which we roughly estimate)
-    // Cache hits would be caught early in the service and returned
-    // We add ~500 for system prompt overhead
-    res.locals.aiMeta = {
-      model: 'gpt-4o-mini',
-      tokensUsed: estimateTokens(JSON.stringify(result)) + 500,
-      operation: 'prettify'
+    // Log the tokens used if this was not a cache hit
+    if (!cached) {
+      res.locals.aiMeta = {
+        model: PRETTIFY_MODEL,
+        tokensUsed: estimateTokens(JSON.stringify(result)) + SYSTEM_PROMPT_TOKEN_OVERHEAD,
+        operation: 'prettify'
+      }
     }
 
     res.status(200).json({

@@ -17,20 +17,20 @@ describe('PrettifyAgentService', () => {
   })
 
   it('uses Excel schema for Excel files', async () => {
-    mockInvoke.mockResolvedValue({ type: 'spreadsheet', sheets: [] })
+    mockInvoke.mockResolvedValue({ type: 'spreadsheet', sheets: [{name: 'Sheet1', headers: [], rows: []}] })
     await PrettifyAgentService.prettify('text', 'Excel')
     expect(mockWithStructuredOutput).toHaveBeenCalledWith(ExcelPrettifySchema)
   })
 
   it('uses Document schema for Word files', async () => {
-    mockInvoke.mockResolvedValue({ type: 'document', sections: [] })
+    mockInvoke.mockResolvedValue({ type: 'document', sections: [{heading: 'H1', level: 1}] })
     await PrettifyAgentService.prettify('text', 'Word')
     expect(mockWithStructuredOutput).toHaveBeenCalledWith(DocumentPrettifySchema)
   })
 
   it('retries with stripped text if first parse fails', async () => {
     mockInvoke.mockRejectedValueOnce(new Error('Parse error'))
-    mockInvoke.mockResolvedValueOnce({ type: 'document', sections: [] })
+    mockInvoke.mockResolvedValueOnce({ type: 'document', sections: [{heading: 'H1', level: 1}] })
     
     const result = await PrettifyAgentService.prettify('text!@#$', 'Word')
     

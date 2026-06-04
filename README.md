@@ -37,15 +37,16 @@
 <br/>
 
 [![OpenAPI Docs](https://img.shields.io/badge/📖_Public_API_Spec-docs/ContextAPI.yaml-4F46E5?style=flat-square)](./docs/ContextAPI.yaml)
-[![Postman Public](https://img.shields.io/badge/🧪_Public_Postman_Collection-Import_Ready-FF6C37?style=flat-square)](./docs/postman/Context%20API%20(Public).postman_collection.json)
-[![Postman Internal](https://img.shields.io/badge/🔒_Internal_Postman_Collection-Import_Ready-7C3AED?style=flat-square)](./docs/postman/Context%20API%20(Internal).postman_collection.json)
+[![Postman Public](https://img.shields.io/badge/🧪_Public_Postman_Collection-Import_Ready-FF6C37?style=flat-square)](<./docs/postman/Context%20API%20(Public).postman_collection.json>)
+[![Postman Internal](https://img.shields.io/badge/🔒_Internal_Postman_Collection-Import_Ready-7C3AED?style=flat-square)](<./docs/postman/Context%20API%20(Internal).postman_collection.json>)
 
 <br/>
 
-[![Context Local API (Ollama)](https://img.shields.io/badge/🔗_Paired_With-Context_Local_API_(Ollama)-111827?style=flat-square)](https://github.com/Ahmed-ElKashif/Context-api-ollama)
+[![Context Local API (Ollama)](<https://img.shields.io/badge/🔗_Paired_With-Context_Local_API_(Ollama)-111827?style=flat-square>)](https://github.com/Ahmed-ElKashif/Context-api-ollama)
 [![Context Web Frontend](https://img.shields.io/badge/🔗_Paired_With-Context_Web_Frontend-61DAFB?style=flat-square)](https://github.com/youssef1232004/context-mvp-front)
 [![Context Mobile App](https://img.shields.io/badge/🔗_Paired_With-Context_Mobile_App-10B981?style=flat-square)](https://github.com/youssef1232004/context-mobile)
 [![Context Desktop App](https://img.shields.io/badge/🔗_Paired_With-Context_Desktop_App-2563EB?style=flat-square)](https://github.com/Ahmed-ElKashif/Context-Desktop)
+
 </div>
 
 ---
@@ -197,15 +198,15 @@ HTTP Request
 <details>
 <summary><b>📄 Documents — <code>/api/documents</code></b></summary>
 
-| Method   | Route              | Description                                          |
-| -------- | ------------------ | ---------------------------------------------------- |
-| `POST`   | `/upload`          | Upload files OR text snippets → triggers AI pipeline |
-| `GET`    | `/`                | Paginated list with sort/filter                      |
-| `GET`    | `/:id`             | Get single document by ID                            |
-| `DELETE` | `/:id`             | Delete document and its vector embeddings            |
+| Method   | Route              | Description                                                     |
+| -------- | ------------------ | --------------------------------------------------------------- |
+| `POST`   | `/upload`          | Upload files OR text snippets → triggers AI pipeline            |
+| `GET`    | `/`                | Paginated list with sort/filter                                 |
+| `GET`    | `/:id`             | Get single document by ID                                       |
+| `DELETE` | `/:id`             | Delete document and its vector embeddings                       |
 | `GET`    | `/suggested-focus` | 🎯 Top-2 documents ranked by cognitiveLoad + recency + isUnread |
-| `GET`    | `/:id/chat`        | Fetch RAG chat history                               |
-| `POST`   | `/:id/chat`        | ⚡ Chat with document (RAG)                          |
+| `GET`    | `/:id/chat`        | Fetch RAG chat history                                          |
+| `POST`   | `/:id/chat`        | ⚡ Chat with document (RAG)                                     |
 
 > **Deduplication:** SHA-256 fingerprint check prevents re-uploading the same file.
 > **Folder-aware uploads:** Pass `clientPaths` to recreate your original folder structure.
@@ -216,14 +217,14 @@ HTTP Request
 <details>
 <summary><b>📁 Folders — <code>/api/folders</code></b></summary>
 
-| Method   | Route         | Description                                        |
-| -------- | ------------- | -------------------------------------------------- |
-| `GET`    | `/tree`       | Full folder tree                                   |
-| `POST`   | `/`           | Create folder                                      |
-| `PUT`    | `/:id`        | Rename / move folder                               |
-| `DELETE` | `/:id`        | Delete folder                                      |
-| `GET`    | `/:id/download` | Download folder contents as ZIP archive          |
-| `POST`   | `/propose`    | ⚡ AI proposes a full-library semantic folder tree |
+| Method   | Route           | Description                                        |
+| -------- | --------------- | -------------------------------------------------- |
+| `GET`    | `/tree`         | Full folder tree                                   |
+| `POST`   | `/`             | Create folder                                      |
+| `PUT`    | `/:id`          | Rename / move folder                               |
+| `DELETE` | `/:id`          | Delete folder                                      |
+| `GET`    | `/:id/download` | Download folder contents as ZIP archive            |
+| `POST`   | `/propose`      | ⚡ AI proposes a full-library semantic folder tree |
 
 </details>
 
@@ -242,11 +243,11 @@ HTTP Request
 <details>
 <summary><b>🔍 Comparison — <code>/api/comparison</code></b></summary>
 
-| Method | Route      | Description                                                                        |
-| ------ | ---------- | ---------------------------------------------------------------------------------- |
+| Method | Route      | Description                                                                     |
+| ------ | ---------- | ------------------------------------------------------------------------------- |
 | `POST` | `/compare` | ⚡ Deep-compare two documents (Llama 3.3 70B → 8B → GPT-4o-mini fallback chain) |
-| `GET`  | `/chat`    | Fetch dual-document RAG chat history                                              |
-| `POST` | `/chat`    | ⚡ Chat grounded across both documents simultaneously                             |
+| `GET`  | `/chat`    | Fetch dual-document RAG chat history                                            |
+| `POST` | `/chat`    | ⚡ Chat grounded across both documents simultaneously                           |
 
 Returns: `synthesis`, `similarityPercentage`, `similarities`, `differences`, `uniqueToA`, `uniqueToB`.
 
@@ -295,10 +296,10 @@ Returns: `synthesis`, `similarityPercentage`, `similarities`, `differences`, `un
 <details>
 <summary><b>💳 Payments — <code>/api/payments</code></b> <em>(internal only)</em></summary>
 
-| Method | Route      | Description                    |
-| ------ | ---------- | ------------------------------ |
-| `POST` | `/request` | Initiate a payment request     |
-| `GET`  | `/history` | Fetch user payment history     |
+| Method | Route      | Description                |
+| ------ | ---------- | -------------------------- |
+| `POST` | `/request` | Initiate a payment request |
+| `GET`  | `/history` | Fetch user payment history |
 
 </details>
 
@@ -338,9 +339,9 @@ Returns: `synthesis`, `similarityPercentage`, `similarities`, `differences`, `un
 
 ### AI & LangChain
 
-| Technology                      | Purpose                                        |
-| ------------------------------- | ---------------------------------------------- |
-| `langchain` + `@langchain/core` | Orchestration, chains & structured output      |
+| Technology                      | Purpose                                         |
+| ------------------------------- | ----------------------------------------------- |
+| `langchain` + `@langchain/core` | Orchestration, chains & structured output       |
 | `@langchain/openai`             | GPT-4o-mini (orchestration, synthesis, folders) |
 | `@langchain/groq`               | Llama models (comparison primary + fallback)    |
 | `@langchain/google-genai`       | Google Gemini (available, not primary)          |
@@ -365,13 +366,14 @@ Returns: `synthesis`, `similarityPercentage`, `similarities`, `differences`, `un
 | HPP                     | HTTP parameter pollution guard                                   |
 | cors                    | Cross-Origin Resource Sharing (origin-locked to frontend URL)    |
 | cookie-parser           | Secure HTTP-Only Cookie extraction for JWT auth                  |
-| Token Budget Middleware  | 50,000 token/day per-user AI spend cap with `Retry-After` header |
+| Token Budget Middleware | 50,000 token/day per-user AI spend cap with `Retry-After` header |
 
 > **Note:** `express-mongo-sanitize` is applied as a custom wrapper that sanitizes `req.body` and `req.params` only. Express 4.19+ made `req.query` read-only, so direct `mongoSanitize()` middleware would crash the server — the wrapper bypasses this safely.
 
 ### 🛡️ Recent Security Audit Fixes
 
 Context recently underwent a full security audit, resulting in hardened defenses across the entire API:
+
 - **HttpOnly Cookies:** JWT authentication has been fully migrated from LocalStorage to secure, `HttpOnly`, `SameSite=Strict` cookies to prevent XSS token theft.
 - **CSV Injection Prevention:** User data exports (`/api/admin/export/users`) now automatically neutralize Excel macro triggers (e.g. `=`, `+`, `-`, `@`).
 - **SSRF Protection:** Cloudinary assets downloaded for ZIP exports are strictly validated against `https://res.cloudinary.com/` to prevent internal server probing.
@@ -380,11 +382,11 @@ Context recently underwent a full security audit, resulting in hardened defenses
 
 ### Dev & Testing
 
-| Technology        | Purpose               |
-| ----------------- | --------------------- |
+| Technology        | Purpose                                      |
+| ----------------- | -------------------------------------------- |
 | Jest + ts-jest    | Unit testing (pure — no live DB or AI calls) |
-| ESLint + Prettier | Code quality          |
-| ts-node-dev       | Hot-reload dev server |
+| ESLint + Prettier | Code quality                                 |
+| ts-node-dev       | Hot-reload dev server                        |
 
 ---
 
@@ -606,11 +608,11 @@ AI_DAILY_TOKEN_BUDGET=50000
 
 Context API follows the industry-standard practice of separating public and internal documentation:
 
-| Collection | Scope | Use Case |
-| --- | --- | --- |
-| `ContextAPI.yaml` | Auth, Documents, Folders, AI Core, Comparison | Third-party integrators & SDK generation |
-| `Context API (Public).postman_collection.json` | Same as above | Frontend & partner testing |
-| `Context API (Internal).postman_collection.json` | All endpoints + Admin/Analytics/Settings/Payments | Internal dev team only |
+| Collection                                       | Scope                                             | Use Case                                 |
+| ------------------------------------------------ | ------------------------------------------------- | ---------------------------------------- |
+| `ContextAPI.yaml`                                | Auth, Documents, Folders, AI Core, Comparison     | Third-party integrators & SDK generation |
+| `Context API (Public).postman_collection.json`   | Same as above                                     | Frontend & partner testing               |
+| `Context API (Internal).postman_collection.json` | All endpoints + Admin/Analytics/Settings/Payments | Internal dev team only                   |
 
 ### Token Budget System
 
@@ -658,34 +660,34 @@ npm run test:coverage
 
 ### Coverage Summary (Latest Run)
 
-| Feature                    | Tests | Status     |
-| -------------------------- | ----- | ---------- |
-| Auth Service               | 12    | ✅ Pass    |
-| User Service               | 6     | ✅ Pass    |
-| Upload Service             | 13    | ✅ Pass    |
-| Document Service           | 6     | ✅ Pass    |
-| Document Chat Service      | 5     | ✅ Pass    |
-| Suggested Focus Service    | 10    | ✅ Pass    |
-| Folder Service             | 6     | ✅ Pass    |
-| Folder Organizer Service   | 5     | ✅ Pass    |
-| Folder Proposer Service    | 3     | ✅ Pass    |
-| Orchestrator Service       | 8     | ✅ Pass    |
-| Synthesizer Service        | 4     | ✅ Pass    |
-| Cognitive Load Service     | 5     | ✅ Pass    |
-| Visual Cortex Service      | 4     | ✅ Pass    |
-| Document Pipeline Service  | 7     | ✅ Pass    |
-| Document Preview Service   | 6     | ✅ Pass    |
-| Comparison Service         | 4     | ✅ Pass    |
-| Deep Thinker Service       | 5     | ✅ Pass    |
-| Vector Service             | 3     | ✅ Pass    |
-| Admin Service              | 9     | ✅ Pass    |
-| Analytics Service          | 7     | ✅ Pass    |
-| Payments Controller        | 5     | ✅ Pass    |
-| Settings Service           | 3     | ✅ Pass    |
-| Auth Middleware            | 6     | ✅ Pass    |
-| RequireAdmin Middleware     | 4     | ✅ Pass    |
-| Token Budget Middleware     | 5     | ✅ Pass    |
-| **Total**                  | **172** | **✅ 24 Suites / 100% Pass** |
+| Feature                   | Tests   | Status                       |
+| ------------------------- | ------- | ---------------------------- |
+| Auth Service              | 12      | ✅ Pass                      |
+| User Service              | 6       | ✅ Pass                      |
+| Upload Service            | 13      | ✅ Pass                      |
+| Document Service          | 6       | ✅ Pass                      |
+| Document Chat Service     | 5       | ✅ Pass                      |
+| Suggested Focus Service   | 10      | ✅ Pass                      |
+| Folder Service            | 6       | ✅ Pass                      |
+| Folder Organizer Service  | 5       | ✅ Pass                      |
+| Folder Proposer Service   | 3       | ✅ Pass                      |
+| Orchestrator Service      | 8       | ✅ Pass                      |
+| Synthesizer Service       | 4       | ✅ Pass                      |
+| Cognitive Load Service    | 5       | ✅ Pass                      |
+| Visual Cortex Service     | 4       | ✅ Pass                      |
+| Document Pipeline Service | 7       | ✅ Pass                      |
+| Document Preview Service  | 6       | ✅ Pass                      |
+| Comparison Service        | 4       | ✅ Pass                      |
+| Deep Thinker Service      | 5       | ✅ Pass                      |
+| Vector Service            | 3       | ✅ Pass                      |
+| Admin Service             | 9       | ✅ Pass                      |
+| Analytics Service         | 7       | ✅ Pass                      |
+| Payments Controller       | 5       | ✅ Pass                      |
+| Settings Service          | 3       | ✅ Pass                      |
+| Auth Middleware           | 6       | ✅ Pass                      |
+| RequireAdmin Middleware   | 4       | ✅ Pass                      |
+| Token Budget Middleware   | 5       | ✅ Pass                      |
+| **Total**                 | **172** | **✅ 24 Suites / 100% Pass** |
 
 > Overall statement coverage: **~81%**. Core business logic services (admin, analytics, comparison, pipeline) reach **90%+**.
 

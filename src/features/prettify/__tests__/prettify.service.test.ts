@@ -30,7 +30,7 @@ describe('PrettifyService', () => {
 
     const result = await PrettifyService.prettify('doc1', 'user1')
 
-    expect(result).toEqual({ cached: true })
+    expect(result).toEqual({ data: { cached: true }, cached: true })
     expect(PrettifyValidatorService.validate).not.toHaveBeenCalled()
     expect(PrettifyAgentService.prettify).not.toHaveBeenCalled()
   })
@@ -64,7 +64,7 @@ describe('PrettifyService', () => {
 
     const result = await PrettifyService.prettify('doc1', 'user1')
 
-    expect(result).toEqual(mockResult)
+    expect(result).toEqual({ data: mockResult, cached: false })
     expect(mockDoc.save).toHaveBeenCalled()
     expect(mockDoc.prettifiedJson).toEqual(mockResult)
   })
