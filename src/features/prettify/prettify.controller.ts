@@ -10,9 +10,10 @@ export const prettifyDocument = async (
   try {
     const documentId = req.params.documentId as string
     const userId = (req as any).user._id as string
+    const force = req.query.force === 'true'
 
     // Prettify logic
-    const result = await PrettifyService.prettify(documentId, userId)
+    const result = await PrettifyService.prettify(documentId, userId, force)
 
     // Log the tokens used if this was not a cache hit (which we roughly estimate)
     // Cache hits would be caught early in the service and returned
