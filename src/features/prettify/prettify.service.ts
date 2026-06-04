@@ -4,7 +4,7 @@ import { PrettifyValidatorService } from '../ai/prettify/prettify-validator.serv
 import { PrettifyAgentService } from '../ai/prettify/prettify-agent.service'
 
 export class PrettifyService {
-  static async prettify(documentId: string, userId: string): Promise<any> {
+  static async prettify(documentId: string, userId: string, force: boolean = false): Promise<any> {
     const document = await DocumentModel.findById(documentId)
     
     if (!document) {
@@ -25,7 +25,7 @@ export class PrettifyService {
       throw new AppError('No text content found. The document appears to be empty.', 400)
     }
 
-    if (document.prettifiedJson) {
+    if (!force && document.prettifiedJson) {
       console.log(`[Prettify] Cache hit for document ${documentId}`)
       return document.prettifiedJson
     }
