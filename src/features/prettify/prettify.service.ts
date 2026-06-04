@@ -1,10 +1,11 @@
 import { DocumentModel } from '../documents/document.model'
 import { AppError } from '../../core/errors/AppError'
 import { PrettifyValidatorService } from '../ai/prettify/prettify-validator.service'
-import { PrettifyAgentService } from '../ai/prettify/prettify-agent.service'
+import { PrettifyAgentService, type PrettifyResult } from '../ai/prettify/prettify-agent.service'
+import { DocumentClassifier } from '../ai/prettify/document-classifier'
 
 export class PrettifyService {
-  static async prettify(documentId: string, userId: string, force: boolean = false): Promise<any> {
+  static async prettify(documentId: string, userId: string, force: boolean = false): Promise<{ data: PrettifyResult, cached: boolean }> {
     const document = await DocumentModel.findById(documentId)
     
     if (!document) {
@@ -27,16 +28,21 @@ export class PrettifyService {
 
     if (!force && document.prettifiedJson) {
       console.log(`[Prettify] Cache hit for document ${documentId}`)
-      return document.prettifiedJson
+      return { data: document.prettifiedJson as PrettifyResult, cached: true }
     }
 
     PrettifyValidatorService.validate(rawText, document.fileType)
 
-    const result = await PrettifyAgentService.prettify(rawText, document.fileType)
+    const metadata = DocumentClassifier.classifyDocument(rawText)
+
+    const result = await PrettifyAgentService.prettify(rawText, document.fileType, metadata)
+
+    // Inject the metadata into the result so the frontend can display it
+    result.metadata = metadata
 
     document.prettifiedJson = result
     await document.save()
 
-    return result
+    return { data: result, cached: false }
   }
 }
