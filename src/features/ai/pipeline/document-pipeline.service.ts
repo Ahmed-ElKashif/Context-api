@@ -4,7 +4,7 @@ import * as xlsx from 'xlsx'
 import { DocumentModel } from '../../documents/document.model'
 import { EmbeddingService } from '../search/vector.service'
 import { aiEvents } from '../ai.events'
-import { OrchestratorService } from '../agents/orchestrator.service'
+import { ModelRegistry } from '../../../config/models.registry'
 import { CognitiveLoadService } from '../agents/cognitive-load.service'
 import { DocumentPreviewService } from './document-preview.service'
 import { VisualCortexService } from '../agents/visual-cortex.service'
@@ -88,7 +88,7 @@ export class DocumentPipelineService {
             console.log(`[AI Worker] Activating Visual Cortex for Image OCR...`)
             const imageBuffer = await this.downloadFromCloudinary(doc.cloudinaryUrl)
             const base64Data = imageBuffer.toString('base64')
-            rawText = await VisualCortexService.extractImageContent(base64Data, 'image/jpeg')
+            rawText = await ModelRegistry.visualCortexService.extractImageContent(base64Data, 'image/jpeg')
             break
 
           case 'Excel':
@@ -141,20 +141,20 @@ export class DocumentPipelineService {
 
         // 1. Run the Orchestrator Agent — reuses the same indexableText
         console.log(`[AI Worker] Running Orchestrator Agent on document ${id}...`)
-        const metadata = await OrchestratorService.analyzeDocumentMetadata(
+        const metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(
           id,
           indexableText,
           userPersona
         )
 
-        // 2. Cognitive Load — receives full rawText (CognitiveLoadService caps to 4k internally)
+        // 2. Cognitive Load — receives full rawText (CognitiveLoadService samples beginning, middle, end)
         console.log(`[AI Worker] Evaluating Cognitive Load...`)
-        const loadMetrics = await CognitiveLoadService.evaluateText(rawText)
+        const loadMetrics = await ModelRegistry.cognitiveLoadService.evaluateText(rawText, doc.fileType as any)
 
         // 3. Embed the indexable text into MongoDB Atlas Vector Search
         //    Using indexableText (not rawText) keeps chunk count bounded.
         console.log(`[AI Worker] Embedding chunks into Atlas...`)
-        await EmbeddingService.upsert(indexableText, id, (doc.user as any)._id.toString())
+        await ModelRegistry.embeddingService.upsert(indexableText, id, (doc.user as any)._id.toString())
 
         // 4. Persist all results in a single DB write
         const updatedDoc = await DocumentModel.findByIdAndUpdate(

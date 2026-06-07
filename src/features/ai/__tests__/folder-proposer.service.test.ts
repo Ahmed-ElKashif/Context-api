@@ -18,6 +18,7 @@ jest.mock('../../documents/document.model', () => ({
   DocumentModel: { find: mockFind, exists: mockExists }
 }))
 
+import { ModelRegistry } from '../../../config/models.registry'
 import { FolderProposerService } from '../organizer/folder-proposer.service'
 
 // ─── Mock model with withStructuredOutput ─────────────────────────────────────
@@ -49,8 +50,7 @@ const sampleTree = [
 ]
 
 beforeEach(() => {
-  FolderProposerService.init(mockModel as any)
-  // Reset the chain mocks
+  ModelRegistry.folderProposerService = new FolderProposerService(mockModel as any)// Reset the chain mocks
   mockFind.mockReturnValue({ select: mockSelect })
   mockSelect.mockReturnValue({ sort: mockSort })
   mockSort.mockReturnValue({ limit: mockLimit })
@@ -63,7 +63,7 @@ describe('FolderProposerService', () => {
   describe('proposeStructure()', () => {
     it('returns empty tree + documentCount 0 when user has no analyzed docs', async () => {
       mockLimit.mockResolvedValueOnce([])
-      const result = await FolderProposerService.proposeStructure('user123')
+      const result = await ModelRegistry.folderProposerService.proposeStructure('user123')
       expect(result.tree).toEqual([])
       expect(result.documentCount).toBe(0)
       expect(mockStructuredInvoke).not.toHaveBeenCalled()
@@ -71,7 +71,7 @@ describe('FolderProposerService', () => {
 
     it('returns empty tree when user has only 1 analyzed doc (need ≥ 2 to cluster)', async () => {
       mockLimit.mockResolvedValueOnce(makeDocs(1))
-      const result = await FolderProposerService.proposeStructure('user123')
+      const result = await ModelRegistry.folderProposerService.proposeStructure('user123')
       expect(result.tree).toEqual([])
       expect(result.documentCount).toBe(1)
     })
@@ -79,14 +79,14 @@ describe('FolderProposerService', () => {
     it('queries only aiStatus=Analyzed docs for the correct user', async () => {
       mockLimit.mockResolvedValueOnce(makeDocs(2))
       mockStructuredInvoke.mockResolvedValueOnce({ folders: sampleTree })
-      await FolderProposerService.proposeStructure('user_abc')
+      await ModelRegistry.folderProposerService.proposeStructure('user_abc')
       expect(mockFind).toHaveBeenCalledWith({ user: 'user_abc', aiStatus: 'Analyzed', isOrganized: false })
     })
 
     it('calls withStructuredOutput() + invoke() and returns the tree', async () => {
       mockLimit.mockResolvedValueOnce(makeDocs(3))
       mockStructuredInvoke.mockResolvedValueOnce({ folders: sampleTree })
-      const result = await FolderProposerService.proposeStructure('user123')
+      const result = await ModelRegistry.folderProposerService.proposeStructure('user123')
       expect(result.tree).toEqual(sampleTree)
       expect(result.documentCount).toBe(3)
       expect(result.wasCapped).toBe(false)
@@ -96,7 +96,7 @@ describe('FolderProposerService', () => {
       // 101 docs returned → wasCapped = true, but only 100 sent to model
       mockLimit.mockResolvedValueOnce(makeDocs(101))
       mockStructuredInvoke.mockResolvedValueOnce({ folders: sampleTree })
-      const result = await FolderProposerService.proposeStructure('user123')
+      const result = await ModelRegistry.folderProposerService.proposeStructure('user123')
       expect(result.wasCapped).toBe(true)
       expect(result.documentCount).toBe(100)
     })

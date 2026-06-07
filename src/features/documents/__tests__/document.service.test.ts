@@ -1,8 +1,10 @@
 import { DocumentService } from '../document.service'
-import { DocumentChatService } from '../chat/document-chat.service'
+
 import { DocumentModel } from '../document.model'
 import Folder from '../../folders/folder.model'
 import { User } from '../../users/user.model'
+import { ModelRegistry } from '../../../config/models.registry'
+import { AppError } from '../../../core/errors/AppError'
 import { ComparisonRecordModel } from '../../comparison/comparison-record.model'
 import { ComparisonMessageModel } from '../../comparison/comparison-chat.model'
 import { configureCloudinary } from '../../../config/cloudinary'
@@ -58,9 +60,12 @@ const mockChatModel = {
 
 // Retriever mock
 const mockRetrieverInvoke = jest.fn()
-const mockAsRetriever = jest.fn().mockReturnValue({ invoke: mockRetrieverInvoke })
-;(EmbeddingService.getVectorStore as jest.Mock).mockResolvedValue({
-  asRetriever: mockAsRetriever
+ModelRegistry.embeddingService = { 
+  getVectorStore: jest.fn(),
+  deleteDocumentChunks: jest.fn()
+} as any
+;(ModelRegistry.embeddingService.getVectorStore as jest.Mock).mockReturnValue({
+  asRetriever: jest.fn().mockReturnValue({ invoke: mockRetrieverInvoke })
 })
 
 // Mongoose ChatMessageModel chain mocks
@@ -73,7 +78,7 @@ const mockChatFind = jest.fn()
 
 beforeEach(() => {
   jest.clearAllMocks()
-  DocumentChatService.init(mockChatModel as any)
+
 
   // Reset chain
   mockFind.mockReturnValue({ sort: mockSort })
@@ -148,6 +153,7 @@ describe('DocumentService', () => {
       ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp1' }])
 
       const success = await DocumentService.deleteById('user1', 'doc1')
+      await new Promise(setImmediate) // flush background task
 
       expect(success).toBe(true)
       expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub_id_123', {
@@ -179,6 +185,7 @@ describe('DocumentService', () => {
       ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp2' }])
 
       const res = await DocumentService.bulkDelete('user1', ['d1', 'd2', 'd3'])
+      await new Promise(setImmediate) // flush background task
 
       expect(res.deletedCount).toBe(3)
       expect(mockCloudinary.uploader.destroy).toHaveBeenCalledTimes(3)

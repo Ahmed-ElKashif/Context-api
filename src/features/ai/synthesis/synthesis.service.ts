@@ -1,6 +1,6 @@
 import { DocumentModel } from '../../documents/document.model'
-import { SynthesizerAgent } from '../agents/synthesizer.service'
 import { AppError } from '../../../core/errors/AppError'
+import { ModelRegistry } from '../../../config/models.registry'
 
 /**
  * @description Owns the business logic layer for bulk document synthesis.
@@ -56,14 +56,15 @@ export class SynthesisService {
     //  - PAYLOAD_CAP (60,000 chars): absolute ceiling on the total string so
     //    synthesizing a very large batch of documents never overflows the model.
     const PER_SUMMARY_CAP = 1_500
-    const PAYLOAD_CAP     = 60_000
+    const PAYLOAD_CAP = 60_000
 
     const formattedData = documents
       .map((doc, index) => {
         const summary = doc.summary || 'No summary available.'
-        const safeSummary = summary.length > PER_SUMMARY_CAP
-          ? summary.substring(0, PER_SUMMARY_CAP) + '... [truncated]'
-          : summary
+        const safeSummary =
+          summary.length > PER_SUMMARY_CAP
+            ? summary.substring(0, PER_SUMMARY_CAP) + '... [truncated]'
+            : summary
 
         return `
       Document ${index + 1}:
@@ -77,9 +78,11 @@ export class SynthesisService {
       .join('\n')
 
     // Final safety ceiling — log a warning and truncate if the total payload is still too large
-    const safePayload = formattedData.length > PAYLOAD_CAP
-      ? formattedData.substring(0, PAYLOAD_CAP) + '\n\n[... additional documents omitted due to payload size ...]'
-      : formattedData
+    const safePayload =
+      formattedData.length > PAYLOAD_CAP
+        ? formattedData.substring(0, PAYLOAD_CAP) +
+          '\n\n[... additional documents omitted due to payload size ...]'
+        : formattedData
 
     if (formattedData.length > PAYLOAD_CAP) {
       console.warn(
@@ -88,7 +91,9 @@ export class SynthesisService {
     }
 
     // 3. Delegate to the LangChain Synthesizer Agent
-    console.log(`[Synthesizer] Synthesizing ${documents.length} documents (payload: ${safePayload.length.toLocaleString()} chars)...`)
-    return await SynthesizerAgent.generateBulkSummary(safePayload)
+    console.log(
+      `[Synthesizer] Synthesizing ${documents.length} documents (payload: ${safePayload.length.toLocaleString()} chars)...`
+    )
+    return await ModelRegistry.synthesizerAgent.generateBulkSummary(safePayload)
   }
 }

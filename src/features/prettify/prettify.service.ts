@@ -3,6 +3,7 @@ import { AppError } from '../../core/errors/AppError'
 import { PrettifyValidatorService } from '../ai/prettify/prettify-validator.service'
 import { PrettifyAgentService, type PrettifyResult } from '../ai/prettify/prettify-agent.service'
 import { DocumentClassifier } from '../ai/prettify/document-classifier'
+import { ModelRegistry } from '../../config/models.registry'
 
 export class PrettifyService {
   static async prettify(documentId: string, userId: string, force: boolean = false): Promise<{ data: PrettifyResult, cached: boolean }> {
@@ -35,12 +36,13 @@ export class PrettifyService {
 
     const metadata = DocumentClassifier.classifyDocument(rawText)
 
-    const result = await PrettifyAgentService.prettify(rawText, document.fileType, metadata)
+    const result = await ModelRegistry.prettifyAgentService.prettify(rawText, document.fileType, metadata)
 
     // Inject the metadata into the result so the frontend can display it
     result.metadata = metadata
 
     document.prettifiedJson = result
+    document.markModified('prettifiedJson') // 🛠️ CRITICAL FIX: Tell Mongoose that the Mixed type was updated!
     await document.save()
 
     return { data: result, cached: false }

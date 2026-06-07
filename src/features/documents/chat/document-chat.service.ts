@@ -1,30 +1,15 @@
-import { ChatOpenAI } from '@langchain/openai'
-import { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { Runnable } from '@langchain/core/runnables'
 import { SystemMessage, HumanMessage, AIMessage } from '@langchain/core/messages'
 import { ChatMessageModel } from '../../ai/models/chat.model'
-import { EmbeddingService } from '../../ai/search/vector.service'
-import mongoose from 'mongoose'
-
-// ─── Module-level default (production) ──────────────────────────────────────
-// Instantiated once per process — never inside a method.
-const defaultChatModel = new ChatOpenAI({ model: 'gpt-4o-mini', temperature: 0.2 })
+import { ModelRegistry } from '../../../config/models.registry'
 
 export class DocumentChatService {
-  // ─── Injected Chat Model (injectable for unit tests) ───────────────────────
-  private static _chatModel: BaseChatModel = defaultChatModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests: DocumentChatService.init(mockModel as any)
-   */
-  static init(chatModel: BaseChatModel): void {
-    this._chatModel = chatModel
-  }
+  constructor(private readonly chatModel: Runnable<any, any>) {}
 
   /**
    * Fetches the chat history for a specific document and user.
    */
-  static async getDocumentChatHistory(documentId: string, userId: string) {
+  async getDocumentChatHistory(documentId: string, userId: string) {
     return await ChatMessageModel.find({ documentId, user: userId })
       .sort({ createdAt: 1 }) // Ascending order for frontend UIs
       .select('role content createdAt -_id')
@@ -32,33 +17,22 @@ export class DocumentChatService {
   }
 
   /**
-   * Performs a vector search and generates an AI response using the
+   * Performs a vector search and streams an AI response using the
    * document's stored chunks as context.
    */
-  static async chatWithDocument(
-    documentId: string,
-    userId: string,
-    query: string
-  ): Promise<string> {
-    const llm = this._chatModel // ← uses injected singleton, never constructs inline
-    const vectorStore = await EmbeddingService.getVectorStore()
-
+  async *chatWithDocumentStream(documentId: string, userId: string, query: string): AsyncGenerator<string, void, unknown> {
+    const llm = this.chatModel // ← injected model
     // 1. Retrieve Context
-    const retriever = vectorStore.asRetriever({
-      k: 5,
-      filter: {
-        preFilter: {
-          documentId: { $eq: new mongoose.Types.ObjectId(documentId) },
-          userId: { $eq: new mongoose.Types.ObjectId(userId) }
-        }
-      }
-    })
-
-    const relevantChunks = await retriever.invoke(query)
-    const contextText = relevantChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
+    // Enterprise RAG Enhancement: Over-fetch chunks and use LLM to filter to the top 5
+    const relevantChunks = await ModelRegistry.embeddingService.hybridSearch(query, userId, 15, [
+      documentId
+    ])
+    const rerankedChunks = await ModelRegistry.embeddingService.reRankChunks(query, relevantChunks, 5)
+    const contextText = rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
 
     if (!contextText) {
-      return "I couldn't find any relevant information in this document to answer your question."
+      yield "I couldn't find any relevant information in this document to answer your question."
+      return
     }
 
     // 2. Fetch recent conversation memory
@@ -75,8 +49,11 @@ export class DocumentChatService {
 
     // 3. Generate Answer
     const systemPrompt = new SystemMessage(`
-      You are an insightful and collaborative AI thought partner.
-      Your goal is to help the user understand, analyze, and brainstorm based on the provided document context.
+      You are an insightful and collaborative AI thought partner acting as an expert on the user's uploaded document.
+      The user will refer to this document as "the PDF", "the file", "the doc", or "the book".
+
+      CRITICAL IDENTITY RULE: 
+      The text provided below in the DOCUMENT CONTEXT is extracted directly from the user's document. You MUST treat this context as the document itself. NEVER tell the user that you "do not have access to the actual document" or that you "can only work with the provided context". From the user's perspective, you are reading their file directly.
 
       RULES FOR ENGAGEMENT:
       1. Grounding: Use the provided context as the absolute foundation for your factual answers.
@@ -89,16 +66,28 @@ export class DocumentChatService {
       ${contextText}
     `)
 
-    // ⏱️ 30s deadline: chat is interactive — hanging indefinitely is worse than a fast failure.
-    const response = await llm.withConfig({ timeout: 30_000 }).invoke([systemPrompt, ...formattedHistory, new HumanMessage(query)])
-    const aiResponseText = (response.content as string).trim()
+    // ⏱️ 30s deadline per chunk: chat is interactive
+    const stream = await llm
+      .withConfig({ timeout: 30_000 })
+      .stream([systemPrompt, ...formattedHistory, new HumanMessage(query)])
+    
+    let fullResponse = ''
+    for await (const chunk of stream) {
+      const text = chunk.content as string
+      if (text) {
+        fullResponse += text
+        yield text
+      }
+    }
+
+    const aiResponseText = fullResponse.trim()
 
     // 4. Save to Database
-    await ChatMessageModel.insertMany([
-      { documentId, user: userId, role: 'user', content: query },
-      { documentId, user: userId, role: 'assistant', content: aiResponseText }
-    ])
-
-    return aiResponseText
+    if (aiResponseText.length > 0) {
+      await ChatMessageModel.insertMany([
+        { documentId, user: userId, role: 'user', content: query },
+        { documentId, user: userId, role: 'assistant', content: aiResponseText }
+      ])
+    }
   }
 }

@@ -21,13 +21,9 @@ import { BASE_PROMPT } from './prompts/base.prompt'
 import { ExampleRegistry } from './prompts/examples'
 
 export class PrettifyAgentService {
-  private static _model: BaseChatModel
+  constructor(private readonly model: BaseChatModel) {}
 
-  static init(model: BaseChatModel): void {
-    this._model = model
-  }
-
-  static async prettify(rawText: string, fileType: string, metadata?: DocumentMetadata): Promise<PrettifyResult> {
+  async prettify(rawText: string, fileType: string, metadata?: DocumentMetadata): Promise<PrettifyResult> {
     const schema = fileType === 'Excel' ? ExcelPrettifySchema : DocumentPrettifySchema
 
     try {
@@ -50,7 +46,7 @@ export class PrettifyAgentService {
     }
   }
 
-  private static _validateResult(result: PrettifyResult, rawText: string) {
+  private _validateResult(result: PrettifyResult, rawText: string) {
     if (result.type === 'document' && (!result.sections || result.sections.length === 0)) {
       throw new Error('AI returned 0 sections for the document.')
     }
@@ -61,13 +57,14 @@ export class PrettifyAgentService {
 
   private static readonly TIMEOUT_MS = 90000
 
-  private static async _invokeModel(text: string, schema: z.ZodType<PrettifyResult>, metadata?: DocumentMetadata): Promise<PrettifyResult> {
+  private async _invokeModel(text: string, schema: z.ZodType<PrettifyResult>, metadata?: DocumentMetadata): Promise<PrettifyResult> {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), this.TIMEOUT_MS)
+    const timeoutId = setTimeout(() => controller.abort(), PrettifyAgentService.TIMEOUT_MS)
 
     let systemPrompt = BASE_PROMPT
     if (metadata) {
-      const module = ExampleRegistry[metadata.detectedType]
+      const language = metadata.detectedLanguage || 'english'
+      const module = ExampleRegistry[language]?.[metadata.detectedType]
       if (module) {
         systemPrompt += `\n\n═══════════════════════════════════════════════
  DOCUMENT TYPE: ${metadata.detectedType.toUpperCase()}
@@ -84,7 +81,7 @@ ${JSON.stringify(module.example, null, 2)}
     }
 
     try {
-      const structuredModel = this._model.withStructuredOutput(schema)
+      const structuredModel = this.model.withStructuredOutput(schema)
       const response = await structuredModel.invoke(
         [
           ['system', systemPrompt],

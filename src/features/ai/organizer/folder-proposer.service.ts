@@ -81,16 +81,7 @@ const defaultProposerModel = new ChatOpenAI({
 export class FolderProposerService {
   // ─── Injected Model (injectable for unit tests) ──────────────────────────
 
-  private static _model: BaseChatModel = defaultProposerModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests, inject a mock:
-   * @example FolderProposerService.init(mockModel)
-   */
-  static init(model: BaseChatModel): void {
-    this._model = model
-  }
+  constructor(private readonly model: BaseChatModel) {}
 
   // ─── Core Method ─────────────────────────────────────────────────────────
 
@@ -102,7 +93,7 @@ export class FolderProposerService {
    * Returns the proposed tree without making any DB changes.
    * Safety cap: processes at most 100 documents per request.
    */
-  static async proposeStructure(userId: string): Promise<{
+  async proposeStructure(userId: string): Promise<{
     tree: FolderTreeOutput['folders']
     documentCount: number
     wasCapped: boolean
@@ -151,7 +142,7 @@ export class FolderProposerService {
     }))
 
     // ── 3. Bind the model with structured output ───────────────────────────
-    const llm = this._model.withStructuredOutput(FolderTreeOutputSchema)
+    const llm = this.model.withStructuredOutput(FolderTreeOutputSchema)
 
     // ── 4. Craft the prompt ────────────────────────────────────────────────
     const systemMessage = new SystemMessage(`

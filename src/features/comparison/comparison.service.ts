@@ -1,30 +1,16 @@
 import { DocumentModel } from '../documents/document.model'
-import { DeepThinkerService } from './deep-thinker.service'
+import { ModelRegistry } from '../../config/models.registry'
 import { ComparisonMessageModel } from './comparison-chat.model'
-import { EmbeddingService } from '../ai/search/vector.service'
-import { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { Runnable } from '@langchain/core/runnables'
 import { SystemMessage, HumanMessage, AIMessage } from '@langchain/core/messages'
-import mongoose from 'mongoose'
-
 export class ComparisonService {
-  // ==========================================
-  // INJECTED CHAT MODEL (Dependency Injection)
-  // ==========================================
-
-  private static _chatModel: BaseChatModel | null = null
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   */
-  static init(chatModel: BaseChatModel): void {
-    this._chatModel = chatModel
-  }
+  constructor(private readonly chatModel: Runnable<any, any>) {}
 
   // ==========================================
   // CORE COMPARISON GENERATION
   // ==========================================
 
-  static async performComparison(userId: string, id1: string, id2: string) {
+  async performComparison(userId: string, id1: string, id2: string) {
     // 1. Fetch documents securely
     const [doc1, doc2] = await Promise.all([
       DocumentModel.findOne({ _id: id1, user: userId }),
@@ -53,7 +39,7 @@ export class ComparisonService {
       }
     }
 
-    const comparison = await DeepThinkerService.compareDocuments(userId, id1, id2)
+    const comparison = await ModelRegistry.deepThinkerService.compareDocuments(userId, id1, id2)
 
     return {
       doc1: { _id: doc1._id, title: doc1.title },
@@ -69,7 +55,7 @@ export class ComparisonService {
   /**
    * Fetches the chat history for a specific comparison session
    */
-  static async getComparisonChatHistory(userId: string, docIdA: string, docIdB: string) {
+  async getComparisonChatHistory(userId: string, docIdA: string, docIdB: string) {
     return await ComparisonMessageModel.find({
       user: userId,
       docIdA,
@@ -83,38 +69,33 @@ export class ComparisonService {
   /**
    * Performs a vector search across TWO documents and generates a comparative AI response
    */
-  static async chatWithComparison(
+  async *chatWithComparisonStream(
     userId: string,
     docIdA: string,
     docIdB: string,
     query: string
-  ): Promise<string> {
-    if (!this._chatModel) {
+  ): AsyncGenerator<string, void, unknown> {
+    if (!this.chatModel) {
       throw new Error('[ComparisonService] Chat model not initialized. Call init() first.')
     }
 
-    const llm = this._chatModel
-    const vectorStore = await EmbeddingService.getVectorStore()
-
+    const llm = this.chatModel
     // 1. Retrieve Context from BOTH documents
-    const retriever = vectorStore.asRetriever({
-      k: 8, // Increased from 5 to ensure coverage of both files
-      filter: {
-        preFilter: {
-          userId: { $eq: new mongoose.Types.ObjectId(userId) },
-          // 🚀 THE FIX: Use $in to pull chunks from either document A or B
-          documentId: {
-            $in: [new mongoose.Types.ObjectId(docIdA), new mongoose.Types.ObjectId(docIdB)]
-          }
-        }
-      }
-    })
-
-    const relevantChunks = await retriever.invoke(query)
-    const contextText = relevantChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
+    // Enterprise RAG Enhancement: Over-fetch chunks and use LLM to filter to the top 8
+    const relevantChunks = await ModelRegistry.embeddingService.hybridSearch(query, userId, 20, [
+      docIdA,
+      docIdB
+    ])
+    const rerankedChunks = await ModelRegistry.embeddingService.reRankChunks(
+      query,
+      relevantChunks,
+      8
+    )
+    const contextText = rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
 
     if (!contextText) {
-      return "I couldn't find any relevant information in these documents to answer your question."
+      yield "I couldn't find any relevant information in these documents to answer your question."
+      return
     }
 
     // 2. Fetch recent conversation memory
@@ -131,9 +112,12 @@ export class ComparisonService {
 
     // 3. Generate Answer
     const systemPrompt = new SystemMessage(`
-      You are an insightful and collaborative comparative AI thought partner.
-      The user is asking a question about a comparison between TWO documents.
+      You are an insightful and collaborative comparative AI thought partner acting as an expert on the user's uploaded documents.
+      The user is asking a question about a comparison between TWO documents (often referred to by the user as PDFs, files, or docs).
       Your goal is to help the user understand, analyze, and brainstorm based on the provided dual-document context.
+
+      CRITICAL IDENTITY RULE: 
+      The text provided below in the DUAL-DOCUMENT CONTEXT is extracted directly from the user's files. You MUST treat this context as the documents themselves. NEVER tell the user that you "do not have access to the actual documents" or that you "can only work with the provided context". From the user's perspective, you are reading their files directly.
       
       RULES FOR ENGAGEMENT:
       1. Grounding: Use the provided context as the absolute foundation for your factual answers.
@@ -149,16 +133,28 @@ export class ComparisonService {
 
     console.log(`[ComparisonService] Querying local model for dual-document comparison chat...`)
 
-    // ⏱️ 30s deadline: comparison chat is interactive — same SLA as DocumentChatService.
-    const response = await llm.withConfig({ timeout: 30_000 }).invoke([systemPrompt, ...formattedHistory, new HumanMessage(query)])
-    const aiResponseText = (response.content as string).trim()
+    // ⏱️ 30s deadline per chunk: comparison chat is interactive — same SLA as DocumentChatService.
+    const stream = await llm
+      .withConfig({ timeout: 30_000 })
+      .stream([systemPrompt, ...formattedHistory, new HumanMessage(query)])
+
+    let fullResponse = ''
+    for await (const chunk of stream) {
+      const text = chunk.content as string
+      if (text) {
+        fullResponse += text
+        yield text
+      }
+    }
+
+    const aiResponseText = fullResponse.trim()
 
     // 4. Save to Database
-    await ComparisonMessageModel.insertMany([
-      { user: userId, docIdA, docIdB, role: 'user', content: query },
-      { user: userId, docIdA, docIdB, role: 'assistant', content: aiResponseText }
-    ])
-
-    return aiResponseText
+    if (aiResponseText.length > 0) {
+      await ComparisonMessageModel.insertMany([
+        { user: userId, docIdA, docIdB, role: 'user', content: query },
+        { user: userId, docIdA, docIdB, role: 'assistant', content: aiResponseText }
+      ])
+    }
   }
 }

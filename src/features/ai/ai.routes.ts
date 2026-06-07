@@ -3,15 +3,18 @@ import { protect } from '../../core/middlewares/auth.middleware'
 import { validate } from '../../core/middlewares/validate.middleware'
 import { checkTokenBudget } from '../../core/middlewares/token-budget.middleware'
 import { aiLogger } from '../../core/middlewares/ai-logger.middleware'
-import { synthesizeDocuments } from './ai.controller'
 import {
   generateSemanticStructureSchema,
   applySemanticFoldersSchema,
   semanticSearchSchema,
   synthesizeDocumentsSchema
 } from './ai.schema'
-
-import { generateSemanticStructure, applySemanticFolders, searchDocuments } from './ai.controller'
+import {
+  generateSemanticStructure,
+  applySemanticFolders,
+  searchDocuments,
+  synthesizeDocuments
+} from './ai.controller'
 
 const router = Router()
 

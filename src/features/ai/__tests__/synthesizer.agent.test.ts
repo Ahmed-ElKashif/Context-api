@@ -1,12 +1,5 @@
 /**
  * SynthesizerAgent — unit tests
- *
- * Strategy: SynthesizerAgent builds a chain internally:
- *   prompt.pipe(this._model).pipe(new StringOutputParser())
- *
- * We mock @langchain/core/prompts so that ChatPromptTemplate.fromMessages()
- * returns a fake chain whose final invoke() we fully control.
- * This avoids instantiating real LangChain models in tests.
  */
 
 // ─── Module-level mock (hoisted by Jest before imports) ──────────────────────
@@ -15,52 +8,57 @@ const mockChainInvoke = jest.fn()
 jest.mock('@langchain/core/prompts', () => ({
   ChatPromptTemplate: {
     fromMessages: jest.fn().mockImplementation(() => ({
-      pipe: jest.fn().mockImplementation(() => ({
-        pipe: jest.fn().mockReturnValue({
-          invoke: mockChainInvoke
-        })
-      }))
+      pipe: jest.fn().mockReturnValue({
+        invoke: mockChainInvoke
+      })
     }))
   }
 }))
 
 // ─── Import AFTER mock declaration ───────────────────────────────────────────
+import { ModelRegistry } from '../../../config/models.registry'
 import { SynthesizerAgent } from '../agents/synthesizer.service'
 
 const mockWithConfig = jest.fn().mockReturnThis()
-const mockModel = { invoke: jest.fn(), pipe: jest.fn(), withConfig: mockWithConfig }
+const mockWithStructuredOutput = jest.fn().mockReturnValue({ withConfig: mockWithConfig })
+const mockModel = { invoke: jest.fn(), pipe: jest.fn(), withStructuredOutput: mockWithStructuredOutput }
 
 beforeEach(() => {
-  SynthesizerAgent.init(mockModel as any)
+  ModelRegistry.synthesizerAgent = new SynthesizerAgent(mockModel as any)
+  jest.clearAllMocks()
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('SynthesizerAgent', () => {
   describe('generateBulkSummary()', () => {
-    it('returns trimmed model output for related documents', async () => {
-      mockChainInvoke.mockResolvedValueOnce(
-        '  These documents share machine learning fundamentals.  '
+    it('returns formatted markdown from structured model output', async () => {
+      mockChainInvoke.mockResolvedValueOnce({
+        title: 'Machine Learning Overview',
+        overview: 'These documents share machine learning fundamentals.',
+        keyTakeaways: ['Focus on neural networks', 'Optimization is key']
+      })
+      
+      const result = await ModelRegistry.synthesizerAgent.generateBulkSummary('doc data payload')
+      
+      expect(result).toBe(
+        '### Machine Learning Overview\n\nThese documents share machine learning fundamentals.\n\n**Key Takeaways:**\n- Focus on neural networks\n- Optimization is key'
       )
-      const result = await SynthesizerAgent.generateBulkSummary('doc data payload')
-      expect(result).toBe('These documents share machine learning fundamentals.')
-    })
-
-    it('returns exact "The files are not related" string for unrelated docs', async () => {
-      mockChainInvoke.mockResolvedValueOnce('The files are not related')
-      const result = await SynthesizerAgent.generateBulkSummary('doc data payload')
-      expect(result).toBe('The files are not related')
     })
 
     it('passes documentsData to chain.invoke()', async () => {
-      mockChainInvoke.mockResolvedValueOnce('A combined summary.')
-      await SynthesizerAgent.generateBulkSummary('MY_DOC_PAYLOAD')
+      mockChainInvoke.mockResolvedValueOnce({
+        title: 'Title',
+        overview: 'Overview',
+        keyTakeaways: []
+      })
+      await ModelRegistry.synthesizerAgent.generateBulkSummary('MY_DOC_PAYLOAD')
       expect(mockChainInvoke).toHaveBeenCalledWith({ documentsData: 'MY_DOC_PAYLOAD' })
     })
 
     it('propagates errors from the chain', async () => {
       mockChainInvoke.mockRejectedValueOnce(new Error('API timeout'))
-      await expect(SynthesizerAgent.generateBulkSummary('data')).rejects.toThrow('API timeout')
+      await expect(ModelRegistry.synthesizerAgent.generateBulkSummary('data')).rejects.toThrow('API timeout')
     })
   })
 })

@@ -3,6 +3,7 @@ import Folder, { IFolder } from './folder.model'
 import { DocumentModel, IDocument } from '../documents/document.model'
 import { configureCloudinary } from '../../config/cloudinary'
 import { EmbeddingService } from '../ai/search/vector.service'
+import { ModelRegistry } from '../../config/models.registry'
 import archiver from 'archiver'
 const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
 import axios from 'axios'
@@ -261,21 +262,28 @@ export class FolderService {
 
     const docIdsToDelete = documentsToDelete.map((doc) => doc._id.toString())
     if (docIdsToDelete.length > 0) {
-      await EmbeddingService.deleteDocumentChunks(docIdsToDelete, userId)
+      // 🏃 Move heavy deletions to background task
+      setImmediate(async () => {
+        try {
+          await ModelRegistry.embeddingService.deleteDocumentChunks(docIdsToDelete, userId)
 
-      // 🗑️ Delete associated chat history
-      await ChatMessageModel.deleteMany({ documentId: { $in: docIdsToDelete }, user: userId })
+          // 🗑️ Delete associated chat history
+          await ChatMessageModel.deleteMany({ documentId: { $in: docIdsToDelete }, user: userId })
 
-      // 🗑️ Cascade delete any comparison records referencing these documents
-      const comparisons = await ComparisonRecordModel.find({ 
-        user: userId, 
-        $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] 
+          // 🗑️ Cascade delete any comparison records referencing these documents
+          const comparisons = await ComparisonRecordModel.find({ 
+            user: userId, 
+            $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] 
+          })
+          if (comparisons.length > 0) {
+            const compIds = comparisons.map(c => c._id)
+            await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
+            await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] })
+          }
+        } catch (err) {
+          console.error(`[Background Worker] Failed to cascade delete folder documents:`, err)
+        }
       })
-      if (comparisons.length > 0) {
-        const compIds = comparisons.map(c => c._id)
-        await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
-        await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] })
-      }
     }
 
     await DocumentModel.deleteMany({ user: userId, folder: { $in: folderIdsToDelete } })
@@ -325,6 +333,11 @@ export class FolderService {
       folder: { $in: allFolders.map((f) => f._id) }
     })
 
+    const MAX_ZIP_FILES = 50;
+    if (documents.length > MAX_ZIP_FILES) {
+      throw new Error(`Folder contains too many files (${documents.length}). The maximum allowed for a single ZIP export is ${MAX_ZIP_FILES}. Please select fewer files or break down the folder.`)
+    }
+
     if (documents.length === 0) {
       archive.append('This folder is empty.', { name: 'empty_folder_notice.txt' })
       return
@@ -333,63 +346,67 @@ export class FolderService {
     // 3. Calculate the base path to trim (so the ZIP doesn't have an ugly nested structure)
     const prefixToRemoveLength = rootFolder.path.length - rootFolder.name.length
 
-    // 4. Stream documents into the archive
-    for (const doc of documents) {
-      // Calculate relative internal ZIP path
-      const fullFolderPath = folderPathMap.get(doc.folder!.toString()) || rootFolder.name
-      const relativeFolderPath = fullFolderPath.substring(prefixToRemoveLength)
+    // 4. Stream documents into the archive using controlled concurrency
+    const BATCH_SIZE = 3;
+    for (let i = 0; i < documents.length; i += BATCH_SIZE) {
+      const batch = documents.slice(i, i + BATCH_SIZE);
+      
+      await Promise.all(batch.map(async (doc) => {
+        // Calculate relative internal ZIP path
+        const fullFolderPath = folderPathMap.get(doc.folder!.toString()) || rootFolder.name
+        const relativeFolderPath = fullFolderPath.substring(prefixToRemoveLength)
 
-      // Ensure file has an extension (Cloudinary sometimes strips it, but users need it to open the file)
-      let fileName = doc.title
-      const extMap: Record<string, string> = {
-        PDF: '.pdf',
-        Word: '.docx',
-        Image: '.jpg',
-        Excel: '.xlsx',
-        TextSnippet: '.txt'
-      }
-      const extension = extMap[doc.fileType] || ''
-      if (extension && !fileName.toLowerCase().endsWith(extension.toLowerCase())) {
-        fileName += extension
-      }
+        // Ensure file has an extension
+        let fileName = doc.title
+        const extMap: Record<string, string> = {
+          PDF: '.pdf',
+          Word: '.docx',
+          Image: '.jpg',
+          Excel: '.xlsx',
+          TextSnippet: '.txt'
+        }
+        const extension = extMap[doc.fileType] || ''
+        if (extension && !fileName.toLowerCase().endsWith(extension.toLowerCase())) {
+          fileName += extension
+        }
 
-      const zipFilePath = `${relativeFolderPath}/${fileName}`
+        const zipFilePath = `${relativeFolderPath}/${fileName}`
 
-      // Handle TextSnippets directly since they don't have a Cloudinary URL
-      if (doc.fileType === 'TextSnippet') {
-        const content = doc.extractedText || ''
-        archive.append(content, { name: zipFilePath })
-        continue
-      }
+        // Handle TextSnippets directly since they don't have a Cloudinary URL
+        if (doc.fileType === 'TextSnippet') {
+          const content = doc.extractedText || ''
+          archive.append(content, { name: zipFilePath })
+          return // Next doc in batch
+        }
 
-      if (!doc.cloudinaryUrl) continue
+        if (!doc.cloudinaryUrl) return
 
-      const ALLOWED_CDN_PREFIX = 'https://res.cloudinary.com/'
-      if (!doc.cloudinaryUrl.startsWith(ALLOWED_CDN_PREFIX)) {
-        console.warn(`[ZIP Export] Blocked suspicious URL for doc: ${doc.title}`)
-        continue
-      }
+        const ALLOWED_CDN_PREFIX = 'https://res.cloudinary.com/'
+        if (!doc.cloudinaryUrl.startsWith(ALLOWED_CDN_PREFIX)) {
+          console.warn(`[ZIP Export] Blocked suspicious URL for doc: ${doc.title}`)
+          return
+        }
 
-      try {
-        // 🚀 THE MAGIC: Stream the file directly from Cloudinary into the ZIP
-        // memory footprint stays close to zero, no matter how big the file is!
-        const response = await axios({
-          method: 'GET',
-          url: doc.cloudinaryUrl,
-          responseType: 'stream'
-        })
+        try {
+          // Stream the file directly from Cloudinary into the ZIP
+          const response = await axios({
+            method: 'GET',
+            url: doc.cloudinaryUrl,
+            responseType: 'stream'
+          })
 
-        await new Promise<void>((resolve, reject) => {
-          archive.append(response.data, { name: zipFilePath })
-          response.data.on('end', () => resolve())
-          response.data.on('error', (err: any) => reject(err))
-        })
-      } catch (err) {
-        console.error(`[ZIP Export] Failed to stream ${doc.title}:`, err)
-        archive.append(`Failed to download this file from the server.`, {
-          name: `${zipFilePath}_error.txt`
-        })
-      }
+          await new Promise<void>((resolve, reject) => {
+            archive.append(response.data, { name: zipFilePath })
+            response.data.on('end', () => resolve())
+            response.data.on('error', (err: any) => reject(err))
+          })
+        } catch (err) {
+          console.error(`[ZIP Export] Failed to stream ${doc.title}:`, err)
+          archive.append(`Failed to download this file from the server.`, {
+            name: `${zipFilePath}_error.txt`
+          })
+        }
+      }));
     }
   }
 }
