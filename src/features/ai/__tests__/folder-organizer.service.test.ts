@@ -1,3 +1,4 @@
+import { ModelRegistry } from '../../../config/models.registry'
 import { FolderOrganizerService } from '../organizer/folder-organizer.service'
 import { AppError } from '../../../core/errors/AppError'
 import Folder from '../../folders/folder.model'
@@ -63,7 +64,7 @@ const mockModel = {
 
 describe('FolderOrganizerService', () => {
   beforeEach(() => {
-    FolderOrganizerService.init(mockModel as any)
+    ModelRegistry.folderOrganizerService = new FolderOrganizerService(mockModel as any)
     jest.clearAllMocks()
   })
 
@@ -72,7 +73,7 @@ describe('FolderOrganizerService', () => {
       mockFolderDistinct.mockResolvedValueOnce(['Finance', 'Work/Projects'])
       mockDocFindSelectPopulate.mockResolvedValueOnce([])
 
-      const result = await FolderOrganizerService.generateSemanticProposal('user1', [{ title: 'test', id: '123' }])
+      const result = await ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ title: 'test', id: '123' }])
       expect(result).toEqual([])
     })
 
@@ -83,7 +84,7 @@ describe('FolderOrganizerService', () => {
       ])
 
       await expect(
-        FolderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'test1' }])
+        ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'test1' }])
       ).rejects.toThrow(AppError)
     })
 
@@ -94,7 +95,7 @@ describe('FolderOrganizerService', () => {
       ])
 
       await expect(
-        FolderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'test1' }])
+        ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'test1' }])
       ).rejects.toThrow(AppError)
     })
 
@@ -108,7 +109,7 @@ describe('FolderOrganizerService', () => {
         updates: [{ documentId: '1', newPath: 'Finance/Invoices' }]
       })
 
-      const result = await FolderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'Invoice' }])
+      const result = await ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'Invoice' }])
 
       expect(result).toHaveLength(1)
       expect(result[0].newPath).toBe('Finance/Invoices')
@@ -124,14 +125,14 @@ describe('FolderOrganizerService', () => {
       mockStructuredInvoke.mockRejectedValueOnce({ status: 429 })
 
       await expect(
-        FolderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'Doc' }])
+        ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'Doc' }])
       ).rejects.toThrow('AI provider rate limit exceeded')
     })
   })
 
   describe('applyPhysicalFolders()', () => {
     it('does nothing if updates array is empty', async () => {
-      await FolderOrganizerService.applyPhysicalFolders('user1', [])
+      await ModelRegistry.folderOrganizerService.applyPhysicalFolders('user1', [])
       expect(mockFolderFind).not.toHaveBeenCalled()
     })
 
@@ -144,7 +145,7 @@ describe('FolderOrganizerService', () => {
       // Upsert mock
       mockFolderFindOneAndUpdate.mockResolvedValue({ _id: { toString: () => 'folder1' } })
 
-      await FolderOrganizerService.applyPhysicalFolders('user1', [
+      await ModelRegistry.folderOrganizerService.applyPhysicalFolders('user1', [
         { documentId: 'doc1', newPath: 'Random Files/Test' }
       ])
 
@@ -161,7 +162,7 @@ describe('FolderOrganizerService', () => {
       
       mockFolderFindOneAndUpdate.mockResolvedValue({ _id: { toString: () => 'new-sub' } })
 
-      await FolderOrganizerService.applyPhysicalFolders('user1', [
+      await ModelRegistry.folderOrganizerService.applyPhysicalFolders('user1', [
         { documentId: 'doc1', newPath: 'Root/SubFolder' }
       ])
 
@@ -195,7 +196,7 @@ describe('FolderOrganizerService', () => {
       mockDocCountDocuments.mockResolvedValueOnce(1)
       mockFolderCountDocuments.mockResolvedValueOnce(0)
       
-      await FolderOrganizerService.applyPhysicalFolders('user1', [
+      await ModelRegistry.folderOrganizerService.applyPhysicalFolders('user1', [
         { documentId: 'doc1', newPath: 'New/Path' }
       ])
 

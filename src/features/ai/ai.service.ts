@@ -25,20 +25,17 @@
  */
 
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
+import { ModelRegistry } from '../../config/models.registry'
 import { DocumentPipelineService } from './pipeline/document-pipeline.service'
-import { FolderOrganizerService } from './organizer/folder-organizer.service'
 import { SearchService } from './search/search.service'
 import { SynthesisService } from './synthesis/synthesis.service'
-import { EmbeddingService } from './search/vector.service'
 
 export class AIService {
   /**
-   * Injects the organizer LLM model.
-   * Called by ModelRegistry at startup.
-   * In tests, call this in beforeEach() with a mock model.
+   * (Deprecated)
    */
   static init(organizerModel: BaseChatModel): void {
-    FolderOrganizerService.init(organizerModel)
+    // No-op. ModelRegistry handles this.
   }
 
   /**
@@ -57,7 +54,7 @@ export class AIService {
     userId: string,
     documents: { _id?: string; id?: string; title: string }[]
   ) {
-    return FolderOrganizerService.generateSemanticProposal(userId, documents)
+    return ModelRegistry.folderOrganizerService.generateSemanticProposal(userId, documents)
   }
 
   /**
@@ -65,7 +62,7 @@ export class AIService {
    * @see FolderOrganizerService.applyPhysicalFolders
    */
   static applyPhysicalFolders(userId: string, updates: { documentId: string; newPath: string }[]) {
-    return FolderOrganizerService.applyPhysicalFolders(userId, updates)
+    return ModelRegistry.folderOrganizerService.applyPhysicalFolders(userId, updates)
   }
 
   /**
@@ -91,7 +88,7 @@ export class AIService {
   static async generateEmbedding(text: string): Promise<number[]> {
     try {
       const safeText = text.substring(0, 30000)
-      return await EmbeddingService.getEmbeddingsModel().embedQuery(safeText)
+      return await ModelRegistry.embeddingService.getEmbeddingsModel().embedQuery(safeText)
     } catch (error) {
       console.error('Failed to generate embedding:', error)
       throw new Error('AI Embedding generation failed.')

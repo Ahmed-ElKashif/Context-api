@@ -3,6 +3,7 @@ import Folder from '../folders/folder.model'
 import { User } from '../users/user.model'
 import { configureCloudinary } from '../../config/cloudinary'
 import { EmbeddingService } from '../ai/search/vector.service'
+import { ModelRegistry } from '../../config/models.registry'
 import { AppError } from '../../core/errors/AppError'
 import { ChatMessageModel } from '../ai/models/chat.model'
 import { ComparisonRecordModel } from '../comparison/comparison-record.model'
@@ -166,22 +167,29 @@ export class DocumentService {
 
     await document.deleteOne()
 
-    // 🗑️ Purge all semantic chunks from Vector Store
-    await EmbeddingService.deleteDocumentChunks(docId, userId)
+    // 🏃 Move heavy deletions to background task
+    setImmediate(async () => {
+      try {
+        // 🗑️ Purge all semantic chunks from Vector Store
+        await ModelRegistry.embeddingService.deleteDocumentChunks(docId, userId)
 
-    // 🗑️ Delete associated chat history
-    await ChatMessageModel.deleteMany({ documentId: docId, user: userId })
+        // 🗑️ Delete associated chat history
+        await ChatMessageModel.deleteMany({ documentId: docId, user: userId })
 
-    // 🗑️ Cascade delete any comparison records referencing this document, plus their chats
-    const comparisons = await ComparisonRecordModel.find({ 
-      user: userId, 
-      $or: [{ docIdA: docId }, { docIdB: docId }] 
+        // 🗑️ Cascade delete any comparison records referencing this document, plus their chats
+        const comparisons = await ComparisonRecordModel.find({ 
+          user: userId, 
+          $or: [{ docIdA: docId }, { docIdB: docId }] 
+        })
+        if (comparisons.length > 0) {
+          const compIds = comparisons.map(c => c._id)
+          await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
+          await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: docId }, { docIdB: docId }] })
+        }
+      } catch (err) {
+        console.error(`[Background Worker] Failed to cascade delete document ${docId}:`, err)
+      }
     })
-    if (comparisons.length > 0) {
-      const compIds = comparisons.map(c => c._id)
-      await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
-      await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: docId }, { docIdB: docId }] })
-    }
 
     // 🛠️ THE FIX 3: Update the parent folder's timestamp when a document is deleted!
     if (folderId) {
@@ -220,22 +228,29 @@ export class DocumentService {
 
     const result = await DocumentModel.deleteMany(query)
 
-    // 🗑️ Purge all semantic chunks from Vector Store
-    await EmbeddingService.deleteDocumentChunks(ids, userId)
+    // 🏃 Move heavy deletions to background task
+    setImmediate(async () => {
+      try {
+        // 🗑️ Purge all semantic chunks from Vector Store
+        await ModelRegistry.embeddingService.deleteDocumentChunks(ids, userId)
 
-    // 🗑️ Delete associated chat history
-    await ChatMessageModel.deleteMany({ documentId: { $in: ids }, user: userId })
+        // 🗑️ Delete associated chat history
+        await ChatMessageModel.deleteMany({ documentId: { $in: ids }, user: userId })
 
-    // 🗑️ Cascade delete any comparison records referencing these documents
-    const comparisons = await ComparisonRecordModel.find({ 
-      user: userId, 
-      $or: [{ docIdA: { $in: ids } }, { docIdB: { $in: ids } }] 
+        // 🗑️ Cascade delete any comparison records referencing these documents
+        const comparisons = await ComparisonRecordModel.find({ 
+          user: userId, 
+          $or: [{ docIdA: { $in: ids } }, { docIdB: { $in: ids } }] 
+        })
+        if (comparisons.length > 0) {
+          const compIds = comparisons.map(c => c._id)
+          await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
+          await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: { $in: ids } }, { docIdB: { $in: ids } }] })
+        }
+      } catch (err) {
+        console.error(`[Background Worker] Failed to cascade bulk delete documents:`, err)
+      }
     })
-    if (comparisons.length > 0) {
-      const compIds = comparisons.map(c => c._id)
-      await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
-      await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: { $in: ids } }, { docIdB: { $in: ids } }] })
-    }
 
     // 🛠️ THE FIX 4: Update timestamps for all affected folders at once!
     if (folderIdsToUpdate.length > 0) {

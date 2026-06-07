@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import { DocumentModel } from '../../documents/document.model'
 import { EmbeddingService } from './vector.service'
+import { ModelRegistry } from '../../../config/models.registry'
 
 /**
  * @description Owns global semantic vector search across a user's document library.
@@ -22,16 +23,12 @@ export class SearchService {
    * @returns      An array of up to 5 unique, hydrated search results.
    */
   static async semanticSearch(userId: string, query: string) {
-    const vectorStore = EmbeddingService.getVectorStore()
+    const vectorStore = ModelRegistry.embeddingService.getVectorStore()
 
     console.log(`[Global Search] Scanning vector space for user ${userId}...`)
 
     // 1. Over-fetch: 15 chunks ensures diversity even with duplicate documents
-    const rawResults = await vectorStore.similaritySearchWithScore(query, 15, {
-      preFilter: {
-        userId: { $eq: new mongoose.Types.ObjectId(userId) }
-      }
-    })
+    const rawResults = await ModelRegistry.embeddingService.hybridSearch(query, userId, 15)
 
     if (rawResults.length === 0) return []
 
@@ -40,8 +37,9 @@ export class SearchService {
     const uniqueResults = []
     const seenDocIds = new Set<string>()
 
-    for (const [chunk, score] of rawResults) {
+    for (const chunk of rawResults) {
       const docId = chunk.metadata.documentId.toString()
+      const score = chunk.metadata.score || 0
 
       if (!seenDocIds.has(docId)) {
         seenDocIds.add(docId)

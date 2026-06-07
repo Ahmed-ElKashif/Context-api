@@ -3,6 +3,7 @@ import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { Runnable } from '@langchain/core/runnables'
 import { z } from 'zod'
 import { DocumentModel } from '../../documents/document.model'
+import { DocumentPreviewService, SupportedFileType } from '../pipeline/document-preview.service'
 
 // 1. Define the Structured Output Schema
 const CognitiveLoadSchema = z.object({
@@ -28,35 +29,20 @@ const defaultBaseModel = new ChatOpenAI({
 const defaultAnalyzerModel = defaultBaseModel.withStructuredOutput(CognitiveLoadSchema)
 
 export class CognitiveLoadService {
-  // ==========================================
-  // INJECTED MODEL (injectable for unit tests)
-  // ==========================================
-
-  // Typed as Runnable so both the real withStructuredOutput wrapper
-  // and a jest.fn() mock satisfy the interface
-  private static _model: Runnable = defaultAnalyzerModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests, inject a mock:
-   * @example
-   * const mockModel = { invoke: jest.fn().mockResolvedValue({ load: 'Heavy', score: 9, reason: 'dense' }) }
-   * CognitiveLoadService.init(mockModel as any)
-   */
-  static init(model: Runnable): void {
-    this._model = model
-  }
+  constructor(private readonly model: Runnable) {}
 
   /**
    * Evaluates the text and returns structured cognitive load metrics.
+   * Utilizes the DocumentPreviewService to extract a representative sample
+   * (beginning, middle, end) so the AI gets an accurate picture of the full document.
    */
-  static async evaluateText(text: string | undefined): Promise<CognitiveLoadResult> {
+  async evaluateText(text: string | undefined, fileType: SupportedFileType): Promise<CognitiveLoadResult> {
     if (!text || text.trim().length === 0) {
       return { load: 'Light', score: 1, reason: 'Document is empty or mostly images.' }
     }
 
-    // Cost-Saver: Only analyze the first ~4000 characters.
-    const sampleText = text.substring(0, 4000)
+    // Cost-Saver & Accuracy Booster: Sample the document intelligently
+    const sampleText = DocumentPreviewService.buildPreview(text, fileType, 4000)
 
     const systemMessage = new SystemMessage(`
       You are an expert linguistics and reading-comprehension analyst.
@@ -67,7 +53,7 @@ export class CognitiveLoadService {
     const humanMessage = new HumanMessage(`TEXT SAMPLE:\n\n${sampleText}`)
 
     try {
-      return (await this._model.invoke([systemMessage, humanMessage])) as CognitiveLoadResult
+      return (await this.model.invoke([systemMessage, humanMessage])) as CognitiveLoadResult
     } catch (error) {
       console.error('[CognitiveLoad] Evaluation failed:', error)
       return { load: 'Medium', score: 5, reason: 'AI analysis failed; defaulted to Medium.' }
@@ -77,7 +63,7 @@ export class CognitiveLoadService {
   /**
    * 🚜 BACKFILL JOB: Scans the DB for documents missing advanced analysis and updates them.
    */
-  static async backfillExistingDocuments(): Promise<void> {
+  async backfillExistingDocuments(): Promise<void> {
     console.log(`[Backfill] Starting Cognitive Load backfill job...`)
 
     const docsToUpdate = await DocumentModel.find({
@@ -90,22 +76,44 @@ export class CognitiveLoadService {
 
     console.log(`[Backfill] Found ${docsToUpdate.length} documents to analyze.`)
 
+    const BATCH_SIZE = 50
     let successCount = 0
+    let operations = []
 
     for (const doc of docsToUpdate) {
       console.log(`[Backfill] Analyzing: "${doc.title}"...`)
 
-      const analysis = await this.evaluateText(doc.extractedText)
+      // Backfill assumes TextSnippet if type is missing to avoid crashing
+      const fileType = (doc as any).fileType || 'TextSnippet'
+      const analysis = await this.evaluateText(doc.extractedText, fileType)
 
-      doc.cognitiveLoad = analysis.load
-      doc.cognitiveScore = analysis.score
-      doc.cognitiveReason = analysis.reason
+      operations.push({
+        updateOne: {
+          filter: { _id: doc._id },
+          update: {
+            $set: {
+              cognitiveLoad: analysis.load,
+              cognitiveScore: analysis.score,
+              cognitiveReason: analysis.reason
+            }
+          }
+        }
+      })
 
-      await doc.save()
       successCount++
 
-      // Brief pause to respect OpenAI rate limits
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      // Execute bulkWrite every BATCH_SIZE
+      if (operations.length >= BATCH_SIZE) {
+        await DocumentModel.bulkWrite(operations)
+        operations = []
+        // Brief pause to respect OpenAI rate limits
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
+    }
+
+    // Flush remaining operations
+    if (operations.length > 0) {
+      await DocumentModel.bulkWrite(operations)
     }
 
     console.log(`[Backfill] Complete! Successfully updated ${successCount} documents.`)

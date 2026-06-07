@@ -50,8 +50,10 @@ const validComparisonResult = {
   uniqueToB: ['Risk metrics']
 }
 
+let deepThinkerService: DeepThinkerService
+
 beforeEach(() => {
-  DeepThinkerService.init(mockPrimary as any, mockFallback as any, mockLastResort as any)
+  deepThinkerService = new DeepThinkerService(mockPrimary as any, mockFallback as any, mockLastResort as any)
   ;(DocumentModel.findOne as jest.Mock).mockResolvedValueOnce(docA).mockResolvedValueOnce(docB)
 })
 
@@ -61,7 +63,7 @@ describe('DeepThinkerService', () => {
   describe('compareDocuments()', () => {
     it('verifies BOTH documents belong to the requesting user', async () => {
       mockPrimaryInvoke.mockResolvedValueOnce(validComparisonResult)
-      await DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
+      await deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
 
       const calls = (DocumentModel.findOne as jest.Mock).mock.calls
       expect(calls[0][0]).toEqual({ _id: 'aaaa', user: 'user1' })
@@ -74,14 +76,14 @@ describe('DeepThinkerService', () => {
         .mockResolvedValueOnce(null) // docA missing
         .mockResolvedValueOnce(docB)
 
-      await expect(DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')).rejects.toThrow(
+      await expect(deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')).rejects.toThrow(
         'Documents not found or unauthorized.'
       )
     })
 
     it('returns parsed comparison result from primary model on success', async () => {
       mockPrimaryInvoke.mockResolvedValueOnce(validComparisonResult)
-      const result = await DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
+      const result = await deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
       expect(result).toEqual(validComparisonResult)
     })
 
@@ -89,7 +91,7 @@ describe('DeepThinkerService', () => {
       mockPrimaryInvoke.mockRejectedValueOnce(new Error('70B rate limit'))
       mockFallbackInvoke.mockResolvedValueOnce(validComparisonResult)
 
-      const result = await DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
+      const result = await deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
       expect(result.synthesis).toEqual(validComparisonResult.synthesis)
       expect(result._warning).toContain('Our primary AI engine was busy')
       expect(mockFallbackInvoke).toHaveBeenCalledTimes(1)
@@ -101,7 +103,7 @@ describe('DeepThinkerService', () => {
       mockFallbackInvoke.mockRejectedValueOnce(new Error('8B down'))
       mockLastResortInvoke.mockResolvedValueOnce(validComparisonResult)
 
-      const result = await DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
+      const result = await deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')
       expect(result.synthesis).toEqual(validComparisonResult.synthesis)
       expect(result._warning).toContain('Both primary AI engines were busy')
       expect(mockLastResortInvoke).toHaveBeenCalledTimes(1)
@@ -112,7 +114,7 @@ describe('DeepThinkerService', () => {
       mockFallbackInvoke.mockRejectedValueOnce(new Error('8B down'))
       mockLastResortInvoke.mockRejectedValueOnce(new Error('GPT-4o-mini down'))
 
-      await expect(DeepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')).rejects.toThrow(
+      await expect(deepThinkerService.compareDocuments('user1', 'aaaa', 'bbbb')).rejects.toThrow(
         'Our AI engines are currently experiencing high traffic'
       )
     })

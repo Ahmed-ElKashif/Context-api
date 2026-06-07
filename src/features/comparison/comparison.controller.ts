@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from 'express'
-import { ComparisonService } from './comparison.service'
+import { ModelRegistry } from '../../config/models.registry'
 import { AppError } from '../../core/errors/AppError'
 import { estimateTokens } from '../../core/services/token-budget.service'
 import { ComparisonRecordModel } from './comparison-record.model'
 import { User } from '../users/user.model'
+import { PromptGuardService } from '../ai/security/prompt-guard.service'
 
 /**
  * @route POST /api/comparison/compare
@@ -42,7 +43,7 @@ export const compareDocuments = async (
     }
 
     // 3. Delegate to Service
-    const result = await ComparisonService.performComparison(userId, id1, id2)
+    const result = await ModelRegistry.comparisonService.performComparison(userId, id1, id2)
 
     if (result.error) {
       return next(new AppError(result.error, result.statusCode || 400))
@@ -86,7 +87,7 @@ export const getComparisonChatHistory = async (
       return next(new AppError('Both document IDs are required in the URL.', 400))
     }
 
-    const history = await ComparisonService.getComparisonChatHistory(userId, docIdA, docIdB)
+    const history = await ModelRegistry.comparisonService.getComparisonChatHistory(userId, docIdA, docIdB)
 
     res.status(200).json({
       success: true,
@@ -122,20 +123,35 @@ export const chatWithComparison = async (
       return next(new AppError('Message is required in the request body.', 400))
     }
 
-    // Delegate to the dual-document RAG pipeline
-    const aiResponse = await ComparisonService.chatWithComparison(userId, docIdA, docIdB, message)
-
-    // Set AI meta for token-budget and logging middleware
-    res.locals.aiMeta = {
-      model: 'llama3.1:8b-instruct-q4_K_M', // Assuming local offline model for chat
-      tokensUsed: estimateTokens(message + aiResponse) + 200, // Rough conversational estimate
-      operation: 'comparison-chat'
+    // Security: Prompt Injection Guard
+    if (!PromptGuardService.isSafe(message)) {
+      return next(new AppError('I cannot fulfill this request due to security policies.', 400))
     }
 
-    res.status(200).json({
-      success: true,
-      data: { role: 'assistant', content: aiResponse }
-    })
+    res.setHeader('Content-Type', 'text/event-stream')
+    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Connection', 'keep-alive')
+    res.flushHeaders()
+
+    let fullAiResponse = ''
+    try {
+      for await (const chunk of ModelRegistry.comparisonService.chatWithComparisonStream(userId, docIdA, docIdB, message)) {
+        res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`)
+        fullAiResponse += chunk
+      }
+      res.write('data: [DONE]\n\n')
+    } catch (streamError) {
+      console.error('[ComparisonController] Streaming error:', streamError)
+      res.write(`data: ${JSON.stringify({ error: 'An error occurred during streaming' })}\n\n`)
+    } finally {
+      // Set AI meta for token-budget and logging middleware
+      res.locals.aiMeta = {
+        model: 'gpt-4o-mini', // or the fallback model
+        tokensUsed: estimateTokens(message + fullAiResponse) + 200, // Rough conversational estimate
+        operation: 'comparison-chat'
+      }
+      res.end()
+    }
   } catch (error) {
     next(error)
   }

@@ -1,7 +1,7 @@
 import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
-import { StringOutputParser } from '@langchain/core/output_parsers'
+import { z } from 'zod'
 
 // ─── Module-level default (production) ──────────────────────────────────────
 const defaultSynthesizerModel = new ChatOpenAI({
@@ -10,23 +10,16 @@ const defaultSynthesizerModel = new ChatOpenAI({
   maxTokens: 400  // Hard ceiling — keeps the synthesis concise and scannable
 })
 
+const SynthesisSchema = z.object({
+  title: z.string().describe('A catchy, executive title. MUST be in the primary language of the documents (e.g. Arabic if the summaries are Arabic).'),
+  overview: z.string().describe('A cohesive 100-word overview of how the documents relate. MUST be in the primary language.'),
+  keyTakeaways: z.array(z.string()).describe('3-5 bulleted takeaways highlighting specific synergies. MUST be in the primary language.')
+})
+
 export class SynthesizerAgent {
-  // ==========================================
-  // INJECTED MODEL (injectable for unit tests)
-  // ==========================================
+  constructor(private readonly model: BaseChatModel) {}
 
-  private static _model: BaseChatModel = defaultSynthesizerModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests, call this in beforeEach() to inject a mock model.
-   * @example SynthesizerAgent.init(mockModel)
-   */
-  static init(model: BaseChatModel): void {
-    this._model = model
-  }
-
-  static async generateBulkSummary(documentsData: string): Promise<string> {
+  async generateBulkSummary(documentsData: string): Promise<string> {
     const prompt = ChatPromptTemplate.fromMessages([
       [
         'system',
@@ -36,23 +29,33 @@ export class SynthesizerAgent {
         1. Compare and connect the core concepts, common tags, and themes across the provided document summaries.
         2. Highlight how the documents complement each other across their specific subject areas and cognitive complexity.
         3. Even if documents cover distinct topics, group them logically into an executive overview. Never dismiss documents as unrelated.
-        4. Format your response in professional Markdown using clear headings (###), bulleted takeaways, and bold emphasis.
-        5. LANGUAGE RULE: Detect the primary language of the provided document summaries. Write your ENTIRE synthesis in that SAME language. If the summaries are in Arabic, your output MUST be in Arabic.
+        4. LANGUAGE RULE: Detect the primary language of the provided document summaries. Write your ENTIRE synthesis in that SAME language. If the summaries are in Arabic, your output MUST be in Arabic.
         
         LENGTH CONSTRAINT — CRITICAL:
-        Your entire response MUST be 200–250 words maximum. No exceptions.
-        Be sharp and executive — every sentence must carry weight. Cut filler, cut repetition.
-        A busy professional should be able to read the full synthesis in under 60 seconds.`
+        Your overview MUST be concise (under 100 words).
+        Provide exactly 3-5 key takeaways.
+        Be sharp and executive — every sentence must carry weight. Cut filler, cut repetition.`
       ],
       ['human', 'Here is the data for the selected files:\n{documentsData}']
     ])
 
-    const chain = prompt.pipe(this._model.withConfig({ timeout: 20_000 })).pipe(new StringOutputParser())
+    const llm = this.model.withStructuredOutput(SynthesisSchema).withConfig({ timeout: 20_000 })
+    const chain = prompt.pipe(llm)
 
-    const response = await chain.invoke({
+    const response = (await chain.invoke({
       documentsData
-    })
+    })) as z.infer<typeof SynthesisSchema>
 
-    return response.trim()
+    // Programmatically construct the professional Markdown string
+    const markdown = [
+      `### ${response.title}`,
+      '',
+      response.overview,
+      '',
+      '**Key Takeaways:**',
+      ...response.keyTakeaways.map((takeaway: string) => `- ${takeaway}`)
+    ].join('\n')
+
+    return markdown.trim()
   }
 }

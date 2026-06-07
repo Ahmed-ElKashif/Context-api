@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../../core/errors/AppError'
 import { DocumentModel } from '../document.model'
-import { DocumentChatService } from './document-chat.service'
+import { ModelRegistry } from '../../../config/models.registry'
 import { estimateTokens } from '../../../core/services/token-budget.service'
 import { AIService } from '../../ai/ai.service'
+import { PromptGuardService } from '../../ai/security/prompt-guard.service'
 
 export const getDocumentChatHistory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -16,7 +17,7 @@ export const getDocumentChatHistory = async (req: Request, res: Response, next: 
       return next(new AppError('Document not found', 404))
     }
 
-    const history = await DocumentChatService.getDocumentChatHistory(id, userId)
+    const history = await ModelRegistry.documentChatService.getDocumentChatHistory(id, userId)
 
     res.status(200).json({ success: true, count: history.length, data: history })
   } catch (error) {
@@ -34,25 +35,41 @@ export const chatWithDocument = async (req: Request, res: Response, next: NextFu
       return next(new AppError('Message is required', 400))
     }
 
+    // Security: Prompt Injection Guard
+    if (!PromptGuardService.isSafe(message)) {
+      return next(new AppError('I cannot fulfill this request due to security policies.', 400))
+    }
+
     // Security: Ensure doc belongs to user
     const docExists = await DocumentModel.exists({ _id: id, user: userId })
     if (!docExists) {
       return next(new AppError('Document not found', 404))
     }
 
-    const aiResponse = await DocumentChatService.chatWithDocument(id, userId, message)
+    res.setHeader('Content-Type', 'text/event-stream')
+    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Connection', 'keep-alive')
+    res.flushHeaders()
 
-    // Set AI meta for token-budget and logging middleware
-    res.locals.aiMeta = {
-      model: 'gpt-4o-mini',
-      tokensUsed: estimateTokens(message + aiResponse) + 1200, // prompt overhead + context window estimation
-      operation: 'document-chat'
+    let fullAiResponse = ''
+    try {
+      for await (const chunk of ModelRegistry.documentChatService.chatWithDocumentStream(id, userId, message)) {
+        res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`)
+        fullAiResponse += chunk
+      }
+      res.write('data: [DONE]\n\n')
+    } catch (streamError) {
+      console.error('[DocumentChatController] Streaming error:', streamError)
+      res.write(`data: ${JSON.stringify({ error: 'An error occurred during streaming' })}\n\n`)
+    } finally {
+      // Set AI meta for token-budget and logging middleware
+      res.locals.aiMeta = {
+        model: 'gpt-4o-mini',
+        tokensUsed: estimateTokens(message + fullAiResponse) + 1200, // prompt overhead + context window estimation
+        operation: 'document-chat'
+      }
+      res.end()
     }
-
-    res.status(200).json({
-      success: true,
-      data: { role: 'ai', content: aiResponse }
-    })
   } catch (error) {
     next(error)
   }

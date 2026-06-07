@@ -1,7 +1,7 @@
 import { DocumentPipelineService } from '../document-pipeline.service'
 import { DocumentModel } from '../../../documents/document.model'
 import { EmbeddingService } from '../../search/vector.service'
-import { OrchestratorService } from '../../agents/orchestrator.service'
+import { ModelRegistry } from '../../../../config/models.registry'
 import { CognitiveLoadService } from '../../agents/cognitive-load.service'
 import { VisualCortexService } from '../../agents/visual-cortex.service'
 import { TokenBudgetService } from '../../../../core/services/token-budget.service'
@@ -12,7 +12,22 @@ import * as xlsx from 'xlsx'
 
 jest.mock('../../../documents/document.model')
 jest.mock('../../search/vector.service')
-jest.mock('../../agents/orchestrator.service')
+jest.mock('../../../../config/models.registry', () => ({
+  ModelRegistry: {
+    orchestratorService: {
+      analyzeDocumentMetadata: jest.fn()
+    },
+    cognitiveLoadService: {
+      evaluateText: jest.fn()
+    },
+    embeddingService: {
+      upsert: jest.fn()
+    },
+    visualCortexService: {
+      extractImageContent: jest.fn()
+    }
+  }
+}))
 jest.mock('../../agents/cognitive-load.service')
 jest.mock('../../agents/visual-cortex.service')
 jest.mock('../../../../core/services/token-budget.service')
@@ -56,10 +71,10 @@ describe('DocumentPipelineService', () => {
       ;(DocumentModel.findById as jest.Mock) = mockFindById
       ;(DocumentModel.findByIdAndUpdate as jest.Mock).mockResolvedValue(mockDoc)
       
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({
         summary: 'Summary', tags: ['tag'], type: 'article'
       })
-      ;(CognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({
+      ;(ModelRegistry.cognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({
         load: 'low', score: 2, reason: 'Easy'
       })
 
@@ -67,9 +82,9 @@ describe('DocumentPipelineService', () => {
 
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', { aiStatus: 'Processing' })
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', { extractedText: 'Hello world' })
-      expect(OrchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Hello world', 'general')
-      expect(CognitiveLoadService.evaluateText).toHaveBeenCalledWith('Hello world')
-      expect(EmbeddingService.upsert).toHaveBeenCalledWith('Hello world', 'doc1', 'u1')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Hello world', 'general')
+      expect(ModelRegistry.cognitiveLoadService.evaluateText).toHaveBeenCalledWith('Hello world', 'TextSnippet')
+      expect(ModelRegistry.embeddingService.upsert).toHaveBeenCalledWith('Hello world', 'doc1', 'u1')
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', expect.objectContaining({ aiStatus: 'Analyzed' }), { new: true })
       expect(aiEvents.emit).toHaveBeenCalledWith('status-update', expect.objectContaining({ aiStatus: 'Analyzed' }))
       expect(TokenBudgetService.recordUsage).toHaveBeenCalled()
@@ -83,13 +98,13 @@ describe('DocumentPipelineService', () => {
         cloudinaryUrl: 'http://pdf'
       }
       ;(DocumentModel.findById as unknown as jest.Mock).mockReturnValue({ populate: jest.fn().mockResolvedValue(mockDoc), select: jest.fn().mockResolvedValue(mockDoc) })
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
-      ;(CognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
+      ;(ModelRegistry.cognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
 
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(PDFParse).toHaveBeenCalled()
-      expect(OrchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'PDF content', 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'PDF content', 'general')
     })
 
     it('processes a Word document successfully', async () => {
@@ -101,13 +116,13 @@ describe('DocumentPipelineService', () => {
       }
       ;(DocumentModel.findById as unknown as jest.Mock).mockReturnValue({ populate: jest.fn().mockResolvedValue(mockDoc) })
       ;(mammoth.extractRawText as jest.Mock).mockResolvedValue({ value: 'Word content' })
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
-      ;(CognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
+      ;(ModelRegistry.cognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
 
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(mammoth.extractRawText).toHaveBeenCalled()
-      expect(OrchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Word content', 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Word content', 'general')
     })
 
     it('processes an Excel document successfully', async () => {
@@ -123,14 +138,14 @@ describe('DocumentPipelineService', () => {
       ;(xlsx.read as jest.Mock).mockReturnValue(mockWorkbook)
       ;(xlsx.utils.sheet_to_csv as jest.Mock).mockReturnValue('col1,col2\nval1,val2')
       
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
-      ;(CognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
+      ;(ModelRegistry.cognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
 
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(xlsx.read).toHaveBeenCalled()
       expect(xlsx.utils.sheet_to_csv).toHaveBeenCalled()
-      expect(OrchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', expect.stringContaining('val1'), 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', expect.stringContaining('val1'), 'general')
     })
 
     it('processes an Image document successfully using Visual Cortex', async () => {
@@ -141,14 +156,14 @@ describe('DocumentPipelineService', () => {
         cloudinaryUrl: 'http://img'
       }
       ;(DocumentModel.findById as unknown as jest.Mock).mockReturnValue({ populate: jest.fn().mockResolvedValue(mockDoc) })
-      ;(VisualCortexService.extractImageContent as jest.Mock).mockResolvedValue('Image content')
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
-      ;(CognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
+      ;(ModelRegistry.visualCortexService.extractImageContent as jest.Mock).mockResolvedValue('Image content')
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockResolvedValue({ summary: 'S', tags: [], type: 't' })
+      ;(ModelRegistry.cognitiveLoadService.evaluateText as jest.Mock).mockResolvedValue({ load: 'low', score: 1, reason: 'R' })
 
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
-      expect(VisualCortexService.extractImageContent).toHaveBeenCalled()
-      expect(OrchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Image content', 'general')
+      expect(ModelRegistry.visualCortexService.extractImageContent).toHaveBeenCalled()
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Image content', 'general')
     })
 
     it('sets aiStatus to Failed if processing throws an error', async () => {
@@ -161,7 +176,7 @@ describe('DocumentPipelineService', () => {
 ;(DocumentModel.findById as unknown as jest.Mock).mockReturnValue({ populate: jest.fn().mockResolvedValue(mockDoc), select: jest.fn().mockResolvedValue(mockDoc) })
       
       // Simulate failure in Orchestrator
-      ;(OrchestratorService.analyzeDocumentMetadata as jest.Mock).mockRejectedValue(new Error('AI failed'))
+      ;(ModelRegistry.orchestratorService.analyzeDocumentMetadata as jest.Mock).mockRejectedValue(new Error('AI failed'))
 
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 

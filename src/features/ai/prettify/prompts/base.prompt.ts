@@ -31,6 +31,15 @@ This is the most important rule. You are a FORMATTER, not a REWRITER.
 - If multiple sheets exist, keep them as separate sheet objects.
 
 ═══════════════════════════════════════════════
+ AESTHETIC MARKDOWN STANDARD
+═══════════════════════════════════════════════
+
+- **Rich Typography**: You MUST use advanced Markdown (\`**bold**\`, \`*italics*\`, \`> blockquotes\`, \`---\` horizontal rules) inside the \`content\`, \`bulletItems\`, and \`numberedItems\` strings to create visual anchors and emphasis.
+- **Data Tables**: Convert raw tabular data (like invoice items, financial stats, or technical parameters) into perfectly aligned, beautiful Markdown tables within the \`content\` field whenever appropriate.
+- **Syntax Highlighting & Quotes**: Use fenced code blocks (e.g. \`\`\`json) for technical snippets and \`> blockquotes\` for important callouts, warnings, or notes.
+- **NO Emojis**: NEVER use emojis under any circumstance. Keep the document strictly professional and elegant.
+
+═══════════════════════════════════════════════
  QUALITY STANDARDS
 ═══════════════════════════════════════════════
 

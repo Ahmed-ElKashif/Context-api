@@ -10,81 +10,61 @@
  * We construct fake AI messages that satisfy isAIMessage() by setting _getType().
  */
 
-// ─── Mock createReactAgent ────────────────────────────────────────────────────
-const mockAgentInvoke = jest.fn()
+// ─── Mock model (injected — not used directly, just needs to exist) ───────────
+const mockModelInvoke = jest.fn()
+const mockModel = {
+  withStructuredOutput: jest.fn().mockReturnValue({
+    invoke: mockModelInvoke
+  })
+}
 
-jest.mock('@langchain/langgraph/prebuilt', () => ({
-  createReactAgent: jest.fn().mockImplementation(() => ({
-    invoke: mockAgentInvoke
-  }))
-}))
+// Full happy-path response: single structured object
+const fullModelResponse = {
+  type: 'PDF',
+  summary: 'A research paper on AI.',
+  tags: ['AI', 'Research', 'Deep Learning']
+}
 
 import { OrchestratorService } from '../agents/orchestrator.service'
 
-// ─── Mock model (injected — not used directly, just needs to exist) ───────────
-const mockModel = { invoke: jest.fn(), bindTools: jest.fn() }
-
-// ─── Helpers to build fake AI messages with tool_calls ───────────────────────
-const makeAIMessage = (toolCalls: { name: string; args: Record<string, any> }[]) => ({
-  _getType: () => 'ai' as const,
-  tool_calls: toolCalls,
-  usage_metadata: { input_tokens: 100, output_tokens: 50, total_tokens: 150 }
-})
-
-// Full happy-path response: all 3 tools called
-const fullAgentResponse = {
-  messages: [
-    makeAIMessage([
-      { name: 'classifyDocument',  args: { type: 'PDF', summary: 'A research paper on AI.' } },
-      { name: 'labelCognitiveLoad', args: { load: 'Heavy' } },
-      { name: 'generateTags',       args: { tags: ['AI', 'Research', 'Deep Learning'] } }
-    ])
-  ]
-}
+let orchestratorService: OrchestratorService
 
 beforeEach(() => {
-  OrchestratorService.init(mockModel as any)
+  jest.clearAllMocks()
+  orchestratorService = new OrchestratorService(mockModel as any)
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('OrchestratorService', () => {
   describe('analyzeDocumentMetadata()', () => {
-    it('extracts type, summary, cognitiveLoad, and tags from agent tool_calls', async () => {
-      mockAgentInvoke.mockResolvedValueOnce(fullAgentResponse)
+    it('extracts type, summary, and tags directly from model output', async () => {
+      mockModelInvoke.mockResolvedValueOnce(fullModelResponse)
 
-      const result = await OrchestratorService.analyzeDocumentMetadata(
+      const result = await orchestratorService.analyzeDocumentMetadata(
         'doc123',
         'Text content of the PDF...'
       )
 
       expect(result.type).toBe('PDF')
       expect(result.summary).toBe('A research paper on AI.')
-      expect(result.cognitiveLoad).toBe('Heavy')
       expect(result.tags).toEqual(['AI', 'Research', 'Deep Learning'])
     })
 
-    it('returns safe defaults when agent returns no tool_calls', async () => {
-      mockAgentInvoke.mockResolvedValueOnce({ messages: [] })
-      const result = await OrchestratorService.analyzeDocumentMetadata('doc123', 'Some text')
+    it('returns safe defaults when model returns empty object', async () => {
+      mockModelInvoke.mockResolvedValueOnce({})
+      const result = await orchestratorService.analyzeDocumentMetadata('doc123', 'Some text')
       expect(result.type).toBe('TextSnippet')
       expect(result.summary).toBe('Summary could not be generated.')
-      expect(result.cognitiveLoad).toBe('Medium')
       expect(result.tags).toEqual(['Uncategorized'])
     })
 
-    it('invokes agent with a 60-second timeout config', async () => {
-      mockAgentInvoke.mockResolvedValueOnce(fullAgentResponse)
-      await OrchestratorService.analyzeDocumentMetadata('my-doc-id', 'document content here')
 
-      const [, config] = mockAgentInvoke.mock.calls[0]
-      expect(config.timeout).toBe(60_000)
-    })
 
-    it('throws when agent.invoke() rejects', async () => {
-      mockAgentInvoke.mockRejectedValueOnce(new Error('LangGraph crash'))
+    it('throws when model.invoke() rejects', async () => {
+      mockModelInvoke.mockRejectedValueOnce(new Error('Model crash'))
       await expect(
-        OrchestratorService.analyzeDocumentMetadata('doc123', 'text')
+        orchestratorService.analyzeDocumentMetadata('doc123', 'text')
       ).rejects.toThrow('Orchestrator execution failed.')
     })
   })

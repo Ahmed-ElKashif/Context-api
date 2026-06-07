@@ -3,6 +3,7 @@ jest.mock('archiver', () => ({
   ZipArchive: jest.fn()
 }))
 
+import { ModelRegistry } from '../../../config/models.registry'
 import { FolderService } from '../folder.service'
 import Folder from '../folder.model'
 import { DocumentModel } from '../../documents/document.model'
@@ -164,7 +165,10 @@ describe('FolderService', () => {
   })
 
   describe('deleteFolderWithContents()', () => {
-    it('returns error if target folder not found', async () => {
+    beforeEach(() => {
+      ModelRegistry.embeddingService = { deleteDocumentChunks: jest.fn() } as any
+    })
+    it('returns 404 if the target folder does not exist', async () => {
       ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
       const result = await FolderService.deleteFolderWithContents('user1', 'f1')
       expect(result.error).toBe('Folder not found.')
@@ -186,6 +190,7 @@ describe('FolderService', () => {
       ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp1' }])
 
       const result = await FolderService.deleteFolderWithContents('user1', 'root')
+      await new Promise(setImmediate) // flush background task
 
       expect(result.foldersDeleted).toBe(2)
       expect(result.documentsDeleted).toBe(2)
@@ -194,7 +199,7 @@ describe('FolderService', () => {
       expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub1', { resource_type: 'image' })
       expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub2', { resource_type: 'raw' })
 
-      expect(EmbeddingService.deleteDocumentChunks).toHaveBeenCalledWith(['d1', 'd2'], 'user1')
+      expect(ModelRegistry.embeddingService.deleteDocumentChunks).toHaveBeenCalledWith(['d1', 'd2'], 'user1')
       expect(ChatMessageModel.deleteMany).toHaveBeenCalledWith({ documentId: { $in: ['d1', 'd2'] }, user: 'user1' })
       expect(ComparisonRecordModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: ['comp1'] } })
       expect(ComparisonMessageModel.deleteMany).toHaveBeenCalledWith(expect.objectContaining({ user: 'user1' }))

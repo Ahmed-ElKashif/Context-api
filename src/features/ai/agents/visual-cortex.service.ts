@@ -24,28 +24,12 @@ const defaultFallbackVisionModel = new ChatOpenAI({
 })
 
 export class VisualCortexService {
-  // ==========================================
-  // INJECTED MODELS (injectable for unit tests)
-  // ==========================================
-
-  private static _primary: BaseChatModel = defaultPrimaryVisionModel
-  private static _fallback: BaseChatModel = defaultFallbackVisionModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests, inject mocks:
-   * @example
-   * VisualCortexService.init(mockPrimary, mockFallback)
-   */
-  static init(primary: BaseChatModel, fallback: BaseChatModel): void {
-    this._primary = primary
-    this._fallback = fallback
-  }
+  constructor(private readonly primary: BaseChatModel, private readonly fallback: BaseChatModel) {}
 
   /**
    * Processes an image to extract OCR text or provide a fallback description.
    */
-  static async extractImageContent(
+  async extractImageContent(
     base64Image: string,
     mimeType: string = 'image/jpeg'
   ): Promise<string> {
@@ -77,7 +61,7 @@ export class VisualCortexService {
       // ⏱️ 30s deadline: vision models have a fixed encoding overhead (decode,
       // patch attention) before token generation even starts. Dense-text images
       // (scanned A4 pages) can legitimately need 20-30s. 15s was too aggressive.
-      const response = await this._primary.withConfig({ timeout: 30_000 }).invoke([message])
+      const response = await this.primary.withConfig({ timeout: 30_000 }).invoke([message])
       return (response.content as string).trim()
     } catch (primaryError) {
       console.warn(`[Visual Cortex] ⚠️ Groq Vision failed. Triggering gpt-4o-mini fallback...`)
@@ -94,7 +78,7 @@ export class VisualCortexService {
 
         // ⏱️ 40s deadline: GPT-4o-mini vision is the final safety net. Dense-text
         // images can require significant generation time — 40s matches AWS/Azure OCR SLAs.
-        const fallbackResponse = await this._fallback.withConfig({ timeout: 40_000 }).invoke([message])
+        const fallbackResponse = await this.fallback.withConfig({ timeout: 40_000 }).invoke([message])
         return (fallbackResponse.content as string).trim()
       } catch (fallbackError) {
         console.error(`[Visual Cortex] 🚨 FATAL: Both Groq and OpenAI Vision models failed.`)

@@ -25,20 +25,7 @@ const defaultOrganizerModel = new ChatOpenAI({
  * ModelRegistry calls `FolderOrganizerService.init()` at startup.
  */
 export class FolderOrganizerService {
-  // ==========================================
-  // INJECTED MODEL (injectable for unit tests)
-  // ==========================================
-
-  private static _organizerModel: BaseChatModel = defaultOrganizerModel
-
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * In unit tests, call this in beforeEach() to inject a mock model.
-   * @example FolderOrganizerService.init(mockModel)
-   */
-  static init(model: BaseChatModel): void {
-    this._organizerModel = model
-  }
+  constructor(private readonly organizerModel: BaseChatModel) {}
 
   // ==========================================
   // SEMANTIC FOLDER PROPOSAL (AI)
@@ -48,7 +35,7 @@ export class FolderOrganizerService {
    * Asks the LLM to propose a logical folder structure for the given documents.
    * Uses existing summaries and tags — zero raw text is sent to the model.
    */
-  static async generateSemanticProposal(
+  async generateSemanticProposal(
     userId: string,
     documents: { _id?: string; id?: string; title: string }[]
   ) {
@@ -94,7 +81,7 @@ export class FolderOrganizerService {
     })
 
     // 4. Bind the injected model with structured output
-    const llm = this._organizerModel.withStructuredOutput(ProposalSchema)
+    const llm = this.organizerModel.withStructuredOutput(ProposalSchema)
 
     // 5. Build the lightweight document payload (summaries + tags only — no raw text)
     const docPayload = dbDocs.map((doc) => ({
@@ -176,7 +163,7 @@ export class FolderOrganizerService {
    * Uses an in-memory folder cache + atomic upserts to minimize DB round-trips.
    * Prunes empty ghost folders left behind after documents are moved.
    */
-  static async applyPhysicalFolders(
+  async applyPhysicalFolders(
     userId: string,
     updates: { documentId: string; newPath: string }[]
   ) {

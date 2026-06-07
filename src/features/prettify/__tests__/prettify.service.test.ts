@@ -1,7 +1,7 @@
 import { PrettifyService } from '../prettify.service'
 import { DocumentModel } from '../../documents/document.model'
 import { PrettifyValidatorService } from '../../ai/prettify/prettify-validator.service'
-import { PrettifyAgentService } from '../../ai/prettify/prettify-agent.service'
+import { ModelRegistry } from '../../../config/models.registry'
 import { AppError } from '../../../core/errors/AppError'
 import { PrettifyLimitError } from '../../../core/errors/PrettifyLimitError'
 
@@ -22,6 +22,7 @@ describe('PrettifyService', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     ;(DocumentModel.findById as jest.Mock).mockResolvedValue(mockDoc)
+    ModelRegistry.prettifyAgentService = { prettify: jest.fn() } as any
   })
 
   it('returns cached result if it exists', async () => {
@@ -32,7 +33,7 @@ describe('PrettifyService', () => {
 
     expect(result).toEqual({ data: { cached: true }, cached: true })
     expect(PrettifyValidatorService.validate).not.toHaveBeenCalled()
-    expect(PrettifyAgentService.prettify).not.toHaveBeenCalled()
+    expect(ModelRegistry.prettifyAgentService.prettify).not.toHaveBeenCalled()
   })
 
   it('throws 404 if document not found', async () => {
@@ -55,12 +56,12 @@ describe('PrettifyService', () => {
     ;(PrettifyValidatorService.validate as jest.Mock).mockImplementation(() => { throw limitError })
 
     await expect(PrettifyService.prettify('doc1', 'user1')).rejects.toThrow(PrettifyLimitError)
-    expect(PrettifyAgentService.prettify).not.toHaveBeenCalled()
+    expect(ModelRegistry.prettifyAgentService.prettify).not.toHaveBeenCalled()
   })
 
   it('calls AI agent and saves result on success', async () => {
     const mockResult = { type: 'document', sections: [] }
-    ;(PrettifyAgentService.prettify as jest.Mock).mockResolvedValue(mockResult)
+    ;(ModelRegistry.prettifyAgentService.prettify as jest.Mock).mockResolvedValue(mockResult)
 
     const result = await PrettifyService.prettify('doc1', 'user1')
 

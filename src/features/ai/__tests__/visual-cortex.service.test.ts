@@ -1,3 +1,4 @@
+import { ModelRegistry } from '../../../config/models.registry'
 import { VisualCortexService } from '../agents/visual-cortex.service'
 import { HumanMessage } from '@langchain/core/messages'
 
@@ -16,7 +17,7 @@ describe('VisualCortexService', () => {
   }
 
   beforeEach(() => {
-    VisualCortexService.init(mockPrimary as any, mockFallback as any)
+    ModelRegistry.visualCortexService = new VisualCortexService(mockPrimary as any, mockFallback as any)
     jest.clearAllMocks()
   })
 
@@ -26,7 +27,7 @@ describe('VisualCortexService', () => {
     it('returns extracted text from the primary model successfully', async () => {
       mockPrimaryInvoke.mockResolvedValueOnce({ content: ' OCR Text from Groq \n' })
 
-      const result = await VisualCortexService.extractImageContent(base64Image, 'image/png')
+      const result = await ModelRegistry.visualCortexService.extractImageContent(base64Image, 'image/png')
 
       expect(result).toBe('OCR Text from Groq')
       expect(mockPrimaryInvoke).toHaveBeenCalledTimes(1)
@@ -42,7 +43,7 @@ describe('VisualCortexService', () => {
       mockPrimaryInvoke.mockRejectedValueOnce(new Error('Groq Timeout'))
       mockFallbackInvoke.mockResolvedValueOnce({ content: ' OCR Text from OpenAI ' })
 
-      const result = await VisualCortexService.extractImageContent(base64Image)
+      const result = await ModelRegistry.visualCortexService.extractImageContent(base64Image)
 
       expect(result).toBe('OCR Text from OpenAI')
       expect(mockPrimaryInvoke).toHaveBeenCalledTimes(1)
@@ -54,7 +55,7 @@ describe('VisualCortexService', () => {
       mockFallbackInvoke.mockRejectedValueOnce(new Error('OpenAI Failed'))
 
       await expect(
-        VisualCortexService.extractImageContent(base64Image)
+        ModelRegistry.visualCortexService.extractImageContent(base64Image)
       ).rejects.toThrow('Our OCR engines are currently experiencing high traffic. Please try uploading the image again.')
 
       expect(mockPrimaryInvoke).toHaveBeenCalledTimes(1)
@@ -65,7 +66,7 @@ describe('VisualCortexService', () => {
       mockPrimaryInvoke.mockRejectedValueOnce(new Error('Groq Failed'))
       mockFallbackInvoke.mockResolvedValueOnce({ content: 'Text' })
 
-      await VisualCortexService.extractImageContent(base64Image)
+      await ModelRegistry.visualCortexService.extractImageContent(base64Image)
 
       expect(mockPrimary.withConfig).toHaveBeenCalledWith({ timeout: 30_000 })
       expect(mockFallback.withConfig).toHaveBeenCalledWith({ timeout: 40_000 })

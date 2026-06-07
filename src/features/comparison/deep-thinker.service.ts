@@ -31,31 +31,8 @@ export type ComparisonResult = z.infer<typeof ComparisonSchema> & {
   _warning?: string
 }
 
-// ─── Module-level defaults (production) ─────────────────────────────────────
-
-// PRIMARY: The "Professor" (70B) — high reasoning capability
-// ⏱️ timeout passed to the Groq SDK HTTP client directly — the only reliable way
-// to abort at the network level. .withConfig({ timeout }) is not forwarded by @langchain/groq.
-const defaultPrimaryLlm = new ChatGroq({
-  apiKey: process.env.GROQ_API_KEY,
-  model: process.env.GROQ_VERSATILE_COMPARISON_MODEL || 'llama-3.3-70b-versatile',
-  temperature: 0.3,
-  timeout: 25_000 // 25s: abort at HTTP level
-})
-
-// FALLBACK: The "Fast Student" (8B) — speed over depth
-const defaultFallbackLlm = new ChatGroq({
-  apiKey: process.env.GROQ_API_KEY,
-  model: process.env.GROQ_INSTANT_COMPARISON_MODEL || 'llama-3.1-8b-instant',
-  temperature: 0.3,
-  timeout: 20_000 // 20s: faster model, tighter SLA
-})
-
-// LAST RESORT: GPT-4o-mini — activated only if both Groq models fail
-const defaultLastResortLlm = new ChatOpenAI({
-  model: 'gpt-4o-mini',
-  temperature: 0.3
-})
+// Last Resort removed from global scope to avoid test errors.
+// These models are injected via constructor.
 
 // Per-document character budget for comparison.
 // Two documents share the same context window, so each gets half the orchestrator's
@@ -64,27 +41,16 @@ const MAX_COMPARISON_CHARS_PER_DOC = 40_000
 
 export class DeepThinkerService {
   // ==========================================
-  // INJECTED MODELS (injectable for unit tests)
+  // INJECTED MODELS
   // ==========================================
 
-  private static _primary: BaseChatModel = defaultPrimaryLlm
-  private static _fallback: BaseChatModel = defaultFallbackLlm
-  private static _lastResort: BaseChatModel = defaultLastResortLlm
+  constructor(
+    private readonly primaryLlm: BaseChatModel,
+    private readonly fallbackLlm: BaseChatModel,
+    private readonly lastResortLlm: BaseChatModel
+  ) {}
 
-  /**
-   * Injection point — called by ModelRegistry at startup.
-   * The third `lastResort` parameter is optional so existing unit tests
-   * that only inject two mocks continue to work unchanged.
-   * @example
-   * DeepThinkerService.init(mockPrimary, mockFallback, mockLastResort)
-   */
-  static init(primary: BaseChatModel, fallback: BaseChatModel, lastResort?: BaseChatModel): void {
-    this._primary = primary
-    this._fallback = fallback
-    if (lastResort) this._lastResort = lastResort
-  }
-
-  static async compareDocuments(
+  async compareDocuments(
     userId: string,
     docIdA: string,
     docIdB: string
@@ -149,7 +115,7 @@ export class DeepThinkerService {
         }
       `)
 
-      const primaryChain = this._primary.pipe(parser)
+      const primaryChain = this.primaryLlm.pipe(parser)
       const primaryResult = await primaryChain.invoke([primarySystemMessage, humanMessage])
 
       return ComparisonSchema.parse(primaryResult)
@@ -183,7 +149,7 @@ export class DeepThinkerService {
           }
         `)
 
-        const fallbackChain = this._fallback.pipe(parser)
+        const fallbackChain = this.fallbackLlm.pipe(parser)
         const fallbackResult = await fallbackChain.invoke([fallbackSystemMessage, humanMessage])
 
         return {
@@ -221,7 +187,7 @@ export class DeepThinkerService {
 
           // ⏱️ 30s deadline: GPT-4o-mini is the final safety net, given a
           // slightly longer window as it is the most reliable option.
-          const lastResortChain = this._lastResort.withConfig({ timeout: 30_000 }).pipe(parser)
+          const lastResortChain = this.lastResortLlm.withConfig({ timeout: 30_000 }).pipe(parser)
           const lastResortResult = await lastResortChain.invoke([
             lastResortSystemMessage,
             humanMessage

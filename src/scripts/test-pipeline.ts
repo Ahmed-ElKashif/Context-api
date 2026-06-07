@@ -1,8 +1,7 @@
 import dotenv from 'dotenv'
 import mongoose from 'mongoose'
-import { OrchestratorService } from '../features/ai/agents/orchestrator.service'
-import { EmbeddingService } from '../features/ai/search/vector.service'
 import { ModelRegistry } from '../config/models.registry'
+import { EmbeddingService } from '../features/ai/search/vector.service'
 
 // 1. Strict pattern for environment variable access
 const env = dotenv.config().parsed
@@ -44,7 +43,7 @@ async function runEndToEndTest() {
     console.log('Step 3: Invoking OrchestratorService for Metadata Classification...')
     let metadata
     try {
-      metadata = await OrchestratorService.analyzeDocumentMetadata(dummyDocId, rawText)
+      metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(dummyDocId, rawText)
       console.log('Success: Orchestrator executed cleanly.')
       console.log('Extracted Output:', metadata, '\n')
     } catch (error) {
@@ -55,7 +54,7 @@ async function runEndToEndTest() {
     // STEP 4: EmbeddingService Upsert
     console.log('Step 4: Chunking, Embedding, and Upserting to Atlas...')
     try {
-      await EmbeddingService.upsert(rawText, dummyDocId, dummyUserId)
+      await ModelRegistry.embeddingService.upsert(rawText, dummyDocId, dummyUserId)
       console.log('Success: Chunks generated, embedded, and saved to MongoDB.\n')
     } catch (error) {
       console.error('Failure: EmbeddingService upsert failed.', error)
@@ -65,7 +64,7 @@ async function runEndToEndTest() {
     // STEP 5: Verification (Retrieval)
     console.log('Step 5: Verifying Atlas Vector Index (Retrieval Test)...')
     try {
-      const vectorStore = EmbeddingService.getVectorStore()
+      const vectorStore = ModelRegistry.embeddingService.getVectorStore()
       // Searching for a concept mentioned in the text
       const results = await vectorStore.similaritySearch('latency improvements and architecture', 1)
 

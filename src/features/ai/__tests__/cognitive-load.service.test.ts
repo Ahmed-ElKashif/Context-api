@@ -1,4 +1,5 @@
 import { CognitiveLoadService } from '../agents/cognitive-load.service'
+import { ModelRegistry } from '../../../config/models.registry'
 
 // ─── Mock: inject a Runnable (already withStructuredOutput-wrapped) ───────────
 // CognitiveLoadService.init() accepts a pre-wrapped Runnable — plain object is fine.
@@ -6,7 +7,8 @@ const mockInvoke = jest.fn()
 const mockModel = { invoke: mockInvoke }
 
 beforeEach(() => {
-  CognitiveLoadService.init(mockModel as any)
+  jest.clearAllMocks()
+  ModelRegistry.cognitiveLoadService = new CognitiveLoadService(mockModel as any)
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14,7 +16,7 @@ beforeEach(() => {
 describe('CognitiveLoadService', () => {
   describe('evaluateText()', () => {
     it('returns Light/score 1 immediately for empty string — no model call', async () => {
-      const result = await CognitiveLoadService.evaluateText('')
+      const result = await ModelRegistry.cognitiveLoadService.evaluateText('', 'TextSnippet')
       expect(result).toEqual({
         load: 'Light',
         score: 1,
@@ -24,7 +26,7 @@ describe('CognitiveLoadService', () => {
     })
 
     it('returns Light/score 1 immediately for whitespace-only text — no model call', async () => {
-      const result = await CognitiveLoadService.evaluateText('   \n  ')
+      const result = await ModelRegistry.cognitiveLoadService.evaluateText('   \n  ', 'TextSnippet')
       expect(result).toEqual({
         load: 'Light',
         score: 1,
@@ -34,7 +36,7 @@ describe('CognitiveLoadService', () => {
     })
 
     it('returns Light/score 1 immediately for undefined — no model call', async () => {
-      const result = await CognitiveLoadService.evaluateText(undefined)
+      const result = await ModelRegistry.cognitiveLoadService.evaluateText(undefined, 'TextSnippet')
       expect(result).toEqual({
         load: 'Light',
         score: 1,
@@ -47,7 +49,7 @@ describe('CognitiveLoadService', () => {
       const expected = { load: 'Heavy', score: 9, reason: 'Highly technical content.' }
       mockInvoke.mockResolvedValueOnce(expected)
 
-      const result = await CognitiveLoadService.evaluateText('Quantum entanglement involves...')
+      const result = await ModelRegistry.cognitiveLoadService.evaluateText('Quantum entanglement involves...', 'TextSnippet')
       expect(result).toEqual(expected)
       expect(mockInvoke).toHaveBeenCalledTimes(1)
 
@@ -60,16 +62,16 @@ describe('CognitiveLoadService', () => {
     it('truncates text longer than 4000 chars before sending to model', async () => {
       mockInvoke.mockResolvedValueOnce({ load: 'Medium', score: 5, reason: 'Standard text.' })
       const longText = 'a'.repeat(10_000)
-      await CognitiveLoadService.evaluateText(longText)
+      await ModelRegistry.cognitiveLoadService.evaluateText(longText, 'TextSnippet')
 
       const [messages] = mockInvoke.mock.calls[0]
       const humanContent = messages[1].content as string
-      expect(humanContent.length).toBeLessThanOrEqual(4100) // ~4000 chars + label prefix
+      expect(humanContent.length).toBeLessThanOrEqual(4300) // ~4000 chars + label prefix + ellipsis markers
     })
 
     it('returns Medium fallback when model.invoke() throws', async () => {
       mockInvoke.mockRejectedValueOnce(new Error('OpenAI rate limit'))
-      const result = await CognitiveLoadService.evaluateText('Some real document text here.')
+      const result = await ModelRegistry.cognitiveLoadService.evaluateText('Some real document text here.', 'TextSnippet')
       expect(result).toEqual({
         load: 'Medium',
         score: 5,

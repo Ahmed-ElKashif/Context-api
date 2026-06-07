@@ -1,3 +1,4 @@
+import { ModelRegistry } from '../../../../config/models.registry'
 import { DocumentChatService } from '../document-chat.service'
 import { ChatMessageModel } from '../../../ai/models/chat.model'
 import { EmbeddingService } from '../../../ai/search/vector.service'
@@ -5,15 +6,22 @@ import { EmbeddingService } from '../../../ai/search/vector.service'
 jest.mock('../../../ai/models/chat.model')
 jest.mock('../../../ai/search/vector.service')
 
-const mockChatModelInvoke = jest.fn()
+const mockChatModelStream = jest.fn()
 const mockChatModel = { 
-  invoke: mockChatModelInvoke,
+  stream: mockChatModelStream,
   withConfig: jest.fn().mockReturnThis()
 }
 
+// Mock vector store response
+const mockHybridSearch = jest.fn()
+ModelRegistry.embeddingService = { 
+  getVectorStore: jest.fn(),
+  hybridSearch: mockHybridSearch,
+  reRankChunks: jest.fn().mockImplementation((query, chunks, topK) => chunks)
+} as any
 const mockRetrieverInvoke = jest.fn()
 const mockAsRetriever = jest.fn().mockReturnValue({ invoke: mockRetrieverInvoke })
-;(EmbeddingService.getVectorStore as jest.Mock).mockResolvedValue({
+;(ModelRegistry.embeddingService.getVectorStore as jest.Mock).mockReturnValue({
   asRetriever: mockAsRetriever
 })
 
@@ -23,25 +31,31 @@ const mockChatSort = jest.fn().mockReturnValue({ limit: mockChatLimit })
 ;(ChatMessageModel.find as jest.Mock).mockReturnValue({ sort: mockChatSort })
 
 describe('DocumentChatService', () => {
+  let documentChatService: DocumentChatService
+  
   beforeEach(() => {
     jest.clearAllMocks()
-    DocumentChatService.init(mockChatModel as any)
+    documentChatService = new DocumentChatService(mockChatModel as any)
   })
 
-  describe('chatWithDocument()', () => {
+  describe('chatWithDocumentStream()', () => {
     it('performs vector search, calls LLM, and saves chat history', async () => {
       mockChatExec.mockResolvedValueOnce([{ role: 'user', content: 'hello' }])
-      mockRetrieverInvoke.mockResolvedValueOnce([{ pageContent: 'Document context here.' }])
-      mockChatModelInvoke.mockResolvedValueOnce({ content: 'AI Answer' })
+      mockHybridSearch.mockResolvedValueOnce([{ pageContent: 'Document context here.' }])
+      mockChatModelStream.mockResolvedValueOnce([{ content: 'AI ' }, { content: 'Answer' }])
 
       const validDocId = '5f8d04f3b54764421b7156d1'
       const validUserId = '5f8d04f3b54764421b7156d2'
-      const result = await DocumentChatService.chatWithDocument(validDocId, validUserId, 'What is this?')
+      
+      let result = ''
+      for await (const chunk of documentChatService.chatWithDocumentStream(validDocId, validUserId, 'What is this?')) {
+        result += chunk
+      }
 
       expect(result).toBe('AI Answer')
-      expect(mockRetrieverInvoke).toHaveBeenCalledWith('What is this?')
+      expect(mockHybridSearch).toHaveBeenCalledWith('What is this?', validUserId, 15, [validDocId])
       expect(mockChatModel.withConfig).toHaveBeenCalledWith({ timeout: 30000 })
-      expect(mockChatModelInvoke).toHaveBeenCalled()
+      expect(mockChatModelStream).toHaveBeenCalled()
       expect(ChatMessageModel.insertMany).toHaveBeenCalledWith([
         { documentId: validDocId, user: validUserId, role: 'user', content: 'What is this?' },
         { documentId: validDocId, user: validUserId, role: 'assistant', content: 'AI Answer' }
@@ -49,16 +63,19 @@ describe('DocumentChatService', () => {
     })
 
     it('returns a fallback message if no relevant context is found', async () => {
-      mockRetrieverInvoke.mockResolvedValueOnce([]) // No context chunks
+      mockHybridSearch.mockResolvedValueOnce([]) // No context chunks
 
       const validDocId = '5f8d04f3b54764421b7156d1'
       const validUserId = '5f8d04f3b54764421b7156d2'
-      const result = await DocumentChatService.chatWithDocument(validDocId, validUserId, 'Hello')
+      let result = ''
+      for await (const chunk of documentChatService.chatWithDocumentStream(validDocId, validUserId, 'Hello')) {
+        result += chunk
+      }
 
       expect(result).toBe(
         "I couldn't find any relevant information in this document to answer your question."
       )
-      expect(mockChatModelInvoke).not.toHaveBeenCalled()
+      expect(mockChatModelStream).not.toHaveBeenCalled()
     })
   })
 })

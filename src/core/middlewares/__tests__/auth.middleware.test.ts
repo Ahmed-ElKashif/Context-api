@@ -18,7 +18,7 @@ describe('Auth Middleware', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     process.env.JWT_SECRET = 'secret'
-    req = { headers: {} }
+    req = { headers: {}, query: {}, cookies: {} }
     res = {}
     next = jest.fn()
   })

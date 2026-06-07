@@ -6,7 +6,6 @@ import { CognitiveLoadService } from '../features/ai/agents/cognitive-load.servi
 import { VisualCortexService } from '../features/ai/agents/visual-cortex.service'
 import { DeepThinkerService } from '../features/comparison/deep-thinker.service'
 import { EmbeddingService } from '../features/ai/search/vector.service'
-import { AIService } from '../features/ai/ai.service'
 import { FolderOrganizerService } from '../features/ai/organizer/folder-organizer.service'
 import { FolderProposerService } from '../features/ai/organizer/folder-proposer.service'
 import { DocumentChatService } from '../features/documents/chat/document-chat.service'
@@ -25,27 +24,38 @@ import { PrettifyAgentService } from '../features/ai/prettify/prettify-agent.ser
  * ModelRegistry.initialize()
  */
 export class ModelRegistry {
+  static documentChatService: DocumentChatService
+  static deepThinkerService: DeepThinkerService
+  static orchestratorService: OrchestratorService
+  static synthesizerAgent: SynthesizerAgent
+  static cognitiveLoadService: CognitiveLoadService
+  static visualCortexService: VisualCortexService
+  static embeddingService: EmbeddingService
+  static folderOrganizerService: FolderOrganizerService
+  static folderProposerService: FolderProposerService
+  static comparisonService: ComparisonService
+  static prettifyAgentService: PrettifyAgentService
+
   static initialize(): void {
     // ─── Orchestrator (GPT-4o-mini — classify, tag, summarize) ─────────────────
-    OrchestratorService.init(
+    this.orchestratorService = new OrchestratorService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
-        temperature: 0.3,
-        maxTokens: 1000
+        temperature: 0.3
       })
     )
 
     // ─── Synthesizer (GPT-4o-mini — bulk document synthesis) ───────────────────
-    SynthesizerAgent.init(
+    this.synthesizerAgent = new SynthesizerAgent(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
         temperature: 0.3,
-        maxTokens: 400  // Matches the prompt's 200-250 word constraint
+        maxTokens: 400 // Matches the prompt's 200-250 word constraint
       })
     )
 
     // ─── Cognitive Load (GPT-4o-mini — reading complexity scoring) ─────────────
-    CognitiveLoadService.init(
+    this.cognitiveLoadService = new CognitiveLoadService(
       new ChatOpenAI({
         apiKey: process.env.OPENAI_API_KEY,
         model: 'gpt-4o-mini',
@@ -54,7 +64,7 @@ export class ModelRegistry {
     )
 
     // ─── Visual Cortex (Groq Llama Vision primary, GPT-4o-mini fallback) ───────
-    VisualCortexService.init(
+    this.visualCortexService = new VisualCortexService(
       // PRIMARY: Groq Llama Vision via OpenAI-compatible endpoint
       new ChatOpenAI({
         apiKey: process.env.GROQ_API_KEY,
@@ -75,7 +85,7 @@ export class ModelRegistry {
     )
 
     // ─── Deep Thinker (Groq 70B → Groq 8B → GPT-4o-mini) ──────────────────────
-    DeepThinkerService.init(
+    this.deepThinkerService = new DeepThinkerService(
       // PRIMARY: 70B "Professor"
       new ChatGroq({
         apiKey: process.env.GROQ_API_KEY,
@@ -95,16 +105,21 @@ export class ModelRegistry {
       })
     )
 
-    // ─── Embedding Service (text-embedding-3-small) ─────────────────────────────
-    EmbeddingService.init(
+    // ─── Embedding Service (text-embedding-3-small + ReRanker) ──────────────────
+    this.embeddingService = new EmbeddingService(
       new OpenAIEmbeddings({
         model: 'text-embedding-3-small',
         dimensions: 1536
+      }),
+      new ChatOpenAI({
+        model: 'gpt-4o-mini',
+        temperature: 0,
+        maxRetries: 1
       })
     )
 
     // ─── Folder Organizer (GPT-4o-mini — semantic folder proposals via AI) ────────
-    FolderOrganizerService.init(
+    this.folderOrganizerService = new FolderOrganizerService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
         temperature: 0.3
@@ -112,7 +127,7 @@ export class ModelRegistry {
     )
 
     // ─── Folder Proposer (GPT-4o-mini — full-library semantic tree proposal) ───
-    FolderProposerService.init(
+    this.folderProposerService = new FolderProposerService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
         temperature: 0.3
@@ -120,27 +135,39 @@ export class ModelRegistry {
     )
 
     // ─── DocumentChatService (GPT-4o-mini — RAG chat with individual documents) ────
-    DocumentChatService.init(
+    this.documentChatService = new DocumentChatService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
-        temperature: 0.4 // Slightly higher temp for conversational RAG responses
-      })
+        temperature: 0.4 // Locked to 0.4 for consistent conversational RAG
+      }).withFallbacks([
+        new ChatGroq({
+          apiKey: process.env.GROQ_API_KEY,
+          model: 'llama-3.1-8b-instant',
+          temperature: 0.4
+        })
+      ])
     )
 
     // ─── ComparisonService (GPT-4o-mini — RAG chat with dual compared documents) ────
-    ComparisonService.init(
+    this.comparisonService = new ComparisonService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
-        temperature: 0.3 // Higher temp for collaborative thought partner
-      })
+        temperature: 0.4 // Locked to 0.4 for consistent conversational RAG
+      }).withFallbacks([
+        new ChatGroq({
+          apiKey: process.env.GROQ_API_KEY,
+          model: 'llama-3.1-8b-instant',
+          temperature: 0.4
+        })
+      ])
     )
 
     // ─── Prettify Agent (GPT-4o-mini — structured document formatting) ──────
-    PrettifyAgentService.init(
+    this.prettifyAgentService = new PrettifyAgentService(
       new ChatOpenAI({
         model: 'gpt-4o-mini',
-        temperature: 0.1,   // Low — structured output must be deterministic
-        maxTokens: 4096     // Explicitly capped for JSON output
+        temperature: 0.1, // Low — structured output must be deterministic
+        maxTokens: 4096 // Explicitly capped for JSON output
       })
     )
 

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { FolderService } from './folder.service'
 import { AppError } from '../../core/errors/AppError'
-import { FolderProposerService } from '../ai/organizer/folder-proposer.service'
+import { ModelRegistry } from '../../config/models.registry'
 import { estimateTokens } from '../../core/services/token-budget.service'
 // archiver v8: @types/archiver is v7 (stale) — ZipArchive is not in the types yet.
 // We use require() for the runtime constructor and the archiver type for annotations.
@@ -187,7 +187,7 @@ export const proposeSemanticFolders = async (
     const userId = req.user?._id?.toString() || (req as any).user?.id
     if (!userId) return next(new AppError('Unauthorized', 401))
 
-    const { tree, documentCount, wasCapped } = await FolderProposerService.proposeStructure(userId)
+    const { tree, documentCount, wasCapped } = await ModelRegistry.folderProposerService.proposeStructure(userId)
 
     if (tree.length === 0) {
       res.status(200).json({
