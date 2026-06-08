@@ -71,7 +71,8 @@ export class SearchService {
 
       return {
         text: chunk.pageContent,
-        confidenceScore: Number((score * 100).toFixed(2)),
+        // RRF score is typically max 2/60 = 0.0333. Normalize it to 0-100%
+        confidenceScore: Number(Math.min((score / (2 / 60)) * 100, 100).toFixed(1)),
         documentId: docId,
         documentTitle: parentDoc?.title || 'Unknown Document',
         documentType: parentDoc?.fileType || 'Unknown',
