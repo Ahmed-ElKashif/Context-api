@@ -32,6 +32,7 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
         return next(new AppError('extractedText is required for TextSnippets', 400))
       }
 
+      const snippet = await UploadService.uploadTextSnippet(userId, { title, extractedText, tags })
       const { warning, ...docData } = snippet
       res.status(201).json({ success: true, count: 1, data: [docData], warning })
       return
