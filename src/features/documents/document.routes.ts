@@ -37,7 +37,8 @@ router.use(protect)
 
 // Route: POST /api/documents/upload
 // Upgraded to handle batch uploads! Expects an array of files under the key 'files' (max 5)
-router.post('/upload', checkTokenBudget, uploadData)
+// Token budget is checked internally to skip analysis instead of blocking the upload
+router.post('/upload', uploadData)
 
 // Route: GET /api/documents/suggested-focus
 // Returns the top-2 documents ranked by cognitiveLoad + recency + isUnread.

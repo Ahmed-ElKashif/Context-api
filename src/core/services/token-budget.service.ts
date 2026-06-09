@@ -13,22 +13,29 @@ export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /**
- * Returns today's date key in 'YYYY-MM-DD' format (UTC).
- * UTC is used to ensure consistent day boundaries across timezones.
+ * Returns the current 8-hour block key in 'YYYY-MM-DD-Hxx' format (UTC).
+ * UTC is used to ensure consistent boundaries across timezones.
+ * Blocks are at 00:00, 08:00, and 16:00.
  */
 export function getTodayKey(): string {
-  return new Date().toISOString().split('T')[0]
+  const now = new Date()
+  const datePart = now.toISOString().split('T')[0]
+  const hour = now.getUTCHours()
+  const block = Math.floor(hour / 8) * 8
+  const blockStr = block.toString().padStart(2, '0')
+  return `${datePart}-H${blockStr}`
 }
 
 /**
- * Returns a Date object representing midnight UTC tonight (when the budget resets).
+ * Returns a Date object representing the start of the next 8-hour block UTC (when the budget resets).
  */
 export function getResetTime(): Date {
   const now = new Date()
-  const midnight = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+  const nextBlockHour = (Math.floor(now.getUTCHours() / 8) + 1) * 8
+  const nextReset = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), nextBlockHour)
   )
-  return midnight
+  return nextReset
 }
 
 /**

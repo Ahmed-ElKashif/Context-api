@@ -32,8 +32,8 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
         return next(new AppError('extractedText is required for TextSnippets', 400))
       }
 
-      const snippet = await UploadService.uploadTextSnippet(userId, { title, extractedText, tags })
-      res.status(201).json({ success: true, count: 1, data: [snippet] })
+      const { warning, ...docData } = snippet
+      res.status(201).json({ success: true, count: 1, data: [docData], warning })
       return
     }
 
@@ -48,7 +48,7 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
       ? Array.isArray(clientPaths) ? clientPaths : [clientPaths]
       : []
 
-    const { createdDocs, skippedFiles } = await UploadService.uploadPhysicalFiles(
+    const { createdDocs, skippedFiles, warning } = await UploadService.uploadPhysicalFiles(
       userId,
       files,
       tags,
@@ -69,7 +69,8 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
       count: createdDocs.length,
       data: createdDocs,
       skippedCount: skippedFiles.length,
-      skippedFiles
+      skippedFiles,
+      warning
     })
     } catch (error) {
       next(error)
