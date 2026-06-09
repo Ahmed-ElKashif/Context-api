@@ -73,9 +73,7 @@ export class OrchestratorService {
       ${stylingRule}
       
       CRITICAL LANGUAGE RULE:
-      Detect the primary language of the document text provided. Write the summary and all tags 
-      in that SAME language. Do not default to English unless the document text is actually in English.
-      Match the document's language exactly without making assumptions.
+      Regardless of the primary language of the document text provided, you MUST write the summary and all tags strictly in English.
     `)
 
     const llm = this.model.withStructuredOutput(OrchestratorService.OrchestratorOutputSchema)
