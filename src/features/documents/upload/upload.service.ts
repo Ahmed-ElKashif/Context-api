@@ -118,6 +118,7 @@ export interface TextSnippetInput {
 export interface PhysicalUploadResult {
   createdDocs: any[]
   skippedFiles: string[]
+  warning?: string
 }
 
 export class UploadService {
