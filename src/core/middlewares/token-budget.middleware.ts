@@ -6,10 +6,10 @@ import {
 } from '../services/token-budget.service'
 
 /**
- * @description Pre-request middleware that enforces the per-user daily AI token budget.
+ * @description Pre-request middleware that enforces the per-user 8-hour AI token budget.
  *
  * ─── What it does ────────────────────────────────────────────────────────────
- * 1. Reads the user's cumulative token usage for today from MongoDB
+ * 1. Reads the user's cumulative token usage for the current 8-hour block from MongoDB
  * 2. If over budget → returns 429 with Retry-After headers (industry standard)
  * 3. If within budget → sets res.locals.startTime and calls next()
  * 4. Registers a res.on('finish') listener to record usage AFTER the response
@@ -81,8 +81,8 @@ export const checkTokenBudget = async (
 
     res.status(429).json({
       success: false,
-      error: 'Daily AI token budget exceeded.',
-      message: `You have used all ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens for today. Your budget will be refreshed in ${timeText}.`,
+      error: '8-hour AI token budget exceeded.',
+      message: `You have used all ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens for this 8-hour period. Your budget will be refreshed in ${timeText}.`,
       tokensUsed: budget.tokensUsed,
       limit: budget.limit,
       resetAt: resetAt.toISOString(),

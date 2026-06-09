@@ -49,7 +49,8 @@ app.use(helmet())
 
 // Limit repeated requests to public APIs (Prevents brute-force / DDoS)
 const limiter = rateLimit({
-  max: 1000, // Limit each IP to 1000 requests per window
+  // In development, allow 10,000 requests. In production, 1,000.
+  max: process.env.NODE_ENV === 'development' ? 10000 : 1000, 
   windowMs: 60 * 60 * 1000, // 1 Hour
   message: { success: false, message: 'Too many requests from this IP, please try again in an hour.' }
 })

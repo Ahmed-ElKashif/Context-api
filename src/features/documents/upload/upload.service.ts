@@ -3,6 +3,7 @@ import Folder, { IFolder } from '../../folders/folder.model'
 import { configureCloudinary } from '../../../config/cloudinary'
 import streamifier from 'streamifier'
 import { AIService } from '../../ai/ai.service'
+import { TokenBudgetService } from '../../../core/services/token-budget.service'
 import crypto from 'crypto'
 
 const cloudinary = configureCloudinary()
@@ -134,6 +135,10 @@ export class UploadService {
       parentFolder: null
     })
 
+    const budget = await TokenBudgetService.checkBudget(userId)
+    const hasBudget = budget.allowed
+    const status = hasBudget ? 'Pending' : 'Failed'
+
     if (!randomFilesFolder) {
       randomFilesFolder = await Folder.create({
         name: 'Random files',
@@ -150,7 +155,7 @@ export class UploadService {
       user: userId,
       title: title || `Snippet: ${extractedText.substring(0, 20)}...`,
       fileType: 'TextSnippet',
-      aiStatus: 'Pending',
+      aiStatus: status,
       cognitiveLoad: 'Light',
       extractedText,
       tags: tags ? JSON.parse(tags) : [],
@@ -164,11 +169,15 @@ export class UploadService {
     await Folder.findByIdAndUpdate(randomFilesFolder._id, { updatedAt: new Date() })
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
-    AIService.processPendingDocuments([snippet._id.toString()]).catch((err) => {
-      console.error('[UploadService] Background AI processing failed for TextSnippet:', err)
-    })
+    if (hasBudget) {
+      AIService.processPendingDocuments([snippet._id.toString()]).catch((err) => {
+        console.error('[UploadService] Background AI processing failed for TextSnippet:', err)
+      })
+    }
 
-    return snippet
+    const warning = hasBudget ? undefined : 'Token budget exceeded. Document saved but AI analysis skipped.'
+
+    return { ...snippet.toObject(), warning }
   }
 
   /**
@@ -182,6 +191,10 @@ export class UploadService {
     tags: string | undefined,
     clientPaths: string[]
   ): Promise<PhysicalUploadResult> {
+    const budget = await TokenBudgetService.checkBudget(userId)
+    const hasBudget = budget.allowed
+    const status = hasBudget ? 'Pending' : 'Failed'
+
     const folderCache = new Map<string, any>()
     const dbTitleCache = new Map<string, Set<string>>()
     const batchTitleCache = new Map<string, Set<string>>()
@@ -285,7 +298,7 @@ export class UploadService {
         user: userId,
         title: uniqueTitle,
         fileType: inferredType,
-        aiStatus: 'Pending',
+        aiStatus: status,
         cognitiveLoad: load,
         cloudinaryUrl: secure_url,
         cloudinaryPublicId: public_id,
@@ -317,11 +330,15 @@ export class UploadService {
     }
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
-    const docIds = createdDocs.map((doc) => doc._id.toString())
-    AIService.processPendingDocuments(docIds).catch((err) => {
-      console.error('[UploadService] Background AI processing failed:', err)
-    })
+    if (hasBudget) {
+      const docIds = createdDocs.map((doc) => doc._id.toString())
+      AIService.processPendingDocuments(docIds).catch((err) => {
+        console.error('[UploadService] Background AI processing failed:', err)
+      })
+    }
 
-    return { createdDocs: createdDocs as any[], skippedFiles }
+    const warning = hasBudget ? undefined : 'Token budget exceeded. Documents saved but AI analysis skipped.'
+
+    return { createdDocs: createdDocs as any[], skippedFiles, warning }
   }
 }
