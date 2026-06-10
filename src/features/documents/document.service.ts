@@ -8,6 +8,7 @@ import { AppError } from '../../core/errors/AppError'
 import { ChatMessageModel } from '../ai/models/chat.model'
 import { ComparisonRecordModel } from '../comparison/comparison-record.model'
 import { ComparisonMessageModel } from '../comparison/comparison-chat.model'
+import { FolderCacheService } from '../../core/services/folder-cache.service'
 
 const cloudinary = configureCloudinary()
 
@@ -193,7 +194,17 @@ export class DocumentService {
 
     // 🛠️ THE FIX 3: Update the parent folder's timestamp when a document is deleted!
     if (folderId) {
-      await Folder.findByIdAndUpdate(folderId, { updatedAt: new Date() })
+      const folder = await Folder.findByIdAndUpdate(folderId, { updatedAt: new Date() })
+      
+      // 🗑️ CLEANUP: Auto-delete "Random Files" folders if they become empty
+      if (folder && folder.name.toLowerCase().startsWith('random files')) {
+        const remainingDocs = await DocumentModel.countDocuments({ folder: folderId })
+        const remainingFolders = await Folder.countDocuments({ parentFolder: folderId })
+        if (remainingDocs === 0 && remainingFolders === 0) {
+          await Folder.findByIdAndDelete(folderId)
+          FolderCacheService.invalidateUser(userId)
+        }
+      }
     }
 
     // 🛠️ THE FIX: Clear lastActiveDocumentId if it matches the deleted document
@@ -258,6 +269,21 @@ export class DocumentService {
         { _id: { $in: folderIdsToUpdate } },
         { $set: { updatedAt: new Date() } }
       )
+      
+      // 🗑️ CLEANUP: Auto-delete "Random Files" folders if they become empty
+      const affectedFolders = await Folder.find({ _id: { $in: folderIdsToUpdate } })
+      let cacheInvalidated = false
+      for (const folder of affectedFolders) {
+        if (folder.name.toLowerCase().startsWith('random files')) {
+          const remainingDocs = await DocumentModel.countDocuments({ folder: folder._id })
+          const remainingFolders = await Folder.countDocuments({ parentFolder: folder._id })
+          if (remainingDocs === 0 && remainingFolders === 0) {
+            await Folder.findByIdAndDelete(folder._id)
+            cacheInvalidated = true
+          }
+        }
+      }
+      if (cacheInvalidated) FolderCacheService.invalidateUser(userId)
     }
 
     // 🛠️ THE FIX: Clear lastActiveDocumentId if any of the deleted documents were active

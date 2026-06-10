@@ -88,6 +88,14 @@ export class ComparisonService {
     }
 
     const llm = this.chatModel
+
+    // 0. Fetch Metadata
+    const [docA, docB] = await Promise.all([
+      DocumentModel.findOne({ _id: docIdA, user: userId }),
+      DocumentModel.findOne({ _id: docIdB, user: userId })
+    ])
+    if (!docA || !docB) throw new Error('One or both documents not found or unauthorized')
+
     // 1. Retrieve Context from BOTH documents
     // Enterprise RAG Enhancement: Over-fetch chunks and use LLM to filter to the top 8
     const relevantChunks = await ModelRegistry.embeddingService.hybridSearch(query, userId, 20, [
@@ -99,12 +107,9 @@ export class ComparisonService {
       relevantChunks,
       8
     )
-    const contextText = rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
-
-    if (!contextText) {
-      yield "I couldn't find any relevant information in these documents to answer your question."
-      return
-    }
+    const contextText = rerankedChunks.length > 0
+      ? rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
+      : "No directly matching text found for this specific query."
 
     // 2. Fetch recent conversation memory
     const history = await ComparisonMessageModel.find({ user: userId, docIdA, docIdB })
@@ -127,12 +132,24 @@ export class ComparisonService {
       CRITICAL IDENTITY RULE: 
       The text provided below in the DUAL-DOCUMENT CONTEXT is extracted directly from the user's files. You MUST treat this context as the documents themselves. NEVER tell the user that you "do not have access to the actual documents" or that you "can only work with the provided context". From the user's perspective, you are reading their files directly.
       
+      DOCUMENT A METADATA:
+      - Title: ${docA.title}
+      - Cognitive Load: ${docA.cognitiveLoad || 'Unknown'}
+      - Tags: ${docA.tags && docA.tags.length > 0 ? docA.tags.join(', ') : 'None'}
+      - Summary: ${docA.summary || 'No summary available.'}
+
+      DOCUMENT B METADATA:
+      - Title: ${docB.title}
+      - Cognitive Load: ${docB.cognitiveLoad || 'Unknown'}
+      - Tags: ${docB.tags && docB.tags.length > 0 ? docB.tags.join(', ') : 'None'}
+      - Summary: ${docB.summary || 'No summary available.'}
+
       RULES FOR ENGAGEMENT:
       1. Grounding: Use the provided context as the absolute foundation for your factual answers.
       2. Synthesis & Brainstorming: Help the user connect ideas, draw logical conclusions, or find contradictions between the two files. You are encouraged to brainstorm extensions of the concepts.
       3. Clarity: When citing details, try to clarify if the detail belongs to one document or the other based on the context.
-      4. Missing Information: If the user asks for a hard fact that is NOT in the context, explicitly state: "These documents do not mention this."
-      5. General Knowledge: If the documents lack a fact, you MAY use your general knowledge to help explain a concept, but you MUST clearly distinguish what is from the documents versus what is from your general knowledge.
+      4. Missing Information & General Knowledge: If the user asks for a fact that is NOT in the context, you MUST explicitly state: "This information is not explicitly mentioned in the documents. However, based on the broad topic of these documents, I can provide general knowledge:" and then proceed to answer using your general knowledge.
+      5. Scope: Your primary focus is the documents. If the question is completely unrelated to the documents' fields (e.g., asking for a recipe while comparing programming guides), politely decline.
       6. Language: Detect the language the user is writing in and ALWAYS respond in that same language. If the user types in Arabic, respond in Arabic. Be consistent throughout the conversation.
 
       DUAL-DOCUMENT CONTEXT:
