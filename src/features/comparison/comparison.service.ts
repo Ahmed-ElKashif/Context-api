@@ -21,6 +21,14 @@ export class ComparisonService {
       return { error: 'One or both documents not found or unauthorized.', statusCode: 404 }
     }
 
+    if (doc1.aiStatus === 'Failed' || doc2.aiStatus === 'Failed') {
+      return {
+        error:
+          'One or both documents failed analysis. Please re-analyze them before comparing.',
+        statusCode: 400
+      }
+    }
+
     if (doc1.aiStatus !== 'Analyzed' || doc2.aiStatus !== 'Analyzed') {
       return {
         error:

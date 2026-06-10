@@ -35,6 +35,14 @@ export class SynthesisService {
     }
 
     // Guard: all documents must be fully analyzed
+    const failedDocs = documents.filter((doc) => doc.aiStatus === 'Failed')
+    if (failedDocs.length > 0) {
+      throw new AppError(
+        'One or more selected documents failed analysis. Please re-analyze them before synthesizing.',
+        400
+      )
+    }
+
     const unanalyzedDocs = documents.filter((doc) => doc.aiStatus !== 'Analyzed')
     if (unanalyzedDocs.length > 0) {
       throw new AppError(
