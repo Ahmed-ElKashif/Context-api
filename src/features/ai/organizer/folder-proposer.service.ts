@@ -99,6 +99,16 @@ export class FolderProposerService {
     wasCapped: boolean
   }> {
     // ── 0. Ensure no unanalyzed documents exist in the pool ───────────────
+    const failedDocs = await DocumentModel.exists({
+      user: userId,
+      isOrganized: false,
+      aiStatus: 'Failed'
+    })
+
+    if (failedDocs) {
+      throw new AppError('One or more of your unorganized documents failed analysis. Please re-analyze them before generating a global folder proposal.', 400)
+    }
+
     const unanalyzedDocs = await DocumentModel.exists({
       user: userId,
       isOrganized: false,
