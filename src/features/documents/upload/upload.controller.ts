@@ -3,6 +3,7 @@ import multer from 'multer'
 import { uploadMemory } from '../../../core/middlewares/upload.middleware'
 import { UploadService } from './upload.service'
 import { AppError } from '../../../core/errors/AppError'
+import { FolderCacheService } from '../../../core/services/folder-cache.service'
 
 /**
  * @route POST /api/documents/upload
@@ -34,6 +35,9 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
 
       const snippet = await UploadService.uploadTextSnippet(userId, { title, extractedText, tags })
       const { warning, ...docData } = snippet
+      
+      FolderCacheService.invalidateUser(userId.toString())
+      
       res.status(201).json({ success: true, count: 1, data: [docData], warning })
       return
     }
@@ -64,6 +68,8 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
       })
       return
     }
+    
+    FolderCacheService.invalidateUser(userId.toString())
 
     res.status(201).json({
       success: true,

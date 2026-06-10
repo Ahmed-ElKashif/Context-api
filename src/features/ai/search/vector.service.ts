@@ -197,6 +197,10 @@ export class EmbeddingService {
    * and insertion into MongoDB directly through LangChain.
    */
   public async upsert(rawText: string, documentId: string, userId: string): Promise<void> {
+    // 🛠️ THE FIX: Delete any existing chunks for this document before inserting new ones
+    // This prevents re-analysis from creating duplicate chunks in the vector store.
+    await this.deleteDocumentChunks(documentId, userId)
+
     const splitter = new RecursiveCharacterTextSplitter({
       chunkSize: 512,
       chunkOverlap: 50,

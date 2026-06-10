@@ -144,6 +144,8 @@ export const updateDocument = async (
     if (!document) {
       return next(new AppError('Document not found or unauthorized', 404))
     }
+    
+    FolderCacheService.invalidateUser(userId)
 
     res.status(200).json({ success: true, data: document })
   } catch (error) {
@@ -162,6 +164,8 @@ export const bulkUpdateSemanticPaths = async (
     if (!userId) return next(new AppError('Unauthorized', 401))
 
     const result = await DocumentService.bulkUpdatePaths(userId, req.body.updates)
+    
+    FolderCacheService.invalidateUser(userId)
 
     res.status(200).json({
       success: true,
@@ -192,12 +196,16 @@ export const deleteDocument = async (
     if (!deleted) {
       return next(new AppError('Document not found or unauthorized', 404))
     }
+    
+    FolderCacheService.invalidateUser(userId)
 
     res.status(200).json({ success: true, message: 'Document deleted successfully' })
   } catch (error) {
     next(error)
   }
 }
+
+import { FolderCacheService } from '../../core/services/folder-cache.service'
 
 // @route   DELETE /api/documents/bulk
 export const bulkDeleteDocuments = async (
@@ -210,6 +218,8 @@ export const bulkDeleteDocuments = async (
     if (!userId) return next(new AppError('Unauthorized', 401))
 
     const result = await DocumentService.bulkDelete(userId, req.body.ids)
+    
+    FolderCacheService.invalidateUser(userId)
 
     res.status(200).json({
       success: true,
