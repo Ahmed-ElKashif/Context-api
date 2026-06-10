@@ -711,7 +711,7 @@ export class FolderOrganizerService {
     const unanalyzedDocs = dbDocs.filter((doc) =&gt; doc.aiStatus !== 'Analyzed')
     if (unanalyzedDocs.length &gt; 0) {
       throw new AppError(
-        'Please wait until the Neural Cortex finishes analyzing all selected documents before organizing.',
+        'until the Neural Cortex finishes analyzing all selected documents before organizing.',
         400
       )
     }

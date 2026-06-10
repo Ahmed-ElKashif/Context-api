@@ -52,6 +52,14 @@ export class FolderOrganizerService {
     if (dbDocs.length === 0) return []
 
     // Guard: all documents must be fully analyzed before organizing
+    const failedDocs = dbDocs.filter((doc) => doc.aiStatus === 'Failed')
+    if (failedDocs.length > 0) {
+      throw new AppError(
+        'One or more selected documents failed analysis. Please re-analyze them before organizing.',
+        400
+      )
+    }
+
     const unanalyzedDocs = dbDocs.filter((doc) => doc.aiStatus !== 'Analyzed')
     if (unanalyzedDocs.length > 0) {
       throw new AppError(
