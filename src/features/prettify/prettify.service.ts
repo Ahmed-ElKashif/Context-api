@@ -6,7 +6,7 @@ import { DocumentClassifier } from '../ai/prettify/document-classifier'
 import { ModelRegistry } from '../../config/models.registry'
 
 export class PrettifyService {
-  static async prettify(documentId: string, userId: string, force: boolean = false): Promise<{ data: PrettifyResult, cached: boolean }> {
+  static async prettify(documentId: string, userId: string, force: boolean = false, userPersona: string = 'general'): Promise<{ data: PrettifyResult, cached: boolean }> {
     const document = await DocumentModel.findById(documentId)
     
     if (!document) {
@@ -34,7 +34,7 @@ export class PrettifyService {
 
     PrettifyValidatorService.validate(rawText, document.fileType)
 
-    const metadata = DocumentClassifier.classifyDocument(rawText)
+    const metadata = DocumentClassifier.classifyDocument(rawText, userPersona)
 
     const result = await ModelRegistry.prettifyAgentService.prettify(rawText, document.fileType, metadata)
 
