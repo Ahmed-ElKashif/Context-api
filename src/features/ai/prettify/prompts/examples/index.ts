@@ -1,8 +1,8 @@
-import { DocumentType } from '../../document-classifier.js'
-import { studentExamples } from './student/index.js'
-import { developerExamples } from './developer/index.js'
-import { professionalExamples } from './professional/index.js'
-import { generalExamples } from './general/index.js'
+import { DocumentType } from '../../document-classifier'
+import { studentExamples } from './student'
+import { developerExamples } from './developer'
+import { professionalExamples } from './professional'
+import { generalExamples } from './general'
 
 export type LanguageType = 'english' | 'arabic'
 export type LazyExample = () => Promise<{ instructions?: string, example: any }>

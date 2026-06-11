@@ -33,8 +33,8 @@ export class PrettifyAgentService {
     } catch (error) {
       console.warn('[PrettifyAgent] Initial parse failed, retrying with stripped text...', error)
       // Attempt 2: Strip special characters that might be confusing the model
-      // Preserve Arabic/Hebrew/RTL Unicode ranges alongside Latin characters
-      const strippedText = rawText.replace(/[^\w\s.,;:!?()"\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF-]/g, '')
+      // Preserve Arabic/Hebrew/RTL Unicode ranges, Markdown formatting, and specific punctuation
+      const strippedText = rawText.replace(/[^\w\s.,;:!?()"\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF\-*_#\[\]|<>\\/،؟؛]/g, '')
       try {
         const retryResult = await this._invokeModel(strippedText, schema, metadata)
         this._validateResult(retryResult, strippedText)
@@ -79,6 +79,18 @@ ${JSON.stringify(module.example, null, 2)}
 --- END EXAMPLE ---
 `
       }
+    }
+
+    if (metadata?.orchestratorTags?.length || metadata?.cognitiveLoad) {
+      systemPrompt += `\n
+ADDITIONAL CONTEXT (from prior AI analysis):
+- Domain Tags: ${metadata.orchestratorTags?.join(', ') || 'Not available'}
+- Cognitive Load: ${metadata.cognitiveLoad || 'Unknown'}
+
+Use these domain tags to make section headings and terminology more specific to the document's subject matter.
+If cognitive load is "Heavy", aggressively break dense paragraphs into sub-sections, tables, and bullet lists for maximum readability.
+If cognitive load is "Light", use a cleaner, simpler structure without over-engineering the layout.
+`
     }
 
     try {

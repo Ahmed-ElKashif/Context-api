@@ -17,6 +17,20 @@ export class PrettifyService {
       throw new AppError('You do not have permission to prettify this document.', 403)
     }
 
+    if (document.aiStatus === 'Failed') {
+      throw new AppError(
+        'This document failed analysis. Please re-analyze it before prettifying.',
+        400
+      )
+    }
+
+    if (document.aiStatus !== 'Analyzed') {
+      throw new AppError(
+        'Please wait until the Neural Cortex finishes analyzing this document before prettifying.',
+        400
+      )
+    }
+
     const validTypes = ['Excel', 'Word', 'TextSnippet']
     if (!validTypes.includes(document.fileType)) {
       throw new AppError(`Prettify is not supported for ${document.fileType} files.`, 422)
@@ -35,6 +49,8 @@ export class PrettifyService {
     PrettifyValidatorService.validate(rawText, document.fileType)
 
     const metadata = DocumentClassifier.classifyDocument(rawText, userPersona)
+    metadata.orchestratorTags = document.tags || []
+    metadata.cognitiveLoad = document.cognitiveLoad || null
 
     const result = await ModelRegistry.prettifyAgentService.prettify(rawText, document.fileType, metadata)
 
