@@ -15,8 +15,9 @@ export const prettifyDocument = async (
     const userId = req.user?._id?.toString() || (req as any).user?.id
     const force = req.query.force === 'true'
 
+    const userPersona = (req.user as any)?.persona || 'general'
     // Prettify logic
-    const { data: result, cached } = await PrettifyService.prettify(documentId, userId, force)
+    const { data: result, cached } = await PrettifyService.prettify(documentId, userId, force, userPersona)
 
     // Log the tokens used if this was not a cache hit
     if (!cached) {

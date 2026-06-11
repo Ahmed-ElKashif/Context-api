@@ -64,8 +64,9 @@ export class PrettifyAgentService {
     let systemPrompt = BASE_PROMPT
     if (metadata) {
       const language = metadata.detectedLanguage || 'english'
-      const module = ExampleRegistry[language]?.[metadata.detectedType]
-      if (module) {
+      const loader = ExampleRegistry[language]?.[metadata.detectedType]
+      if (loader) {
+        const module = await loader()
         systemPrompt += `\n\n═══════════════════════════════════════════════
  DOCUMENT TYPE: ${metadata.detectedType.toUpperCase()}
 ═══════════════════════════════════════════════
