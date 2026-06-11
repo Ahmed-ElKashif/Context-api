@@ -2,20 +2,20 @@ import { DocumentType } from '../../../document-classifier.js'
 
 export const generalExamples = {
   english: {
-    'Recipe/Procedure': () => import('./english/recipe.js'),
-    'Email Thread': () => import('./english/email.js'),
-    'Travel Itinerary': () => import('./english/travel-itinerary.js'),
-    'Workout Plan': () => import('./english/workout-plan.js'),
-    'Event Plan': () => import('./english/event-plan.js'),
-    'General Document': () => import('./english/unclassified.js'),
+    'Recipe/Procedure': async () => require('./english/recipe'),
+    'Email Thread': async () => require('./english/email'),
+    'Travel Itinerary': async () => require('./english/travel-itinerary'),
+    'Workout Plan': async () => require('./english/workout-plan'),
+    'Event Plan': async () => require('./english/event-plan'),
+    'General Document': async () => require('./english/unclassified'),
   } as Partial<Record<DocumentType, () => Promise<any>>>,
 
   arabic: {
-    'Recipe/Procedure': () => import('./arabic/recipe.js'),
-    'Email Thread': () => import('./arabic/email.js'),
-    'Travel Itinerary': () => import('./arabic/travel-itinerary.js'),
-    'Workout Plan': () => import('./arabic/workout-plan.js'),
-    'Event Plan': () => import('./arabic/event-plan.js'),
-    'General Document': () => import('./arabic/unclassified.js'),
+    'Recipe/Procedure': async () => require('./arabic/recipe'),
+    'Email Thread': async () => require('./arabic/email'),
+    'Travel Itinerary': async () => require('./arabic/travel-itinerary'),
+    'Workout Plan': async () => require('./arabic/workout-plan'),
+    'Event Plan': async () => require('./arabic/event-plan'),
+    'General Document': async () => require('./arabic/unclassified'),
   } as Partial<Record<DocumentType, () => Promise<any>>>
 };
