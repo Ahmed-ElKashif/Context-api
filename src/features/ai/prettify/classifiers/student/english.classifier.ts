@@ -5,38 +5,9 @@ export class StudentEnglishClassifier {
     const patterns: string[] = []
     const detectedLanguage = 'english'
 
-    // Exam/Quiz detection
-    const isExam =
-      /\b(exam|quiz|test|midterm|final|assessment)\b/.test(lowerText) ||
-      /\b(multiple choice|true or false|right or wrong|fill in the blank|short answer|essay|matching)\b/.test(lowerText) ||
-      /\b(circle the correct answer|choose the best answer)\b/.test(lowerText) ||
-      /\b([a-d]\)|[a-d]\.)\s+/i.test(text) // A) B) C) or a. b. c.
-
-    if (isExam) {
-      if (/\b(multiple choice|[a-d]\)|[a-d]\.)\b/i.test(text)) patterns.push('MCQ')
-      if (/\b(true or false|right or wrong|t\/f)\b/.test(lowerText)) patterns.push('True/False')
-      if (/\b(fill in the blank|___|_____|\[blank\])\b/.test(lowerText)) patterns.push('Fill-in-the-blank')
-      if (/\b(matching|glossary)\b/.test(lowerText)) patterns.push('Matching')
-      if (/\b(essay|short answer)\b/.test(lowerText)) patterns.push('Essay/Short Answer')
-      
-      return { detectedType: 'Exam/Quiz', detectedLanguage, patterns }
-    }
-
-    // Research Paper detection
-    const isResearchPaper =
-      /\b(abstract|methodology|literature review|references|citations|discussion|results|conclusion)\b/.test(lowerText) &&
-      !/\\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\\b/.test(lowerText)
-
-    if (isResearchPaper) {
-      if (/\b(abstract|methodology)\b/.test(lowerText)) patterns.push('Research Structure')
-      if (/\b(references|citations)\b/.test(lowerText)) patterns.push('Citations')
-      return { detectedType: 'Research Paper', detectedLanguage, patterns }
-    }
-
     // Study Guide detection
     const isStudyGuide =
-      /\b(study guide|key concepts|flashcards|chapter summary|review questions|definitions)\b/.test(lowerText) &&
-      !isExam
+      /\b(study guide|key concepts|flashcards|chapter summary|review questions|definitions)\b/.test(lowerText)
 
     if (isStudyGuide) {
       if (/\b(key concepts|definitions)\b/.test(lowerText)) patterns.push('Terminology')
@@ -46,8 +17,7 @@ export class StudentEnglishClassifier {
 
     // Syllabus detection
     const isSyllabus =
-      /\b(syllabus|course outline|grading scale|office hours|required reading|course objectives)\b/.test(lowerText) &&
-      !isExam
+      /\b(syllabus|course outline|grading scale|office hours|required reading|course objectives)\b/.test(lowerText)
 
     if (isSyllabus) {
       if (/\b(grading|evaluation)\b/.test(lowerText)) patterns.push('Grading Rubric')
@@ -65,15 +35,6 @@ export class StudentEnglishClassifier {
       return { detectedType: 'Lecture Transcript', detectedLanguage, patterns }
     }
 
-    // Essay detection
-    const isEssay =
-      /\b(essay|thesis statement|introduction|body paragraphs|conclusion|argument|analytical|expository|persuasive)\b/.test(lowerText) &&
-      !isExam && !isResearchPaper
-
-    if (isEssay) {
-      patterns.push('Essay Structure')
-      return { detectedType: 'Essay', detectedLanguage, patterns }
-    }
 
     // Lab Report detection
     const isLabReport =
@@ -86,8 +47,7 @@ export class StudentEnglishClassifier {
 
     // Literature Review detection
     const isLiteratureReview =
-      /\b(literature review|existing research|scholarly context|synthesis|methodological approaches|theoretical framework)\b/.test(lowerText) &&
-      !isResearchPaper
+      /\b(literature review|existing research|scholarly context|synthesis|methodological approaches|theoretical framework)\b/.test(lowerText)
 
     if (isLiteratureReview) {
       patterns.push('Literature Synthesis')
@@ -231,6 +191,43 @@ export class StudentEnglishClassifier {
     if (isInternshipReport) {
       patterns.push('Internship Reflection')
       return { detectedType: 'Internship/Practicum Report', detectedLanguage, patterns }
+    }
+
+    // Essay detection (Fallback)
+    const isEssay =
+      /\b(essay|thesis statement|introduction|body paragraphs|conclusion|argument|analytical|expository|persuasive)\b/.test(lowerText)
+
+    if (isEssay) {
+      patterns.push('Essay Structure')
+      return { detectedType: 'Essay', detectedLanguage, patterns }
+    }
+
+    // Research Paper detection (Fallback)
+    const isResearchPaper =
+      /\b(abstract|methodology|literature review|references|citations|discussion|results|conclusion)\b/.test(lowerText) &&
+      !/\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\b/.test(lowerText)
+
+    if (isResearchPaper) {
+      if (/\b(abstract|methodology)\b/.test(lowerText)) patterns.push('Research Structure')
+      if (/\b(references|citations)\b/.test(lowerText)) patterns.push('Citations')
+      return { detectedType: 'Research Paper', detectedLanguage, patterns }
+    }
+
+    // Exam/Quiz detection (Absolute fallback)
+    const isExam =
+      /\b(exam|quiz|test|midterm|final|assessment)\b/.test(lowerText) ||
+      /\b(multiple choice|true or false|right or wrong|fill in the blank|short answer|essay|matching)\b/.test(lowerText) ||
+      /\b(circle the correct answer|choose the best answer)\b/.test(lowerText) ||
+      /\b([a-d]\)|[a-d]\.)\s+/i.test(text) // A) B) C) or a. b. c.
+
+    if (isExam) {
+      if (/\b(multiple choice|[a-d]\)|[a-d]\.)\b/i.test(text)) patterns.push('MCQ')
+      if (/\b(true or false|right or wrong|t\/f)\b/.test(lowerText)) patterns.push('True/False')
+      if (/\b(fill in the blank|___|_____|\[blank\])\b/.test(lowerText)) patterns.push('Fill-in-the-blank')
+      if (/\b(matching|glossary)\b/.test(lowerText)) patterns.push('Matching')
+      if (/\b(essay|short answer)\b/.test(lowerText)) patterns.push('Essay/Short Answer')
+      
+      return { detectedType: 'Exam/Quiz', detectedLanguage, patterns }
     }
 
     return null

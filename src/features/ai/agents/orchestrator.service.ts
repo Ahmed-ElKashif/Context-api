@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
+import { DocumentLanguage } from '../../../core/utils/language-detector'
 
 /**
  * @description Defines the output structure expected from the Orchestrator Agent.
@@ -48,7 +49,8 @@ export class OrchestratorService {
   public async analyzeDocumentMetadata(
     documentId: string,
     textPreview: string,
-    persona: string = 'general'
+    persona: string = 'general',
+    language: DocumentLanguage = 'english'
   ): Promise<DocumentMetadata> {
     // Dynamic Persona Dictionary
     const personaPrompts: Record<string, string> = {
@@ -63,6 +65,10 @@ export class OrchestratorService {
 
     const stylingRule = personaPrompts[persona.toLowerCase()] || personaPrompts['general']
 
+    const languageRule = language === 'arabic'
+      ? `The document is in Arabic. You MUST write the summary and all tags strictly in Arabic (العربية). Do NOT use English, French, or any other language.`
+      : `The document is in English. You MUST write the summary and all tags strictly in English. Do NOT use French, Arabic, or any other language.`
+
     const systemPrompt = new SystemMessage(`
       You are an elite Document Orchestrator. 
       Your sole responsibility is to analyze the provided document text and extract metadata.
@@ -73,7 +79,7 @@ export class OrchestratorService {
       ${stylingRule}
       
       CRITICAL LANGUAGE RULE:
-      Regardless of the primary language of the document text provided, you MUST write the summary and all tags strictly in English.
+      ${languageRule}
     `)
 
     const llm = this.model.withStructuredOutput(OrchestratorService.OrchestratorOutputSchema)

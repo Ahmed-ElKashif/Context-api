@@ -5,28 +5,6 @@ export class DeveloperArabicClassifier {
     const patterns: string[] = []
     const detectedLanguage = 'arabic'
 
-    // Technical Documentation detection
-    const isTechDoc =
-      /(واجهة برمجة تطبيقات|نهاية طرفية|api|endpoint|swagger|openapi|changelog|readme)/.test(lowerText) ||
-      /(const|let|var|function|class|def|import|export|public|private)/.test(text) ||
-      /(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text)
-
-    if (isTechDoc) {
-      if (/(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text) || /(نهاية طرفية|api|endpoint)/.test(lowerText)) patterns.push('API Endpoints')
-      if (/(const|let|var|function|class|def|import|export)/.test(text)) patterns.push('Code Blocks')
-      return { detectedType: 'Technical Documentation', detectedLanguage, patterns }
-    }
-
-    // Code Snippet detection
-    const isCodeSnippet =
-      /(console\.log|import |export |function|class |public |private |const |let |var |def |return |=>|{|})/.test(text) &&
-      (!isTechDoc || lowerText.length < 1000)
-
-    if (isCodeSnippet) {
-      patterns.push('Raw Code')
-      return { detectedType: 'Code Snippet', detectedLanguage, patterns }
-    }
-
     // Changelog detection
     const isChangelog =
       /(سجل التغييرات|ملاحظات الإصدار|إصدار \d+\.\d+|أُضيف:|أُصلح:|تغير:|أُلغي:|أُزيل:|تغييرات جذرية)/.test(lowerText)
@@ -121,8 +99,7 @@ export class DeveloperArabicClassifier {
 
     // API Reference detection
     const isApiReference =
-      /(مرجع واجهة برمجة التطبيقات|عنوان أساسي|رؤوس الطلب|جسم الاستجابة|رموز الحالة|تحديد المعدل|رمز مصادقة|معلمات الاستعلام|api reference)/.test(lowerText) &&
-      !isTechDoc
+      /(مرجع واجهة برمجة التطبيقات|عنوان أساسي|رؤوس الطلب|جسم الاستجابة|رموز الحالة|تحديد المعدل|رمز مصادقة|معلمات الاستعلام|api reference)/.test(lowerText)
 
     if (isApiReference) {
       patterns.push('API Specs')
@@ -211,6 +188,27 @@ export class DeveloperArabicClassifier {
     if (isEnvSetup) {
       patterns.push('Infra Config')
       return { detectedType: 'Environment Setup Guide', detectedLanguage, patterns }
+    }
+
+    // Technical Documentation detection
+    const isTechDoc =
+      /(واجهة برمجة تطبيقات|نهاية طرفية|مواصفات تقنية|توثيق|api|endpoint|swagger|openapi)/.test(lowerText) ||
+      /(const|let|var|function|class|def|import|export|public|private)/.test(text) ||
+      /(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text)
+
+    if (isTechDoc) {
+      if (/(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text) || /(نهاية طرفية|api|endpoint)/.test(lowerText)) patterns.push('API Endpoints')
+      if (/(const|let|var|function|class|def|import|export)/.test(text)) patterns.push('Code Blocks')
+      return { detectedType: 'Technical Documentation', detectedLanguage, patterns }
+    }
+
+    // Code Snippet detection
+    const isCodeSnippet =
+      /(console\.log|import |export |function|class |public |private |const |let |var |def |return |=>|{|})/.test(text)
+
+    if (isCodeSnippet) {
+      patterns.push('Raw Code')
+      return { detectedType: 'Code Snippet', detectedLanguage, patterns }
     }
 
     return null

@@ -1,4 +1,5 @@
 import { PDFParse } from 'pdf-parse'
+import { detectDocumentLanguage } from '../../../core/utils/language-detector'
 import mammoth from 'mammoth'
 import * as xlsx from 'xlsx'
 import { DocumentModel } from '../../documents/document.model'
@@ -141,10 +142,15 @@ export class DocumentPipelineService {
 
         // 1. Run the Orchestrator Agent — reuses the same indexableText
         console.log(`[AI Worker] Running Orchestrator Agent on document ${id}...`)
+        
+        const detectedLanguage = detectDocumentLanguage(rawText)
+        console.log(`[AI Worker] Detected language: ${detectedLanguage}`)
+
         const metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(
           id,
           indexableText,
-          userPersona
+          userPersona,
+          detectedLanguage
         )
 
         // 2. Cognitive Load — receives full rawText (CognitiveLoadService samples beginning, middle, end)

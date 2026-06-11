@@ -63,6 +63,99 @@ export class GeneralArabicClassifier {
       return { detectedType: 'Event Plan', detectedLanguage, patterns }
     }
 
+    // Personal Budget detection
+    const isPersonalBudget =
+      /(ميزانية شخصية|ميزانية شهرية|دخل|نفقات|هدف توفير|تكاليف ثابتة|تكاليف متغيرة|بقالة|مرافق|دخل متاح)/.test(lowerText) &&
+      !isFinancial
+
+    if (isPersonalBudget) {
+      patterns.push('Household Finance')
+      return { detectedType: 'Personal Budget', detectedLanguage, patterns }
+    }
+
+    // To-Do List detection
+    const isTodoList =
+      /(قائمة مهام|مهام يومية|قائمة تحقق|مشاوير|أولويات|قيد الانتظار|مكتمل|تذكيرات)/.test(lowerText) &&
+      !isEventPlan
+
+    if (isTodoList) {
+      patterns.push('Task Tracking')
+      return { detectedType: 'To-Do List', detectedLanguage, patterns }
+    }
+
+    // Cover Letter detection
+    const isCoverLetter =
+      /(خطاب تغطية|مدير التوظيف|طلب توظيف|المخلص|سيرة ذاتية مرفقة|اهتمام مبدئي|مؤهلات)/.test(lowerText)
+
+    if (isCoverLetter) {
+      patterns.push('Job Application')
+      return { detectedType: 'Cover Letter', detectedLanguage, patterns }
+    }
+
+    // Journal Entry detection
+    const isJournalEntry =
+      /(مذكراتي العزيزة|إدخال يوميات|أفكار|مشاعر|تأملات|كان اليوم|ممتن لـ|مزاج)/.test(lowerText)
+
+    if (isJournalEntry) {
+      patterns.push('Personal Reflection')
+      return { detectedType: 'Journal Entry', detectedLanguage, patterns }
+    }
+
+    // Packing List detection
+    const isPackingList =
+      /(قائمة تعبئة|تجهيز للإجازة|أمتعة|حقيبة يد|أدوات عناية شخصية|ملابس|محولات|شواحن|جواز سفر|أساسيات السفر)/.test(lowerText) &&
+      !isTravelItinerary
+
+    if (isPackingList) {
+      patterns.push('Travel Prep')
+      return { detectedType: 'Packing List', detectedLanguage, patterns }
+    }
+
+    // Product/Media Review detection
+    const isReview =
+      /(مراجعة منتج|مراجعة كتاب|مراجعة فيلم|تقييم|إيجابيات|سلبيات|حكم نهائي|أوصي به بشدة|يستحق السعر|مخيب للآمال)/.test(lowerText)
+
+    if (isReview) {
+      patterns.push('Opinion/Critique')
+      return { detectedType: 'Product/Media Review', detectedLanguage, patterns }
+    }
+
+    // Complaint Letter detection
+    const isComplaintLetter =
+      /(شكوى|خدمة عملاء|غير راضٍ|غير مقبول|استرداد|تعويض|تصعيد|خدمة سيئة|معيب|مدير)/.test(lowerText)
+
+    if (isComplaintLetter) {
+      patterns.push('Customer Grievance')
+      return { detectedType: 'Complaint Letter', detectedLanguage, patterns }
+    }
+
+    // Newsletter detection
+    const isNewsletter =
+      /(رسالة إخبارية|تحديثات|ملخص شهري|ما الجديد|أحداث قادمة|إلغاء الاشتراك|مشترك|مقال مميز|مجتمع)/.test(lowerText)
+
+    if (isNewsletter) {
+      patterns.push('Broadcast Comm')
+      return { detectedType: 'Newsletter', detectedLanguage, patterns }
+    }
+
+    // Personal Health Record detection
+    const isHealthRecord =
+      /(سجل صحي شخصي|حساسية|أدوية حالية|فصيلة الدم|جهة اتصال للطوارئ|تطعيمات|تاريخ طبي|مواعيد الطبيب)/.test(lowerText)
+
+    if (isHealthRecord) {
+      patterns.push('Personal Medical Data')
+      return { detectedType: 'Personal Health Record', detectedLanguage, patterns }
+    }
+
+    // Lease/Rental Agreement detection
+    const isLeaseAgreement =
+      /(عقد إيجار|اتفاقية إيجار|مستأجر|مالك العقار|وديعة تأمين|إيجار شهري|تأجير من الباطن|إخلاء|سياسة الحيوانات الأليفة|تشمل المرافق)/.test(lowerText)
+
+    if (isLeaseAgreement) {
+      patterns.push('Housing Contract')
+      return { detectedType: 'Lease/Rental Agreement', detectedLanguage, patterns }
+    }
+
     // General fallback
     return { detectedType: 'General Document', detectedLanguage, patterns: ['Standard Flow'] }
   }

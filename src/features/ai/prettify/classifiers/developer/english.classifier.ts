@@ -5,28 +5,6 @@ export class DeveloperEnglishClassifier {
     const patterns: string[] = []
     const detectedLanguage = 'english'
 
-    // Technical Documentation detection
-    const isTechDoc =
-      /\b(api|endpoint|swagger|openapi|changelog|readme)\b/.test(lowerText) ||
-      /\b(const|let|var|function|class|def|import|export|public|private)\b/.test(text) ||
-      /(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text)
-
-    if (isTechDoc) {
-      if (/(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text) || /\b(endpoint|api)\b/.test(lowerText)) patterns.push('API Endpoints')
-      if (/\b(const|let|var|function|class|def|import|export)\b/.test(text)) patterns.push('Code Blocks')
-      return { detectedType: 'Technical Documentation', detectedLanguage, patterns }
-    }
-
-    // Code Snippet detection
-    const isCodeSnippet =
-      /\b(console\.log|import |export |function|class |public |private |const |let |var |def |return |=>|{|})\b/.test(text) &&
-      (!isTechDoc || lowerText.length < 1000)
-
-    if (isCodeSnippet) {
-      patterns.push('Raw Code')
-      return { detectedType: 'Code Snippet', detectedLanguage, patterns }
-    }
-
     // Changelog detection
     const isChangelog =
       /\b(changelog|release notes|version \d+\.\d+|added:|fixed:|changed:|deprecated:|removed:|breaking changes?)\b/.test(lowerText)
@@ -120,8 +98,7 @@ export class DeveloperEnglishClassifier {
 
     // API Reference detection
     const isApiReference =
-      /\b(api reference|base url|request headers|response body|status codes|rate limiting|authentication token|bearer|query parameters)\b/.test(lowerText) &&
-      !isTechDoc
+      /\b(api reference|base url|request headers|response body|status codes|rate limiting|authentication token|bearer|query parameters)\b/.test(lowerText)
 
     if (isApiReference) {
       patterns.push('API Specs')
@@ -210,6 +187,27 @@ export class DeveloperEnglishClassifier {
     if (isEnvSetup) {
       patterns.push('Infra Config')
       return { detectedType: 'Environment Setup Guide', detectedLanguage, patterns }
+    }
+
+    // Technical Documentation detection (Fallback for general tech docs)
+    const isTechDoc =
+      /\b(api|endpoint|swagger|openapi|technical spec|documentation)\b/.test(lowerText) ||
+      /\b(const|let|var|function|class|def|import|export|public|private)\b/.test(text) ||
+      /(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text)
+
+    if (isTechDoc) {
+      if (/(GET|POST|PUT|DELETE|PATCH)\s+\//.test(text) || /\b(endpoint|api)\b/.test(lowerText)) patterns.push('API Endpoints')
+      if (/\b(const|let|var|function|class|def|import|export)\b/.test(text)) patterns.push('Code Blocks')
+      return { detectedType: 'Technical Documentation', detectedLanguage, patterns }
+    }
+
+    // Code Snippet detection (Absolute fallback for raw code)
+    const isCodeSnippet =
+      /\b(console\.log|import |export |function|class |public |private |const |let |var |def |return |=>|{|})\b/.test(text)
+
+    if (isCodeSnippet) {
+      patterns.push('Raw Code')
+      return { detectedType: 'Code Snippet', detectedLanguage, patterns }
     }
 
     return null

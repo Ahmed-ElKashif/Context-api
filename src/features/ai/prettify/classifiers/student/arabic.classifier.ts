@@ -5,38 +5,10 @@ export class StudentArabicClassifier {
     const patterns: string[] = []
     const detectedLanguage = 'arabic'
 
-    // Exam/Quiz detection
-    const isExam =
-      /(امتحان|اختبار|كويز|تقييم|نصفي|نهائي)/.test(lowerText) ||
-      /(خيارات متعددة|صح أم خطأ|صح أو خطأ|أكمل الفراغ|إجابة قصيرة|مقال|توصيل)/.test(lowerText) ||
-      /(ضع دائرة|اختر الإجابة)/.test(lowerText) ||
-      /([أ-د]\)|[أ-د]\.)\s+/i.test(text) // أ) ب) ج) أو أ. ب. ج.
-
-    if (isExam) {
-      if (/(خيارات متعددة|[أ-د]\)|[أ-د]\.)/i.test(text)) patterns.push('MCQ')
-      if (/(صح أم خطأ|صح أو خطأ)/.test(lowerText)) patterns.push('True/False')
-      if (/(أكمل الفراغ|___|_____|\[فراغ\])/.test(lowerText)) patterns.push('Fill-in-the-blank')
-      if (/(توصيل|مسرد)/.test(lowerText)) patterns.push('Matching')
-      if (/(مقال|إجابة قصيرة)/.test(lowerText)) patterns.push('Essay/Short Answer')
-      
-      return { detectedType: 'Exam/Quiz', detectedLanguage, patterns }
-    }
-
-    // Research Paper detection
-    const isResearchPaper =
-      /(مستخلص|منهجية|مراجعة أدبيات|مراجع|استشهادات|مناقشة|نتائج|خاتمة)/.test(lowerText) &&
-      !/\\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\\b/.test(lowerText)
-
-    if (isResearchPaper) {
-      if (/(مستخلص|منهجية)/.test(lowerText)) patterns.push('Research Structure')
-      if (/(مراجع|استشهادات)/.test(lowerText)) patterns.push('Citations')
-      return { detectedType: 'Research Paper', detectedLanguage, patterns }
-    }
 
     // Study Guide detection
     const isStudyGuide =
-      /(دليل دراسة|مفاهيم أساسية|بطاقات تعليمية|ملخص الفصل|أسئلة مراجعة|تعريفات)/.test(lowerText) &&
-      !isExam
+      /(دليل دراسة|مفاهيم أساسية|بطاقات تعليمية|ملخص الفصل|أسئلة مراجعة|تعريفات)/.test(lowerText)
 
     if (isStudyGuide) {
       if (/(مفاهيم أساسية|تعريفات)/.test(lowerText)) patterns.push('Terminology')
@@ -46,8 +18,7 @@ export class StudentArabicClassifier {
 
     // Syllabus detection
     const isSyllabus =
-      /(منهج|مخطط المقرر|توزيع الدرجات|الساعات المكتبية|القراءة المطلوبة|أهداف المقرر)/.test(lowerText) &&
-      !isExam
+      /(منهج|مخطط المقرر|توزيع الدرجات|الساعات المكتبية|القراءة المطلوبة|أهداف المقرر)/.test(lowerText)
 
     if (isSyllabus) {
       if (/(درجات|تقييم)/.test(lowerText)) patterns.push('Grading Rubric')
@@ -65,15 +36,6 @@ export class StudentArabicClassifier {
       return { detectedType: 'Lecture Transcript', detectedLanguage, patterns }
     }
 
-    // Essay detection
-    const isEssay =
-      /(مقال|أطروحة|مقدمة|فقرات|خاتمة|حجة|تحليلي|تفسيري|مقنع)/.test(lowerText) &&
-      !isExam && !isResearchPaper
-
-    if (isEssay) {
-      patterns.push('Essay Structure')
-      return { detectedType: 'Essay', detectedLanguage, patterns }
-    }
 
     // Lab Report detection
     const isLabReport =
@@ -86,8 +48,7 @@ export class StudentArabicClassifier {
 
     // Literature Review detection
     const isLiteratureReview =
-      /(مراجعة الأدبيات|بحث حالي|سياق أكاديمي|توليف|مناهج|إطار نظري)/.test(lowerText) &&
-      !isResearchPaper
+      /(مراجعة الأدبيات|بحث حالي|سياق أكاديمي|توليف|مناهج|إطار نظري)/.test(lowerText)
 
     if (isLiteratureReview) {
       patterns.push('Literature Synthesis')
@@ -231,6 +192,43 @@ export class StudentArabicClassifier {
     if (isInternshipReport) {
       patterns.push('Internship Reflection')
       return { detectedType: 'Internship/Practicum Report', detectedLanguage, patterns }
+    }
+
+    // Essay detection (Fallback)
+    const isEssay =
+      /(مقال|أطروحة|مقدمة|فقرات|خاتمة|حجة|تحليلي|تفسيري|مقنع)/.test(lowerText)
+
+    if (isEssay) {
+      patterns.push('Essay Structure')
+      return { detectedType: 'Essay', detectedLanguage, patterns }
+    }
+
+    // Research Paper detection (Fallback)
+    const isResearchPaper =
+      /(مستخلص|منهجية|مراجعة أدبيات|مراجع|استشهادات|مناقشة|نتائج|خاتمة)/.test(lowerText) &&
+      !/\\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\\b/.test(lowerText)
+
+    if (isResearchPaper) {
+      if (/(مستخلص|منهجية)/.test(lowerText)) patterns.push('Research Structure')
+      if (/(مراجع|استشهادات)/.test(lowerText)) patterns.push('Citations')
+      return { detectedType: 'Research Paper', detectedLanguage, patterns }
+    }
+
+    // Exam/Quiz detection (Absolute fallback)
+    const isExam =
+      /(امتحان|اختبار|كويز|تقييم|نصفي|نهائي)/.test(lowerText) ||
+      /(خيارات متعددة|صح أم خطأ|صح أو خطأ|أكمل الفراغ|إجابة قصيرة|مقال|توصيل)/.test(lowerText) ||
+      /(ضع دائرة|اختر الإجابة)/.test(lowerText) ||
+      /([أ-د]\)|[أ-د]\.)\s+/i.test(text) // أ) ب) ج) أو أ. ب. ج.
+
+    if (isExam) {
+      if (/(خيارات متعددة|[أ-د]\)|[أ-د]\.)/i.test(text)) patterns.push('MCQ')
+      if (/(صح أم خطأ|صح أو خطأ)/.test(lowerText)) patterns.push('True/False')
+      if (/(أكمل الفراغ|___|_____|\[فراغ\])/.test(lowerText)) patterns.push('Fill-in-the-blank')
+      if (/(توصيل|مسرد)/.test(lowerText)) patterns.push('Matching')
+      if (/(مقال|إجابة قصيرة)/.test(lowerText)) patterns.push('Essay/Short Answer')
+      
+      return { detectedType: 'Exam/Quiz', detectedLanguage, patterns }
     }
 
     return null

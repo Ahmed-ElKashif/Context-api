@@ -1,4 +1,5 @@
 import { classifyByLanguage } from './classifiers'
+import { detectDocumentLanguage, DocumentLanguage } from '../../../core/utils/language-detector'
 
 export type DocumentType =
   | 'Exam/Quiz'
@@ -11,6 +12,18 @@ export type DocumentType =
   | 'Report'
   | 'Email Thread'
   | 'Financial Statement'
+  | 'Standard Operating Procedure'
+  | 'Internal Memo'
+  | 'Expense Report'
+  | 'Performance Review'
+  | 'SWOT Analysis'
+  | 'Cost-Benefit Analysis'
+  | 'Service Level Agreement'
+  | 'Employee Handbook'
+  | 'Job Description'
+  | 'Onboarding Checklist'
+  | 'Sales Playbook'
+  | 'Case Study'
   | 'Research Paper'
   | 'Study Guide'
   | 'Business Proposal'
@@ -45,6 +58,16 @@ export type DocumentType =
   | 'Event Plan'
   | 'Medical Report'
   | 'Project Roadmap'
+  | 'Personal Budget'
+  | 'To-Do List'
+  | 'Cover Letter'
+  | 'Journal Entry'
+  | 'Packing List'
+  | 'Product/Media Review'
+  | 'Complaint Letter'
+  | 'Newsletter'
+  | 'Personal Health Record'
+  | 'Lease/Rental Agreement'
   | 'Essay'
   | 'Lab Report'
   | 'Literature Review'
@@ -65,12 +88,14 @@ export type DocumentType =
   | 'Internship/Practicum Report'
   | 'General Document'
 
-export type LanguageType = 'english' | 'arabic'
+export type LanguageType = DocumentLanguage
 
 export interface DocumentMetadata {
   detectedType: DocumentType
   detectedLanguage: LanguageType
   patterns: string[]
+  orchestratorTags?: string[]
+  cognitiveLoad?: 'Light' | 'Medium' | 'Heavy' | null
 }
 
 export class DocumentClassifier {
@@ -82,9 +107,7 @@ export class DocumentClassifier {
     const lowerText = text.toLowerCase()
     
     // Language Detection
-    const arabicCharCount = (text.match(/[\u0600-\u06FF]/g) || []).length
-    const latinCharCount = (text.match(/[a-zA-Z]/g) || []).length
-    const detectedLanguage: LanguageType = arabicCharCount > latinCharCount ? 'arabic' : 'english'
+    const detectedLanguage: LanguageType = detectDocumentLanguage(text)
     
     return classifyByLanguage(text, lowerText, detectedLanguage, userPersona)
   }
