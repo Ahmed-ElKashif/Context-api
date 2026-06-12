@@ -40,7 +40,7 @@ app.use(
     origin: process.env.FRONTEND_URL || 'http://localhost:5173', // Only allow your frontend to talk to this API
     credentials: true, // Allow cookies/tokens to be sent
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-Id']
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-Id', 'client-type']
   })
 )
 
