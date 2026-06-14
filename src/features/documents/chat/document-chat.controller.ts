@@ -30,6 +30,7 @@ export const chatWithDocument = async (req: Request, res: Response, next: NextFu
     const id = req.params.id as string
     const { message } = req.body
     const userId = req.user!._id.toString()
+    const persona = req.user!.persona || 'general'
 
     if (!message) {
       return next(new AppError('Message is required', 400))
@@ -53,7 +54,7 @@ export const chatWithDocument = async (req: Request, res: Response, next: NextFu
 
     let fullAiResponse = ''
     try {
-      for await (const chunk of ModelRegistry.documentChatService.chatWithDocumentStream(id, userId, message)) {
+      for await (const chunk of ModelRegistry.documentChatService.chatWithDocumentStream(id, userId, message, persona)) {
         res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`)
         fullAiResponse += chunk
       }

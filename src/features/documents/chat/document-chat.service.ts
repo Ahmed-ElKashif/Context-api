@@ -21,7 +21,7 @@ export class DocumentChatService {
    * Performs a vector search and streams an AI response using the
    * document's stored chunks as context.
    */
-  async *chatWithDocumentStream(documentId: string, userId: string, query: string): AsyncGenerator<string, void, unknown> {
+  async *chatWithDocumentStream(documentId: string, userId: string, query: string, persona: string = 'general'): AsyncGenerator<string, void, unknown> {
     const llm = this.chatModel // ← injected model
     // 1. Fetch Document Metadata
     const doc = await DocumentModel.findOne({ _id: documentId, user: userId })
@@ -49,13 +49,18 @@ export class DocumentChatService {
         msg.role === 'user' ? new HumanMessage(msg.content) : new AIMessage(msg.content)
       )
 
+    const personaPrompts: Record<string, string> = {
+      general: 'Respond in a clear, easy-to-understand manner that anyone can digest.',
+      professional: 'Respond in a concise, executive-level tone focusing on actionable insights and business impact.',
+      student: 'Respond in an educational tone highlighting key concepts, definitions, and explaining things clearly.',
+      developer: 'Respond in a highly technical tone focusing on architecture, code patterns, and technical specifications where applicable.'
+    }
+    const stylingRule = personaPrompts[persona.toLowerCase()] || personaPrompts['general']
+
     // 4. Generate Answer
     const systemPrompt = new SystemMessage(`
       You are an insightful and collaborative AI thought partner acting as an expert on the user's uploaded document.
       The user will refer to this document as "the PDF", "the file", "the doc", or "the book".
-
-      CRITICAL IDENTITY RULE: 
-      The text provided below in the DOCUMENT CONTEXT is extracted directly from the user's document. You MUST treat this context as the document itself. NEVER tell the user that you "do not have access to the actual document" or that you "can only work with the provided context". From the user's perspective, you are reading their file directly.
 
       DOCUMENT METADATA:
       - Title: ${doc.title}
@@ -63,15 +68,25 @@ export class DocumentChatService {
       - Tags: ${doc.tags && doc.tags.length > 0 ? doc.tags.join(', ') : 'None'}
       - Summary: ${doc.summary || 'No summary available.'}
 
+      DOCUMENT CONTEXT:
+      ${contextText}
+
+      ---
+      CRITICAL IDENTITY RULE: 
+      The text provided above in the DOCUMENT CONTEXT is extracted directly from the user's document. You MUST treat this context as the document itself. NEVER tell the user that you "do not have access to the actual document" or that you "can only work with the provided context". From the user's perspective, you are reading their file directly.
+
+      CRITICAL PERSONA INSTRUCTION:
+      The user interacting with you has the persona: "${persona}".
+      ${stylingRule}
+
       RULES FOR ENGAGEMENT:
       1. Grounding: Use the provided context as the absolute foundation for your factual answers.
       2. Synthesis & Brainstorming: You are encouraged to help the user connect ideas, draw logical conclusions, or brainstorm extensions of the document's concepts. 
       3. Missing Information & General Knowledge: If the user asks for a fact that is NOT in the context, you MUST explicitly state: "This information is not explicitly mentioned in the document. However, based on the document's broader topic, I can provide general knowledge:" and then proceed to answer using your general knowledge.
       4. Scope: Your primary focus is the document. If the question is completely unrelated to the document's field (e.g., asking for a recipe while reading a programming guide), politely decline.
-      5. Language: Detect the language the user is writing in and ALWAYS respond in that same language. If the user types in Arabic, respond in Arabic. Be consistent throughout the conversation.
-
-      DOCUMENT CONTEXT:
-      ${contextText}
+      
+      STRICT LANGUAGE RULE:
+      You are only permitted to respond in English or Arabic. Detect whether the user is writing in Arabic or English in their most recent message and respond in that exact language. If the user types in Arabic, respond strictly in Arabic. Do NOT use any other languages (e.g. French, Spanish, etc) under any circumstances.
     `)
 
     // ⏱️ 30s deadline per chunk: chat is interactive
