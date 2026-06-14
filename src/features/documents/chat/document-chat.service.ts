@@ -21,7 +21,7 @@ export class DocumentChatService {
    * Performs a vector search and streams an AI response using the
    * document's stored chunks as context.
    */
-  async *chatWithDocumentStream(documentId: string, userId: string, query: string): AsyncGenerator<string, void, unknown> {
+  async *chatWithDocumentStream(documentId: string, userId: string, query: string, persona: string = 'general'): AsyncGenerator<string, void, unknown> {
     const llm = this.chatModel // ← injected model
     // 1. Fetch Document Metadata
     const doc = await DocumentModel.findOne({ _id: documentId, user: userId })
@@ -49,6 +49,14 @@ export class DocumentChatService {
         msg.role === 'user' ? new HumanMessage(msg.content) : new AIMessage(msg.content)
       )
 
+    const personaPrompts: Record<string, string> = {
+      general: 'Respond in a clear, easy-to-understand manner that anyone can digest.',
+      professional: 'Respond in a concise, executive-level tone focusing on actionable insights and business impact.',
+      student: 'Respond in an educational tone highlighting key concepts, definitions, and explaining things clearly.',
+      developer: 'Respond in a highly technical tone focusing on architecture, code patterns, and technical specifications where applicable.'
+    }
+    const stylingRule = personaPrompts[persona.toLowerCase()] || personaPrompts['general']
+
     // 4. Generate Answer
     const systemPrompt = new SystemMessage(`
       You are an insightful and collaborative AI thought partner acting as an expert on the user's uploaded document.
@@ -56,6 +64,10 @@ export class DocumentChatService {
 
       CRITICAL IDENTITY RULE: 
       The text provided below in the DOCUMENT CONTEXT is extracted directly from the user's document. You MUST treat this context as the document itself. NEVER tell the user that you "do not have access to the actual document" or that you "can only work with the provided context". From the user's perspective, you are reading their file directly.
+
+      CRITICAL PERSONA INSTRUCTION:
+      The user interacting with you has the persona: "${persona}".
+      ${stylingRule}
 
       DOCUMENT METADATA:
       - Title: ${doc.title}

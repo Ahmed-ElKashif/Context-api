@@ -81,7 +81,8 @@ export class ComparisonService {
     userId: string,
     docIdA: string,
     docIdB: string,
-    query: string
+    query: string,
+    persona: string = 'general'
   ): AsyncGenerator<string, void, unknown> {
     if (!this.chatModel) {
       throw new Error('[ComparisonService] Chat model not initialized. Call init() first.')
@@ -123,6 +124,14 @@ export class ComparisonService {
         msg.role === 'user' ? new HumanMessage(msg.content) : new AIMessage(msg.content)
       )
 
+    const personaPrompts: Record<string, string> = {
+      general: 'Respond in a clear, easy-to-understand manner that anyone can digest.',
+      professional: 'Respond in a concise, executive-level tone focusing on actionable insights and business impact.',
+      student: 'Respond in an educational tone highlighting key concepts, definitions, and explaining things clearly.',
+      developer: 'Respond in a highly technical tone focusing on architecture, code patterns, and technical specifications where applicable.'
+    }
+    const stylingRule = personaPrompts[persona.toLowerCase()] || personaPrompts['general']
+
     // 3. Generate Answer
     const systemPrompt = new SystemMessage(`
       You are an insightful and collaborative comparative AI thought partner acting as an expert on the user's uploaded documents.
@@ -132,6 +141,10 @@ export class ComparisonService {
       CRITICAL IDENTITY RULE: 
       The text provided below in the DUAL-DOCUMENT CONTEXT is extracted directly from the user's files. You MUST treat this context as the documents themselves. NEVER tell the user that you "do not have access to the actual documents" or that you "can only work with the provided context". From the user's perspective, you are reading their files directly.
       
+      CRITICAL PERSONA INSTRUCTION:
+      The user interacting with you has the persona: "${persona}".
+      ${stylingRule}
+
       DOCUMENT A METADATA:
       - Title: ${docA.title}
       - Cognitive Load: ${docA.cognitiveLoad || 'Unknown'}
