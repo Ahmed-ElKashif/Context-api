@@ -1,4 +1,5 @@
 import { PDFParse } from 'pdf-parse'
+import { detectDocumentLanguage } from '../../../core/utils/language-detector'
 import mammoth from 'mammoth'
 import * as xlsx from 'xlsx'
 import { DocumentModel } from '../../documents/document.model'
@@ -141,15 +142,29 @@ export class DocumentPipelineService {
 
         // 1. Run the Orchestrator Agent — reuses the same indexableText
         console.log(`[AI Worker] Running Orchestrator Agent on document ${id}...`)
+        
+        const detectedLanguage = detectDocumentLanguage(rawText)
+        console.log(`[AI Worker] Detected language: ${detectedLanguage}`)
+
         const metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(
           id,
           indexableText,
-          userPersona
+          userPersona,
+          detectedLanguage
         )
 
         // 2. Cognitive Load — receives full rawText (CognitiveLoadService samples beginning, middle, end)
         console.log(`[AI Worker] Evaluating Cognitive Load...`)
         const loadMetrics = await ModelRegistry.cognitiveLoadService.evaluateText(rawText, doc.fileType as any)
+
+        // 🛠️ THE FIX: Race Condition Safety Check
+        // If the user deleted the document while the AI was processing, abort before upserting chunks
+        // to prevent permanently orphaned "ghost" chunks in the vector store.
+        const stillExists = await DocumentModel.exists({ _id: id })
+        if (!stillExists) {
+          console.warn(`[AI Worker] Document ${id} was deleted during analysis! Aborting upsert.`)
+          continue
+        }
 
         // 3. Embed the indexable text into MongoDB Atlas Vector Search
         //    Using indexableText (not rawText) keeps chunk count bounded.

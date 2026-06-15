@@ -6,7 +6,7 @@ import { DocumentClassifier } from '../ai/prettify/document-classifier'
 import { ModelRegistry } from '../../config/models.registry'
 
 export class PrettifyService {
-  static async prettify(documentId: string, userId: string, force: boolean = false): Promise<{ data: PrettifyResult, cached: boolean }> {
+  static async prettify(documentId: string, userId: string, force: boolean = false, userPersona: string = 'general'): Promise<{ data: PrettifyResult, cached: boolean }> {
     const document = await DocumentModel.findById(documentId)
     
     if (!document) {
@@ -15,6 +15,20 @@ export class PrettifyService {
 
     if (document.user.toString() !== userId.toString()) {
       throw new AppError('You do not have permission to prettify this document.', 403)
+    }
+
+    if (document.aiStatus === 'Failed') {
+      throw new AppError(
+        'This document failed analysis. Please re-analyze it before prettifying.',
+        400
+      )
+    }
+
+    if (document.aiStatus !== 'Analyzed') {
+      throw new AppError(
+        'Please wait until the Neural Cortex finishes analyzing this document before prettifying.',
+        400
+      )
     }
 
     const validTypes = ['Excel', 'Word', 'TextSnippet']
@@ -34,7 +48,9 @@ export class PrettifyService {
 
     PrettifyValidatorService.validate(rawText, document.fileType)
 
-    const metadata = DocumentClassifier.classifyDocument(rawText)
+    const metadata = DocumentClassifier.classifyDocument(rawText, userPersona)
+    metadata.orchestratorTags = document.tags || []
+    metadata.cognitiveLoad = document.cognitiveLoad || null
 
     let result: PrettifyResult
     try {

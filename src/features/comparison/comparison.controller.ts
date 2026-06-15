@@ -112,6 +112,8 @@ export const chatWithComparison = async (
     const userId = req.user?._id?.toString() || (req as any).user?.id
     if (!userId) return next(new AppError('Unauthorized', 401))
 
+    const persona = req.user?.persona || (req as any).user?.persona || 'general'
+
     const { docIdA, docIdB } = req.params as { docIdA: string; docIdB: string }
     const { message } = req.body
 
@@ -135,7 +137,7 @@ export const chatWithComparison = async (
 
     let fullAiResponse = ''
     try {
-      for await (const chunk of ModelRegistry.comparisonService.chatWithComparisonStream(userId, docIdA, docIdB, message)) {
+      for await (const chunk of ModelRegistry.comparisonService.chatWithComparisonStream(userId, docIdA, docIdB, message, persona)) {
         res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`)
         fullAiResponse += chunk
       }
