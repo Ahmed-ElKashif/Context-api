@@ -150,15 +150,18 @@ export class FolderOrganizerService {
 
       return enrichedUpdates
     } catch (error: any) {
+      if (error instanceof AppError) throw error
       if (
         error?.status === 429 ||
         error?.message?.includes('429') ||
         error?.message?.includes('rate limit') ||
+        error?.message?.includes('quota') ||
         error?.message?.includes('Too Many Requests')
       ) {
-        throw new AppError('AI provider rate limit exceeded. Please try again later.', 429)
+        throw new AppError('The AI service is temporarily unavailable. Please try again later.', 429)
       }
-      throw error
+      console.error('[FolderOrganizer] Proposal generation failed:', error)
+      throw new AppError('AI folder organization failed. Please try again.', 500)
     }
   }
 
