@@ -36,7 +36,24 @@ export class PrettifyService {
 
     const metadata = DocumentClassifier.classifyDocument(rawText)
 
-    const result = await ModelRegistry.prettifyAgentService.prettify(rawText, document.fileType, metadata)
+    let result: PrettifyResult
+    try {
+      result = await ModelRegistry.prettifyAgentService.prettify(rawText, document.fileType, metadata)
+    } catch (error: any) {
+      // Re-throw AppErrors as-is (the prettify agent already throws clean AppErrors for timeouts etc.)
+      if (error instanceof AppError) throw error
+      if (
+        error?.status === 429 ||
+        error?.message?.includes('429') ||
+        error?.message?.includes('rate limit') ||
+        error?.message?.includes('quota') ||
+        error?.message?.includes('Too Many Requests')
+      ) {
+        throw new AppError('The AI service is temporarily unavailable. Please try again later.', 429)
+      }
+      console.error('[PrettifyService] Prettify failed:', error)
+      throw new AppError('AI formatting failed. Please try again.', 500)
+    }
 
     // Inject the metadata into the result so the frontend can display it
     result.metadata = metadata

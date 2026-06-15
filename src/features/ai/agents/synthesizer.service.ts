@@ -2,6 +2,7 @@ import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
 import { z } from 'zod'
+import { AppError } from '../../../core/errors/AppError'
 
 // ─── Module-level default (production) ──────────────────────────────────────
 const defaultSynthesizerModel = new ChatOpenAI({
@@ -42,20 +43,34 @@ export class SynthesizerAgent {
     const llm = this.model.withStructuredOutput(SynthesisSchema).withConfig({ timeout: 20_000 })
     const chain = prompt.pipe(llm)
 
-    const response = (await chain.invoke({
-      documentsData
-    })) as z.infer<typeof SynthesisSchema>
+    try {
+      const response = (await chain.invoke({
+        documentsData
+      })) as z.infer<typeof SynthesisSchema>
 
-    // Programmatically construct the professional Markdown string
-    const markdown = [
-      `### ${response.title}`,
-      '',
-      response.overview,
-      '',
-      '**Key Takeaways:**',
-      ...response.keyTakeaways.map((takeaway: string) => `- ${takeaway}`)
-    ].join('\n')
+      // Programmatically construct the professional Markdown string
+      const markdown = [
+        `### ${response.title}`,
+        '',
+        response.overview,
+        '',
+        '**Key Takeaways:**',
+        ...response.keyTakeaways.map((takeaway: string) => `- ${takeaway}`)
+      ].join('\n')
 
-    return markdown.trim()
+      return markdown.trim()
+    } catch (error: any) {
+      if (
+        error?.status === 429 ||
+        error?.message?.includes('429') ||
+        error?.message?.includes('rate limit') ||
+        error?.message?.includes('quota') ||
+        error?.message?.includes('Too Many Requests')
+      ) {
+        throw new AppError('The AI service is temporarily unavailable. Please try again later.', 429)
+      }
+      console.error('[SynthesizerAgent] Synthesis failed:', error)
+      throw new AppError('AI synthesis failed. Please try again.', 500)
+    }
   }
 }
