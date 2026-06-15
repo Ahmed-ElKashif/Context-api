@@ -142,9 +142,21 @@ export const chatWithComparison = async (
         fullAiResponse += chunk
       }
       res.write('data: [DONE]\n\n')
-    } catch (streamError) {
+    } catch (streamError: any) {
       console.error('[ComparisonController] Streaming error:', streamError)
-      res.write(`data: ${JSON.stringify({ error: 'An error occurred during streaming' })}\n\n`)
+      let msg = 'An error occurred during streaming'
+      if (
+        streamError?.status === 429 ||
+        streamError?.message?.includes('429') ||
+        streamError?.message?.includes('rate limit') ||
+        streamError?.message?.includes('quota') ||
+        streamError?.message?.includes('Too Many Requests')
+      ) {
+        msg = 'The AI service is temporarily unavailable. Please try again later.'
+      } else if (streamError?.message) {
+        msg = streamError.message
+      }
+      res.write(`data: ${JSON.stringify({ error: msg })}\n\n`)
     } finally {
       // Set AI meta for token-budget and logging middleware
       res.locals.aiMeta = {

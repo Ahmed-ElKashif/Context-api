@@ -22,6 +22,17 @@ export const globalErrorHandler = (
     statusCode = err.statusCode
     message = err.message
   }
+  // 0c. Globally intercept unhandled AI provider rate limits / quotas
+  else if (
+    err.status === 429 ||
+    err.message?.includes('429') ||
+    err.message?.includes('rate limit') ||
+    err.message?.includes('quota') ||
+    err.message?.includes('Too Many Requests')
+  ) {
+    statusCode = 429
+    message = 'The AI service is temporarily unavailable. Please try again later.'
+  }
   // 1. Mongoose Bad ObjectId (CastError)
   else if (err.name === 'CastError') {
     message = `Resource not found. Invalid format for ${err.path}.`
