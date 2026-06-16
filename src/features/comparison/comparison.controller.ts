@@ -131,17 +131,20 @@ export const chatWithComparison = async (
     }
 
     res.setHeader('Content-Type', 'text/event-stream')
-    res.setHeader('Cache-Control', 'no-cache')
+    res.setHeader('Cache-Control', 'no-cache, no-transform') // no-transform tells compression middleware to skip buffering this response
     res.setHeader('Connection', 'keep-alive')
+    res.setHeader('X-Accel-Buffering', 'no') // disable Nginx/Railway/Render proxy buffering in production
     res.flushHeaders()
 
     let fullAiResponse = ''
     try {
       for await (const chunk of ModelRegistry.comparisonService.chatWithComparisonStream(userId, docIdA, docIdB, message, persona)) {
         res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`)
+        if (typeof (res as any).flush === 'function') (res as any).flush() // force bytes through compression pipe immediately
         fullAiResponse += chunk
       }
       res.write('data: [DONE]\n\n')
+      if (typeof (res as any).flush === 'function') (res as any).flush()
     } catch (streamError: any) {
       console.error('[ComparisonController] Streaming error:', streamError)
       let msg = 'An error occurred during streaming'
@@ -157,6 +160,7 @@ export const chatWithComparison = async (
         msg = streamError.message
       }
       res.write(`data: ${JSON.stringify({ error: msg })}\n\n`)
+      if (typeof (res as any).flush === 'function') (res as any).flush()
     } finally {
       // Set AI meta for token-budget and logging middleware
       res.locals.aiMeta = {
