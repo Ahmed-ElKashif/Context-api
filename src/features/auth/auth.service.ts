@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { User, IUser } from '../users/user.model'
 import crypto from 'crypto'
-import { sendResetPasswordEmail } from '../../core/services/mail.service'
+import { sendResetPasswordEmail, sendVerificationEmail } from '../../core/services/mail.service'
 
 export class AuthService {
   // Generate a JWT containing the user ID and their current tokenVersion
@@ -14,7 +14,7 @@ export class AuthService {
 
   static async registerUser(
     data: Partial<IUser>
-  ): Promise<{ user?: IUser; token?: string; error?: { message: string; statusCode: number } }> {
+  ): Promise<{ user?: IUser; token?: string; error?: { message: string; statusCode: number }; success?: boolean }> {
     const { fullName, username, email, passwordHash, persona } = data
 
     const userExists = await User.findOne({ $or: [{ email }, { username }] })
@@ -37,8 +37,21 @@ export class AuthService {
       persona
     })
 
-    const token = this.generateToken(user.id, user.tokenVersion || 0)
-    return { user, token }
+    // Generate a raw email verification token to send in the link
+    const rawToken = crypto.randomBytes(32).toString('hex')
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex')
+    user.emailVerificationToken = hashedToken
+    user.emailVerificationExpires = new Date(Date.now() + 24 * 3600000) // 24 hours
+    await user.save()
+
+    try {
+      await sendVerificationEmail(user.email, rawToken)
+    } catch (err) {
+      console.error('[AuthService] Failed to send verification email:', err)
+      // Don't block registration if email fails — user can request a resend
+    }
+
+    return { success: true }
   }
 
   static async loginUser(
@@ -50,6 +63,10 @@ export class AuthService {
 
     const isMatch = await bcrypt.compare(passwordStr, user.passwordHash)
     if (!isMatch) return { error: { message: 'Invalid email or password', statusCode: 401 } }
+
+    if (!user.isEmailVerified) {
+      return { error: { message: 'Please verify your email address before logging in. Check your inbox for the verification link.', statusCode: 403 } }
+    }
 
     const token = this.generateToken(user.id, user.tokenVersion || 0)
     return { user, token }
@@ -110,5 +127,28 @@ export class AuthService {
     await user.save()
 
     return { success: true }
+  }
+
+  static async verifyEmail(token: string): Promise<{ user?: IUser; token?: string; error?: { message: string; statusCode: number } }> {
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex')
+
+    const user = await User.findOne({
+      emailVerificationToken: hashedToken,
+      emailVerificationExpires: { $gt: new Date() }
+    })
+
+    if (!user) {
+      return { error: { message: 'This verification link is invalid or has expired. Please request a new one.', statusCode: 400 } }
+    }
+
+    // Mark account as verified and clear the token so it can never be reused
+    user.isEmailVerified = true
+    user.emailVerificationToken = undefined
+    user.emailVerificationExpires = undefined
+    await user.save()
+
+    // Log the user in immediately after verification
+    const jwtToken = this.generateToken(user.id, user.tokenVersion || 0)
+    return { user, token: jwtToken }
   }
 }

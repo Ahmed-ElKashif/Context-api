@@ -23,26 +23,10 @@ export const register = async (req: Request, res: Response, next: NextFunction):
     if (result.error) {
       return next(new AppError(result.error.message, result.error.statusCode))
     }
-    res.cookie(COOKIE_NAME, result.token!, COOKIE_OPTIONS)
 
     res.status(201).json({
       success: true,
-      token: result.token,
-      user: {
-        id: result.user?._id,
-        fullName: result.user?.fullName,
-        username: result.user?.username,
-        email: result.user?.email,
-        persona: result.user?.persona,
-        avatar: (result.user as any)?.avatar,
-        role: result.user?.role ?? 'user',   // ← added
-        lastActiveDocumentId: (result.user as any)?.lastActiveDocumentId,
-        lastActiveComparisonId: (result.user as any)?.lastActiveComparisonId,
-        hasCompletedTour: (result.user as any)?.hasCompletedTour ?? false,
-        hasCompletedPopulatedTour: (result.user as any)?.hasCompletedPopulatedTour ?? false,
-        hasCompletedLibraryTour: (result.user as any)?.hasCompletedLibraryTour ?? false,
-        hasCompletedComparisonTour: (result.user as any)?.hasCompletedComparisonTour ?? false,
-      }
+      message: 'Account created! Please check your email to verify your account before logging in.',
     })
   } catch (error) {
     next(error)
@@ -107,6 +91,47 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
     }
 
     res.status(200).json({ success: true, message: 'Password reset successful. You can now login.' })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const verifyEmail = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { token } = req.query
+
+    if (!token || typeof token !== 'string') {
+      return next(new AppError('Verification token is required.', 400))
+    }
+
+    const result = await AuthService.verifyEmail(token)
+
+    if (result.error) {
+      return next(new AppError(result.error.message, result.error.statusCode))
+    }
+
+    res.cookie(COOKIE_NAME, result.token!, COOKIE_OPTIONS)
+
+    res.status(200).json({
+      success: true,
+      message: 'Email verified successfully! Welcome to Context.',
+      token: result.token,
+      user: {
+        id: result.user?._id,
+        fullName: result.user?.fullName,
+        username: result.user?.username,
+        email: result.user?.email,
+        persona: result.user?.persona,
+        avatar: (result.user as any)?.avatar,
+        role: result.user?.role ?? 'user',
+        lastActiveDocumentId: (result.user as any)?.lastActiveDocumentId,
+        lastActiveComparisonId: (result.user as any)?.lastActiveComparisonId,
+        hasCompletedTour: (result.user as any)?.hasCompletedTour ?? false,
+        hasCompletedPopulatedTour: (result.user as any)?.hasCompletedPopulatedTour ?? false,
+        hasCompletedLibraryTour: (result.user as any)?.hasCompletedLibraryTour ?? false,
+        hasCompletedComparisonTour: (result.user as any)?.hasCompletedComparisonTour ?? false,
+      }
+    })
   } catch (error) {
     next(error)
   }
