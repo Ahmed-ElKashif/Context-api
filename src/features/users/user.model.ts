@@ -12,6 +12,9 @@ export interface IUser extends Document {
   avatarPublicId?: string
   resetPasswordToken?: string
   resetPasswordExpires?: Date
+  isEmailVerified: boolean
+  emailVerificationToken?: string
+  emailVerificationExpires?: Date
   isSuspended?: boolean            // ← added (needed by admin suspend endpoint)
   tokenVersion: number             // ← added for global token revocation
   hasCompletedTour?: boolean
@@ -94,6 +97,9 @@ const userSchema = new Schema<IUser>(
     lastActiveComparisonId: { type: Schema.Types.ObjectId, ref: 'ComparisonRecord', required: false },
     resetPasswordToken: { type: String, required: false },
     resetPasswordExpires: { type: Date, required: false },
+    isEmailVerified: { type: Boolean, default: false },
+    emailVerificationToken: { type: String, required: false },
+    emailVerificationExpires: { type: Date, required: false },
   },
   {
     timestamps: true
