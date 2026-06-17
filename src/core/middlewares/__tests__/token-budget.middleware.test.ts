@@ -84,7 +84,7 @@ describe('Token Budget Middleware', () => {
       }))
       expect(res.status).toHaveBeenCalledWith(429)
       expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-        error: 'Daily AI token budget exceeded.'
+        error: '8-hour AI token budget exceeded.'
       }))
       expect(next).not.toHaveBeenCalled()
     })

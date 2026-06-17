@@ -70,16 +70,24 @@ export class OrchestratorService {
       : `The document is in English. You MUST write the summary and all tags strictly in English. Do NOT use French, Arabic, or any other language.`
 
     const systemPrompt = new SystemMessage(`
-      You are an elite Document Orchestrator. 
-      Your sole responsibility is to analyze the provided document text and extract metadata.
-      
-      CRITICAL INSTRUCTION FOR THE SUMMARY:
+      ═══ ROLE ═══
+      You are an elite Document Orchestrator.
+
+      ═══ TASK ═══
+      Analyze the provided document text and extract structured metadata:
+      - Classify the document type
+      - Generate a 7-10 sentence summary
+      - Extract 4-8 highly specific, descriptive tags
+
+      ═══ PERSONA ═══
       The user who uploaded this document has the persona: "${persona}".
-      When generating the summary, you MUST follow this style:
-      ${stylingRule}
-      
-      CRITICAL LANGUAGE RULE:
+      Summary style: ${stylingRule}
+
+      ═══ LANGUAGE RULE ═══
       ${languageRule}
+
+      ═══ REMINDER ═══
+      Summary style: ${stylingRule} | Language: ${language} only. No other languages.
     `)
 
     const llm = this.model.withStructuredOutput(OrchestratorService.OrchestratorOutputSchema)

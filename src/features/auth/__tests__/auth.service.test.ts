@@ -68,7 +68,7 @@ describe('AuthService', () => {
       ;(User.findOne as jest.Mock).mockResolvedValueOnce(null)
       ;(bcrypt.genSalt as jest.Mock).mockResolvedValueOnce('salt')
       ;(bcrypt.hash as jest.Mock).mockResolvedValueOnce('hashedpassword')
-      ;(User.create as jest.Mock).mockResolvedValueOnce({ id: 'u1', username: 'newuser' })
+      ;(User.create as jest.Mock).mockResolvedValueOnce({ id: 'u1', username: 'newuser', save: jest.fn() })
       ;(jwt.sign as jest.Mock).mockReturnValue('mock.token')
 
       const result = await AuthService.registerUser({
@@ -88,8 +88,7 @@ describe('AuthService', () => {
         passwordHash: 'hashedpassword',
         persona: 'student'
       })
-      expect(result.user?.username).toBe('newuser')
-      expect(result.token).toBe('mock.token')
+      expect(result.success).toBe(true)
     })
   })
 
@@ -114,7 +113,7 @@ describe('AuthService', () => {
     })
 
     it('returns user and token on successful login', async () => {
-      ;(User.findOne as jest.Mock).mockResolvedValueOnce({ id: 'u1', username: 'u1', passwordHash: 'hash' })
+      ;(User.findOne as jest.Mock).mockResolvedValueOnce({ id: 'u1', username: 'u1', passwordHash: 'hash', isEmailVerified: true })
       ;(bcrypt.compare as jest.Mock).mockResolvedValueOnce(true)
       ;(jwt.sign as jest.Mock).mockReturnValue('mock.token')
 

@@ -75,6 +75,28 @@ export class DocumentPreviewService {
   // ==========================================
 
   /**
+   * Snaps a character index forward to the nearest sentence boundary.
+   * Searches forward up to `window` chars for a sentence-ending character.
+   * Falls back to the original position if no boundary is found.
+   */
+  private static snapToSentenceBoundary(
+    text: string,
+    targetIndex: number,
+    window: number = 200
+  ): number {
+    const searchEnd = Math.min(targetIndex + window, text.length)
+    const searchSlice = text.substring(targetIndex, searchEnd)
+
+    // Find the first sentence-ending character
+    const match = searchSlice.match(/[.!?\n]/)
+    if (match && match.index !== undefined) {
+      return targetIndex + match.index + 1  // +1 to include the punctuation
+    }
+
+    return targetIndex  // Fallback: no boundary found within window
+  }
+
+  /**
    * Builds a 3-window sample for long text documents (PDF, Word, plain text).
    *
    * Strategy:
@@ -94,10 +116,12 @@ export class DocumentPreviewService {
     const middleChars = Math.floor(maxChars * 0.3) // 30% — core body
     const endChars = Math.floor(maxChars * 0.2)    // 20% — conclusion, appendix
 
-    const beginning = rawText.substring(0, beginChars)
+    const beginEnd = this.snapToSentenceBoundary(rawText, beginChars)
+    const beginning = rawText.substring(0, beginEnd)
 
     const middleStart = Math.floor(total / 2) - Math.floor(middleChars / 2)
-    const middle = rawText.substring(middleStart, middleStart + middleChars)
+    const middleEnd = this.snapToSentenceBoundary(rawText, middleStart + middleChars)
+    const middle = rawText.substring(middleStart, middleEnd)
 
     const end = rawText.substring(total - endChars)
 

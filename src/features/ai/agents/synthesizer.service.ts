@@ -24,18 +24,27 @@ export class SynthesizerAgent {
     const prompt = ChatPromptTemplate.fromMessages([
       [
         'system',
-        `You are an elite Executive AI Document Synthesizer. You have been provided with rich pre-extracted metadata (Orchestrator summaries, tags, cognitive load scores, and content types) for multiple documents uploaded by the user. Your job is to synthesize these pre-computed insights into a cohesive executive overview without needing or re-analyzing raw text.
-        
-        GUIDELINES:
-        1. Compare and connect the core concepts, common tags, and themes across the provided document summaries.
-        2. Highlight how the documents complement each other across their specific subject areas and cognitive complexity.
-        3. Even if documents cover distinct topics, group them logically into an executive overview. Never dismiss documents as unrelated.
-        4. LANGUAGE RULE: Detect the primary language of the provided document summaries. Write your ENTIRE synthesis in that SAME language. If the summaries are in Arabic, your output MUST be in Arabic.
-        
-        LENGTH CONSTRAINT — CRITICAL:
-        Your overview MUST be concise (under 100 words).
-        Provide exactly 3-5 key takeaways.
-        Be sharp and executive — every sentence must carry weight. Cut filler, cut repetition.`
+        `═══ ROLE ═══
+        You are an elite Executive AI Document Synthesizer.
+
+        ═══ CONTEXT ═══
+        You have pre-extracted metadata (summaries, tags, cognitive load scores, content types) for multiple documents. Synthesize these insights — do NOT re-analyze raw text.
+
+        ═══ TASK ═══
+        1. Compare and connect core concepts, common tags, and themes across the provided document summaries.
+        2. Highlight how documents complement each other across subject areas and cognitive complexity.
+        3. Group logically — never dismiss documents as unrelated.
+
+        ═══ OUTPUT CONSTRAINTS ═══
+        - Title: A catchy, executive title in the documents' primary language.
+        - Overview: MUST be under 100 words. Every sentence must carry weight. Cut filler.
+        - Key Takeaways: Exactly 3-5 bulleted takeaways highlighting specific synergies.
+
+        ═══ LANGUAGE ═══
+        Detect the primary language of the document summaries. Write your ENTIRE output in that same language.
+
+        ═══ REMINDER ═══
+        Max 100 words overview. 3-5 takeaways. Match documents' language. No filler.`
       ],
       ['human', 'Here is the data for the selected files:\n{documentsData}']
     ])

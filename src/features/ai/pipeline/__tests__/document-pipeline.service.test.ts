@@ -52,6 +52,7 @@ global.fetch = jest.fn()
 describe('DocumentPipelineService', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    ;(DocumentModel.exists as jest.Mock).mockResolvedValue(true)
     ;(global.fetch as jest.Mock).mockResolvedValue({
       arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(8))
     })
@@ -82,8 +83,8 @@ describe('DocumentPipelineService', () => {
 
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', { aiStatus: 'Processing' })
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', { extractedText: 'Hello world' })
-      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Hello world', 'general')
-      expect(ModelRegistry.cognitiveLoadService.evaluateText).toHaveBeenCalledWith('Hello world', 'TextSnippet')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Hello world', 'general', expect.any(String))
+      expect(ModelRegistry.cognitiveLoadService.evaluateText).toHaveBeenCalledWith('Hello world', 'TextSnippet', expect.any(Object))
       expect(ModelRegistry.embeddingService.upsert).toHaveBeenCalledWith('Hello world', 'doc1', 'u1')
       expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', expect.objectContaining({ aiStatus: 'Analyzed' }), { new: true })
       expect(aiEvents.emit).toHaveBeenCalledWith('status-update', expect.objectContaining({ aiStatus: 'Analyzed' }))
@@ -104,7 +105,7 @@ describe('DocumentPipelineService', () => {
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(PDFParse).toHaveBeenCalled()
-      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'PDF content', 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'PDF content', 'general', expect.any(String))
     })
 
     it('processes a Word document successfully', async () => {
@@ -122,7 +123,7 @@ describe('DocumentPipelineService', () => {
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(mammoth.extractRawText).toHaveBeenCalled()
-      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Word content', 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Word content', 'general', expect.any(String))
     })
 
     it('processes an Excel document successfully', async () => {
@@ -145,7 +146,7 @@ describe('DocumentPipelineService', () => {
 
       expect(xlsx.read).toHaveBeenCalled()
       expect(xlsx.utils.sheet_to_csv).toHaveBeenCalled()
-      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', expect.stringContaining('val1'), 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', expect.stringContaining('val1'), 'general', expect.any(String))
     })
 
     it('processes an Image document successfully using Visual Cortex', async () => {
@@ -163,7 +164,7 @@ describe('DocumentPipelineService', () => {
       await DocumentPipelineService.processPendingDocuments(['doc1'])
 
       expect(ModelRegistry.visualCortexService.extractImageContent).toHaveBeenCalled()
-      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Image content', 'general')
+      expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Image content', 'general', expect.any(String))
     })
 
     it('sets aiStatus to Failed if processing throws an error', async () => {

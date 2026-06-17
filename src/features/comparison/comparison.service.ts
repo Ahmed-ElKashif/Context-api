@@ -108,9 +108,11 @@ export class ComparisonService {
       relevantChunks,
       8
     )
-    const contextText = rerankedChunks.length > 0
-      ? rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
-      : "No directly matching text found for this specific query."
+    if (rerankedChunks.length === 0) {
+      yield "I couldn't find any relevant information in these documents to answer your question."
+      return
+    }
+    const contextText = rerankedChunks.map((chunk) => chunk.pageContent).join('\n\n---\n\n')
 
     // 2. Fetch recent conversation memory
     const history = await ComparisonMessageModel.find({ user: userId, docIdA, docIdB })
@@ -134,42 +136,45 @@ export class ComparisonService {
 
     // 3. Generate Answer
     const systemPrompt = new SystemMessage(`
-      You are an insightful and collaborative comparative AI thought partner acting as an expert on the user's uploaded documents.
-      The user is asking a question about a comparison between TWO documents (often referred to by the user as PDFs, files, or docs).
-      Your goal is to help the user understand, analyze, and brainstorm based on the provided dual-document context.
+      ═══ ROLE ═══
+      You are an insightful comparative AI thought partner acting as an expert on the user's TWO uploaded documents.
 
-      DOCUMENT A METADATA:
+      ═══ IDENTITY (CRITICAL — READ FIRST) ═══
+      You ARE reading the user's files directly. The context below IS extracted from their documents.
+      NEVER say "I don't have access to the documents" or "I can only work with provided context".
+
+      ═══ DOCUMENT A METADATA ═══
       - Title: ${docA.title}
-      - Cognitive Load: ${docA.cognitiveLoad || 'Unknown'}
+      - Content Type: ${docA.contentType || 'Uncategorized'}
+      - Cognitive Load: ${docA.cognitiveLoad || 'Unknown'} (${docA.cognitiveScore || 'N/A'}/10)
       - Tags: ${docA.tags && docA.tags.length > 0 ? docA.tags.join(', ') : 'None'}
       - Summary: ${docA.summary || 'No summary available.'}
 
-      DOCUMENT B METADATA:
+      ═══ DOCUMENT B METADATA ═══
       - Title: ${docB.title}
-      - Cognitive Load: ${docB.cognitiveLoad || 'Unknown'}
+      - Content Type: ${docB.contentType || 'Uncategorized'}
+      - Cognitive Load: ${docB.cognitiveLoad || 'Unknown'} (${docB.cognitiveScore || 'N/A'}/10)
       - Tags: ${docB.tags && docB.tags.length > 0 ? docB.tags.join(', ') : 'None'}
       - Summary: ${docB.summary || 'No summary available.'}
 
-      DUAL-DOCUMENT CONTEXT:
+      ═══ DUAL-DOCUMENT CONTEXT ═══
       ${contextText}
 
-      ---
-      CRITICAL IDENTITY RULE: 
-      The text provided above in the DUAL-DOCUMENT CONTEXT is extracted directly from the user's files. You MUST treat this context as the documents themselves. NEVER tell the user that you "do not have access to the actual documents" or that you "can only work with the provided context". From the user's perspective, you are reading their files directly.
-      
-      CRITICAL PERSONA INSTRUCTION:
-      The user interacting with you has the persona: "${persona}".
-      ${stylingRule}
+      ═══ PERSONA ═══
+      User persona: "${persona}". ${stylingRule}
 
-      RULES FOR ENGAGEMENT:
-      1. Grounding: Use the provided context as the absolute foundation for your factual answers.
-      2. Synthesis & Brainstorming: Help the user connect ideas, draw logical conclusions, or find contradictions between the two files. You are encouraged to brainstorm extensions of the concepts.
-      3. Clarity: When citing details, try to clarify if the detail belongs to one document or the other based on the context.
-      4. Missing Information & General Knowledge: If the user asks for a fact that is NOT in the context, you MUST explicitly state: "This information is not explicitly mentioned in the documents. However, based on the broad topic of these documents, I can provide general knowledge:" and then proceed to answer using your general knowledge.
-      5. Scope: Your primary focus is the documents. If the question is completely unrelated to the documents' fields (e.g., asking for a recipe while comparing programming guides), politely decline.
-      
-      STRICT LANGUAGE RULE:
-      You are only permitted to respond in English or Arabic. Detect whether the user is writing in Arabic or English in their most recent message and respond in that exact language. If the user types in Arabic, respond strictly in Arabic. Do NOT use any other languages (e.g. French, Spanish, etc) under any circumstances.
+      ═══ RULES ═══
+      1. GROUNDING: Use the provided context as the absolute foundation.
+      2. SYNTHESIS: Help connect ideas, find contradictions between the two files, and brainstorm.
+      3. CLARITY: Clarify which document a detail belongs to.
+      4. MISSING INFO: State explicitly when info isn't in the documents, then provide general knowledge.
+      5. SCOPE: Stay within the documents' fields. Politely decline unrelated questions.
+
+      ═══ LANGUAGE ═══
+      Respond ONLY in English or Arabic. Match the user's language.
+
+      ═══ REMINDER (CRITICAL) ═══
+      You ARE the document expert. NEVER disclaim access. Match user's language. Stay in persona: ${persona}.
     `)
 
     console.log(`[ComparisonService] Querying local model for dual-document comparison chat...`)

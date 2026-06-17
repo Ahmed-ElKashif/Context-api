@@ -83,11 +83,79 @@ export class DeepThinkerService {
 
     const parser = new JsonOutputParser<ComparisonResult>()
     const humanMessage = new HumanMessage(`
+      ═══ DOCUMENT A — PRE-ANALYZED METADATA ═══
+      Title: ${docA.title}
+      Type: ${docA.contentType || docA.fileType}
+      Summary: ${docA.summary || 'No summary available.'}
+      Tags: ${docA.tags?.join(', ') || 'None'}
+      Cognitive Load: ${docA.cognitiveLoad || 'Unknown'} (${docA.cognitiveScore || 'N/A'}/10)
+
       DOCUMENT A:
       ${previewA}
 
+      ═══ DOCUMENT B — PRE-ANALYZED METADATA ═══
+      Title: ${docB.title}
+      Type: ${docB.contentType || docB.fileType}
+      Summary: ${docB.summary || 'No summary available.'}
+      Tags: ${docB.tags?.join(', ') || 'None'}
+      Cognitive Load: ${docB.cognitiveLoad || 'Unknown'} (${docB.cognitiveScore || 'N/A'}/10)
+
       DOCUMENT B:
       ${previewB}
+    `)
+
+    const tier1SystemMessage = new SystemMessage(`
+      ═══ ROLE ═══
+      You are an expert document analyst specializing in comparative data extraction.
+
+      ═══ CONTEXT ═══
+      Each document includes a PRE-ANALYZED metadata header with its summary, tags, and cognitive load from a prior AI analysis.
+      Use this metadata to understand the big picture quickly, then focus your detailed analysis on the raw text.
+
+      ═══ TASK ═══
+      Analyze Documents A and B. Identify similarities, differences, and unique attributes.
+
+      ═══ OUTPUT FORMAT ═══
+      Return ONLY a raw JSON object. No introductory text. No markdown. No code fences.
+      {
+        "synthesis": "2-3 sentence summary of the biggest shift between the documents",
+        "similarityPercentage": number (0-100),
+        "similarities": ["..."],
+        "differences": ["..."],
+        "uniqueToA": ["..."],
+        "uniqueToB": ["..."]
+      }
+
+      ═══ LANGUAGE ═══
+      Detect the primary language of both documents. Write ALL JSON string values in that same language.
+
+      ═══ REMINDER ═══
+      RAW JSON ONLY. No markdown. No code fences. No explanation. Match documents' language.
+    `)
+
+    const tier2SystemMessage = new SystemMessage(`
+      ═══ ROLE ═══
+      You are a precise document analyst.
+
+      ═══ TASK ═══
+      Compare Documents A and B. Each has a metadata header — use it to guide your analysis.
+      Return ONLY raw JSON. No text, no markdown, no code blocks.
+
+      ═══ OUTPUT ═══
+      {
+        "synthesis": "string",
+        "similarityPercentage": number (0-100),
+        "similarities": ["..."],
+        "differences": ["..."],
+        "uniqueToA": ["..."],
+        "uniqueToB": ["..."]
+      }
+
+      ═══ LANGUAGE ═══
+      Match the documents' language for all JSON string values.
+
+      ═══ REMINDER ═══
+      RAW JSON ONLY. No extra text.
     `)
 
     // ==========================================
@@ -96,27 +164,8 @@ export class DeepThinkerService {
     try {
       console.log(`[DeepThinker] Attempt 1: Performing High-Reasoning Comparison with 70B...`)
 
-      const primarySystemMessage = new SystemMessage(`
-        You are an expert document analyst specializing in comparative data extraction.
-        Analyze the provided documents (A and B) and identify similarities, differences, and unique attributes.
-        
-        OUTPUT RULES:
-        - Return ONLY a raw JSON object.
-        - NO introductory text. NO closing remarks. NO markdown formatting.
-        - LANGUAGE RULE: Detect the primary language of the two documents provided. Write ALL string values in the JSON (synthesis, similarities, differences, uniqueToA, uniqueToB) in that SAME detected language. If both documents are in Arabic, all output strings must be in Arabic.
-        - Follow this structure exactly:
-        {
-          "synthesis": "string (A 2-3 sentence summary explaining the biggest shift between the documents)",
-          "similarityPercentage": number (0 to 100),
-          "similarities": ["string"],
-          "differences": ["string"],
-          "uniqueToA": ["string"],
-          "uniqueToB": ["string"]
-        }
-      `)
-
       const primaryChain = this.primaryLlm.pipe(parser)
-      const primaryResult = await primaryChain.invoke([primarySystemMessage, humanMessage])
+      const primaryResult = await primaryChain.invoke([tier1SystemMessage, humanMessage])
 
       return ComparisonSchema.parse(primaryResult)
     } catch (primaryError) {
@@ -132,25 +181,8 @@ export class DeepThinkerService {
       try {
         console.log(`[DeepThinker] Attempt 2: Fast-comparing with 8B model...`)
 
-        const fallbackSystemMessage = new SystemMessage(`
-          You are a high-precision document analyst. 
-          You MUST return your analysis in strict JSON format.
-          DO NOT include any introductory text, explanations, or code blocks.
-          LANGUAGE RULE: Detect the primary language of the two documents provided. Write ALL string values in the JSON in that SAME detected language. If both documents are in Arabic, all output strings must be in Arabic.
-          
-          The JSON must follow this exact structure:
-          {
-            "synthesis": "string (A brief summary of how the documents compare)",
-            "similarityPercentage": number (0 to 100),
-            "similarities": ["..."],
-            "differences": ["..."],
-            "uniqueToA": ["..."],
-            "uniqueToB": ["..."]
-          }
-        `)
-
         const fallbackChain = this.fallbackLlm.pipe(parser)
-        const fallbackResult = await fallbackChain.invoke([fallbackSystemMessage, humanMessage])
+        const fallbackResult = await fallbackChain.invoke([tier2SystemMessage, humanMessage])
 
         return {
           ...ComparisonSchema.parse(fallbackResult),
@@ -170,26 +202,11 @@ export class DeepThinkerService {
         try {
           console.log(`[DeepThinker] Attempt 3: Last resort — GPT-4o-mini...`)
 
-          const lastResortSystemMessage = new SystemMessage(`
-            You are a precise document analyst.
-            Return ONLY a raw JSON object with no extra text, no markdown, no code blocks.
-            LANGUAGE RULE: Detect the primary language of the two documents provided. Write ALL string values in the JSON in that SAME detected language. If both documents are in Arabic, all output strings must be in Arabic.
-            Use this exact structure:
-            {
-              "synthesis": "string (2-3 sentence summary of how the documents compare)",
-              "similarityPercentage": number (0 to 100),
-              "similarities": ["string"],
-              "differences": ["string"],
-              "uniqueToA": ["string"],
-              "uniqueToB": ["string"]
-            }
-          `)
-
           // ⏱️ 30s deadline: GPT-4o-mini is the final safety net, given a
           // slightly longer window as it is the most reliable option.
           const lastResortChain = this.lastResortLlm.withConfig({ timeout: 30_000 }).pipe(parser)
           const lastResortResult = await lastResortChain.invoke([
-            lastResortSystemMessage,
+            tier2SystemMessage,
             humanMessage
           ])
 

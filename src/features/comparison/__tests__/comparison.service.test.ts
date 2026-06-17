@@ -114,7 +114,12 @@ describe('ComparisonService', () => {
       stream: mockLlmStream
     }
 
+    const mockExec = jest.fn().mockResolvedValue([{ role: 'user', content: 'hi' }])
+    const mockLimit = jest.fn().mockReturnValue({ exec: mockExec })
+    const mockSort = jest.fn().mockReturnValue({ limit: mockLimit })
+
     beforeEach(() => {
+      ;(ComparisonMessageModel.find as jest.Mock).mockReturnValue({ sort: mockSort })
       ModelRegistry.deepThinkerService = { compareDocuments: jest.fn() } as any
       ModelRegistry.embeddingService = {
         hybridSearch: jest.fn().mockResolvedValue([]),
@@ -130,6 +135,7 @@ describe('ComparisonService', () => {
     })
 
     it('returns a fallback message if no relevant context is found', async () => {
+      ;(DocumentModel.findOne as jest.Mock).mockResolvedValue({ _id: 'docA' })
       ;(ModelRegistry.embeddingService.hybridSearch as jest.Mock).mockResolvedValueOnce([])
       let result = ''
       for await (const chunk of ModelRegistry.comparisonService.chatWithComparisonStream(new mongoose.Types.ObjectId().toHexString(), new mongoose.Types.ObjectId().toHexString(), new mongoose.Types.ObjectId().toHexString(), 'query')) {
@@ -139,13 +145,9 @@ describe('ComparisonService', () => {
     })
 
     it('performs RAG and saves messages on success', async () => {
+      ;(DocumentModel.findOne as jest.Mock).mockResolvedValue({ _id: 'docA' })
       ;(ModelRegistry.embeddingService.hybridSearch as jest.Mock).mockResolvedValueOnce([{ pageContent: 'chunk 1' }])
       
-      const mockExec = jest.fn().mockResolvedValue([{ role: 'user', content: 'hi' }])
-      const mockLimit = jest.fn().mockReturnValue({ exec: mockExec })
-      const mockSort = jest.fn().mockReturnValue({ limit: mockLimit })
-      ;(ComparisonMessageModel.find as jest.Mock).mockReturnValue({ sort: mockSort })
-
       mockLlmStream.mockResolvedValueOnce([{ content: ' AI ' }, { content: 'Response ' }])
 
       let result = ''

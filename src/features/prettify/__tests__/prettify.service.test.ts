@@ -15,7 +15,9 @@ describe('PrettifyService', () => {
     user: { toString: () => 'user1' },
     fileType: 'Word',
     extractedText: 'raw content',
+    aiStatus: 'Analyzed',
     prettifiedJson: null,
+    markModified: jest.fn(),
     save: jest.fn()
   }
 
@@ -53,7 +55,7 @@ describe('PrettifyService', () => {
 
   it('propagates PrettifyLimitError from validator', async () => {
     const limitError = new PrettifyLimitError({ fileType: 'Word', limit: {}, actual: {}, message: 'err', suggestion: 'sug' })
-    ;(PrettifyValidatorService.validate as jest.Mock).mockImplementation(() => { throw limitError })
+    ;(PrettifyValidatorService.validate as jest.Mock).mockImplementationOnce(() => { throw limitError })
 
     await expect(PrettifyService.prettify('doc1', 'user1')).rejects.toThrow(PrettifyLimitError)
     expect(ModelRegistry.prettifyAgentService.prettify).not.toHaveBeenCalled()
@@ -68,5 +70,6 @@ describe('PrettifyService', () => {
     expect(result).toEqual({ data: mockResult, cached: false })
     expect(mockDoc.save).toHaveBeenCalled()
     expect(mockDoc.prettifiedJson).toEqual(mockResult)
+    expect(mockDoc.markModified).toHaveBeenCalledWith('prettifiedJson')
   })
 })
