@@ -99,7 +99,7 @@ describe('UploadService', () => {
   // ──────────────────────────────────────────────────────────────────────────
   describe('uploadTextSnippet()', () => {
     const userId   = 'user1'
-    const snippetDoc = { _id: 'doc1', title: 'My Snippet' }
+    const snippetDoc = { _id: 'doc1', title: 'My Snippet', toObject: jest.fn().mockReturnValue({ _id: 'doc1', title: 'My Snippet' }) }
 
     it('creates "Random files" folder when it does not exist', async () => {
       ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
@@ -166,7 +166,7 @@ describe('UploadService', () => {
 
       const result = await UploadService.uploadTextSnippet(userId, { extractedText: 'Hello' })
 
-      expect(result).toEqual(snippetDoc)
+      expect(result).toEqual({ _id: 'doc1', title: 'My Snippet', warning: undefined })
     })
   })
 

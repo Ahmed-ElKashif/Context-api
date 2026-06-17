@@ -58,7 +58,7 @@ describe('SynthesizerAgent', () => {
 
     it('propagates errors from the chain', async () => {
       mockChainInvoke.mockRejectedValueOnce(new Error('API timeout'))
-      await expect(ModelRegistry.synthesizerAgent.generateBulkSummary('data')).rejects.toThrow('API timeout')
+      await expect(ModelRegistry.synthesizerAgent.generateBulkSummary('data')).rejects.toThrow('AI synthesis failed. Please try again.')
     })
   })
 })

@@ -36,7 +36,11 @@ export class CognitiveLoadService {
    * Utilizes the DocumentPreviewService to extract a representative sample
    * (beginning, middle, end) so the AI gets an accurate picture of the full document.
    */
-  async evaluateText(text: string | undefined, fileType: SupportedFileType): Promise<CognitiveLoadResult> {
+  async evaluateText(
+    text: string | undefined, 
+    fileType: SupportedFileType,
+    orchestratorContext?: { summary?: string; tags?: string[]; contentType?: string }
+  ): Promise<CognitiveLoadResult> {
     if (!text || text.trim().length === 0) {
       return { load: 'Light', score: 1, reason: 'Document is empty or mostly images.' }
     }
@@ -45,9 +49,27 @@ export class CognitiveLoadService {
     const sampleText = DocumentPreviewService.buildPreview(text, fileType, 4000)
 
     const systemMessage = new SystemMessage(`
+      ═══ ROLE ═══
       You are an expert linguistics and reading-comprehension analyst.
+
+      ═══ DOCUMENT CONTEXT (from prior AI analysis) ═══
+      - Document Type: ${orchestratorContext?.contentType || 'Unknown'}
+      - Key Topics: ${orchestratorContext?.tags?.join(', ') || 'Not available'}
+      - Summary: ${(orchestratorContext?.summary || '').substring(0, 200)}
+
+      Use this context to calibrate jargon assessment.
+      Domain-specific terms expected in a "${orchestratorContext?.contentType || 'Unknown'}" are NOT jargon for its intended audience.
+
+      ═══ TASK ═══
       Analyze the provided text sample and determine its cognitive load.
-      Look for: Jargon density, sentence complexity, and subject matter accessibility.
+
+      ═══ EVALUATION CRITERIA ═══
+      1. Jargon density — frequency of specialized or technical terminology.
+      2. Sentence complexity — average length, nested clauses, passive voice frequency.
+      3. Subject matter accessibility — how much prior knowledge is assumed?
+
+      ═══ REMINDER ═══
+      Return a single structured response: { load, score (1-10), reason (1 sentence) }.
     `)
 
     const humanMessage = new HumanMessage(`TEXT SAMPLE:\n\n${sampleText}`)

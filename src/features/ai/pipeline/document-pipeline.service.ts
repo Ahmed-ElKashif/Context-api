@@ -140,22 +140,47 @@ export class DocumentPipelineService {
 
         // (extractedText is already saved as rawText above; we don't overwrite it with indexableText)
 
-        // 1. Run the Orchestrator Agent — reuses the same indexableText
-        console.log(`[AI Worker] Running Orchestrator Agent on document ${id}...`)
-        
-        const detectedLanguage = detectDocumentLanguage(rawText)
-        console.log(`[AI Worker] Detected language: ${detectedLanguage}`)
+        // Check for partial orchestrator recovery
+        const hasOrchestratorData = doc.summary && doc.tags && doc.tags.length > 0 
+          && doc.contentType && doc.contentType !== 'Uncategorized'
 
-        const metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(
-          id,
-          indexableText,
-          userPersona,
-          detectedLanguage
-        )
+        let metadata
+        const detectedLanguage = detectDocumentLanguage(rawText)
+
+        if (hasOrchestratorData && doc.aiStatus === 'Failed') {
+          // Orchestrator already succeeded in a previous run — skip it
+          console.log(`[AI Worker] Orchestrator data found from previous run — skipping re-analysis.`)
+          metadata = { type: doc.contentType, summary: doc.summary!, tags: doc.tags }
+        } else {
+          // 1. Run the Orchestrator Agent — reuses the same indexableText
+          console.log(`[AI Worker] Running Orchestrator Agent on document ${id}...`)
+          console.log(`[AI Worker] Detected language: ${detectedLanguage}`)
+          
+          metadata = await ModelRegistry.orchestratorService.analyzeDocumentMetadata(
+            id,
+            indexableText,
+            userPersona,
+            detectedLanguage
+          )
+
+          // 1.5 PARTIAL SAVE — persist orchestrator results immediately
+          // If CognitiveLoad or Embedding fails downstream, these results are preserved
+          // and the orchestrator step can be skipped on re-analysis (saves ~3000 tokens).
+          await DocumentModel.findByIdAndUpdate(id, {
+            summary: metadata.summary,
+            tags: metadata.tags,
+            contentType: metadata.type
+          })
+          console.log(`[AI Worker] Orchestrator results saved (partial recovery checkpoint).`)
+        }
 
         // 2. Cognitive Load — receives full rawText (CognitiveLoadService samples beginning, middle, end)
         console.log(`[AI Worker] Evaluating Cognitive Load...`)
-        const loadMetrics = await ModelRegistry.cognitiveLoadService.evaluateText(rawText, doc.fileType as any)
+        const loadMetrics = await ModelRegistry.cognitiveLoadService.evaluateText(
+          rawText, 
+          doc.fileType as any,
+          { summary: metadata.summary, tags: metadata.tags, contentType: metadata.type }
+        )
 
         // 🛠️ THE FIX: Race Condition Safety Check
         // If the user deleted the document while the AI was processing, abort before upserting chunks

@@ -126,7 +126,7 @@ describe('FolderOrganizerService', () => {
 
       await expect(
         ModelRegistry.folderOrganizerService.generateSemanticProposal('user1', [{ id: '1', title: 'Doc' }])
-      ).rejects.toThrow('AI provider rate limit exceeded')
+      ).rejects.toThrow('The AI service is temporarily unavailable. Please try again later.')
     })
   })
 

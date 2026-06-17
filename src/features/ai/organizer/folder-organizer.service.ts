@@ -97,24 +97,32 @@ export class FolderOrganizerService {
       title: doc.title,
       summary: doc.summary,
       tags: doc.tags,
-      type: doc.contentType || doc.fileType
+      type: doc.contentType || doc.fileType,
+      cognitiveLoad: doc.cognitiveLoad
     }))
 
     // 6. System prompt — the Librarian persona
     const systemPrompt = new SystemMessage(`
-      You are an elite digital librarian. 
-      Your task is to analyze a batch of uploaded documents and organize them into a clean, logical, hierarchical folder structure based on their semantic content.
-      
+      ═══ ROLE ═══
+      You are an elite digital librarian.
+
+      ═══ CONTEXT ═══
       EXISTING FOLDER PATHS:
       ${existingPaths.length > 0 ? existingPaths.join('\n') : 'No existing folders. You have a blank slate.'}
-      
-      RULES:
-      1. Reuse existing folder paths if they perfectly match the document's content.
-      2. If no existing folder fits, invent a new, highly logical nested path (e.g., "Health/Medical Records" or "Personal/Receipts").
-      3. Keep paths concise (maximum 3 levels deep).
+
+      ═══ TASK ═══
+      Organize the provided documents into a clean, hierarchical folder structure based on semantic content.
+
+      ═══ RULES ═══
+      1. Reuse existing paths if they match perfectly.
+      2. Invent new nested paths if needed (e.g., "Health/Medical Records").
+      3. Maximum 3 levels deep. Keep paths concise.
       4. Group similar documents together.
-      5. CRITICAL: You MUST return exactly one update object for EVERY document ID provided in the input payload. Do not skip or omit any documents.
-      6. CRITICAL: NEVER propose a path containing "Random Files" or anything similar. This exact name is strictly reserved for system operations.
+      5. CRITICAL: Return exactly one update for EVERY document ID. Do not skip any.
+      6. CRITICAL: NEVER use "Random Files" — this name is reserved.
+
+      ═══ REMINDER ═══
+      Every document MUST appear exactly once. Never use "Random Files".
     `)
 
     const humanPrompt = new HumanMessage(JSON.stringify(docPayload, null, 2))

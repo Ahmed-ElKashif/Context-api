@@ -149,7 +149,7 @@ describe('DocumentService', () => {
         deleteOne: jest.fn().mockResolvedValue(true)
       }
       ;(DocumentModel.findOne as jest.Mock).mockResolvedValueOnce(mockDoc)
-      ;(Folder.findByIdAndUpdate as jest.Mock).mockResolvedValueOnce(true)
+      ;(Folder.findByIdAndUpdate as jest.Mock).mockResolvedValueOnce({ _id: 'folder1', name: 'My Folder' })
       ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp1' }])
 
       const success = await DocumentService.deleteById('user1', 'doc1')
@@ -181,6 +181,10 @@ describe('DocumentService', () => {
       ]
       ;(DocumentModel.find as jest.Mock).mockReturnValueOnce(mockDocs)
       ;(DocumentModel.deleteMany as jest.Mock).mockResolvedValueOnce({ deletedCount: 3 })
+      ;(Folder.find as jest.Mock).mockResolvedValueOnce([
+        { _id: 'f1', name: 'Folder 1' },
+        { _id: 'f2', name: 'Folder 2' }
+      ])
       ;(Folder.updateMany as jest.Mock).mockResolvedValueOnce(true)
       ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp2' }])
 

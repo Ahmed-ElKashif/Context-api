@@ -2,11 +2,13 @@ import { ModelRegistry } from '../../../../config/models.registry'
 import { DocumentChatService } from '../document-chat.service'
 import { ChatMessageModel } from '../../../ai/models/chat.model'
 import { EmbeddingService } from '../../../ai/search/vector.service'
+import { DocumentModel } from '../../document.model'
 
 jest.mock('../../../ai/models/chat.model')
 jest.mock('../../../ai/search/vector.service')
+jest.mock('../../document.model')
 
-const mockChatModelStream = jest.fn()
+const mockChatModelStream = jest.fn().mockResolvedValue([])
 const mockChatModel = { 
   stream: mockChatModelStream,
   withConfig: jest.fn().mockReturnThis()
@@ -25,7 +27,7 @@ const mockAsRetriever = jest.fn().mockReturnValue({ invoke: mockRetrieverInvoke 
   asRetriever: mockAsRetriever
 })
 
-const mockChatExec = jest.fn()
+const mockChatExec = jest.fn().mockResolvedValue([])
 const mockChatLimit = jest.fn().mockReturnValue({ exec: mockChatExec })
 const mockChatSort = jest.fn().mockReturnValue({ limit: mockChatLimit })
 ;(ChatMessageModel.find as jest.Mock).mockReturnValue({ sort: mockChatSort })
@@ -39,6 +41,15 @@ describe('DocumentChatService', () => {
   })
 
   describe('chatWithDocumentStream()', () => {
+    beforeEach(() => {
+      ;(DocumentModel.findOne as jest.Mock).mockResolvedValue({
+        title: 'Test Doc',
+        contentType: 'PDF',
+        summary: 'Test summary',
+        tags: ['test']
+      })
+    })
+
     it('performs vector search, calls LLM, and saves chat history', async () => {
       mockChatExec.mockResolvedValueOnce([{ role: 'user', content: 'hello' }])
       mockHybridSearch.mockResolvedValueOnce([{ pageContent: 'Document context here.' }])

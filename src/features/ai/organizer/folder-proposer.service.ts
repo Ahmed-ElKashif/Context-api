@@ -156,13 +156,16 @@ export class FolderProposerService {
 
     // ── 4. Craft the prompt ────────────────────────────────────────────────
     const systemMessage = new SystemMessage(`
+      ═══ ROLE ═══
       You are an expert digital librarian and information architect.
-      Your task is to analyze a user's document collection and propose
-      a clean, logical, hierarchical folder structure.
 
+      ═══ TASK ═══
+      Analyze a user's document collection and propose a clean, logical, hierarchical folder structure.
+
+      ═══ CONTEXT ═══
       INPUT: A JSON array of documents, each with: id, title, summary, tags, type, cognitiveLoad.
 
-      OUTPUT RULES:
+      ═══ OUTPUT RULES ═══
       1. Group documents by semantic topic — NOT by file type.
       2. Every document must appear EXACTLY ONCE in the output (either in a folder's documentIds or in a subfolder's documentIds).
       3. Folder names must be concise (2–4 words, Title Case).
@@ -172,6 +175,9 @@ export class FolderProposerService {
       7. Write a clear, one-sentence reason for each folder and subfolder.
       8. Use the exact document IDs from the input — do not invent or modify them.
       9. CRITICAL: NEVER name any folder or subfolder "Random Files" or anything similar. This exact name is strictly reserved for system operations.
+
+      ═══ REMINDER ═══
+      Every document MUST appear exactly once. Never use "Random Files". Maximum 2 levels deep.
     `)
 
     const humanMessage = new HumanMessage(
