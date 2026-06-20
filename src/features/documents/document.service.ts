@@ -1,6 +1,7 @@
 import { DocumentModel, IDocument } from './document.model'
 import Folder from '../folders/folder.model'
 import { User } from '../users/user.model'
+import axios from 'axios'
 import { configureCloudinary } from '../../config/cloudinary'
 import { EmbeddingService } from '../ai/search/vector.service'
 import { ModelRegistry } from '../../config/models.registry'
@@ -312,5 +313,138 @@ export class DocumentService {
   static async getStatuses(userId: string, ids: string[]) {
     return await DocumentModel.find({ _id: { $in: ids }, user: userId })
       .select('_id title aiStatus tags cognitiveLoad summary')
+  }
+
+  // 10. Bulk Zip Export
+  static async exportBulkToZip(
+    userId: string,
+    documentIds: string[],
+    folderIds: string[],
+    archive: any
+  ): Promise<void> {
+    const documentsToZip: { doc: IDocument; relativePath: string }[] = [];
+
+    // 1. Standalone documents
+    if (documentIds && documentIds.length > 0) {
+      const docs = await DocumentModel.find({ _id: { $in: documentIds }, user: userId });
+      docs.forEach(doc => {
+        documentsToZip.push({
+          doc,
+          relativePath: ''
+        });
+      });
+    }
+
+    // 2. Folders
+    if (folderIds && folderIds.length > 0) {
+      for (const folderId of folderIds) {
+        const rootFolder = await Folder.findOne({ _id: folderId, user: userId });
+        if (!rootFolder) continue;
+
+        const escapedPath = rootFolder.path.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+        const allFolders = await Folder.find({
+          user: userId,
+          path: { $regex: `^${escapedPath}(/|$)` }
+        });
+
+        const folderPathMap = new Map<string, string>();
+        allFolders.forEach((f) => folderPathMap.set(f._id.toString(), f.path));
+
+        const documents = await DocumentModel.find({
+          user: userId,
+          folder: { $in: allFolders.map((f) => f._id) }
+        });
+
+        const prefixToRemoveLength = rootFolder.path.length - rootFolder.name.length;
+
+        documents.forEach(doc => {
+          const fullFolderPath = folderPathMap.get(doc.folder!.toString()) || rootFolder.name;
+          const relativeFolderPath = fullFolderPath.substring(prefixToRemoveLength);
+          documentsToZip.push({
+            doc,
+            relativePath: relativeFolderPath
+          });
+        });
+      }
+    }
+
+    const MAX_ZIP_FILES = 100;
+    if (documentsToZip.length > MAX_ZIP_FILES) {
+      throw new AppError(`Too many files selected (${documentsToZip.length}). The maximum allowed for a single ZIP export is ${MAX_ZIP_FILES}.`, 400);
+    }
+
+    if (documentsToZip.length === 0) {
+      archive.append('No valid files found for export.', { name: 'empty_export_notice.txt' });
+      return;
+    }
+
+    // Map to keep track of filenames in the root to avoid collisions
+    const rootFileNames = new Set<string>();
+
+    const BATCH_SIZE = 3;
+    for (let i = 0; i < documentsToZip.length; i += BATCH_SIZE) {
+      const batch = documentsToZip.slice(i, i + BATCH_SIZE);
+      
+      await Promise.all(batch.map(async ({ doc, relativePath }) => {
+        let fileName = doc.title;
+        const extMap: Record<string, string> = {
+          PDF: '.pdf',
+          Word: '.docx',
+          Image: '.jpg',
+          Excel: '.xlsx',
+          TextSnippet: '.txt'
+        };
+        const extension = extMap[doc.fileType] || '';
+        if (extension && !fileName.toLowerCase().endsWith(extension.toLowerCase())) {
+          fileName += extension;
+        }
+
+        // Handle filename collisions in root
+        if (!relativePath) {
+          let originalName = fileName;
+          let counter = 1;
+          while (rootFileNames.has(fileName)) {
+            const extMatch = originalName.match(/(\\.[^.]+)$/);
+            if (extMatch) {
+              fileName = originalName.replace(extMatch[1], ` (${counter})${extMatch[1]}`);
+            } else {
+              fileName = `${originalName} (${counter})`;
+            }
+            counter++;
+          }
+          rootFileNames.add(fileName);
+        }
+
+        // Avoid leading slash if relativePath is empty
+        const zipFilePath = relativePath ? `${relativePath}/${fileName}` : fileName;
+
+        if (doc.fileType === 'TextSnippet') {
+          const content = doc.extractedText || '';
+          archive.append(content, { name: zipFilePath });
+          return;
+        }
+
+        if (!doc.cloudinaryUrl) return;
+
+        try {
+          const response = await axios({
+            method: 'GET',
+            url: doc.cloudinaryUrl,
+            responseType: 'stream'
+          });
+
+          await new Promise<void>((resolve, reject) => {
+            archive.append(response.data, { name: zipFilePath });
+            response.data.on('end', () => resolve());
+            response.data.on('error', (err: any) => reject(err));
+          });
+        } catch (err) {
+          console.error(`[ZIP Export] Failed to stream ${doc.title}:`, err);
+          archive.append(`Failed to download this file from the server.`, {
+            name: `${zipFilePath}_error.txt`
+          });
+        }
+      }));
+    }
   }
 }

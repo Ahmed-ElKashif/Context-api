@@ -23,7 +23,8 @@ import {
   bulkDeleteDocuments,
   getDocumentById,
   serveDocumentFile,
-  getSuggestedFocus
+  getSuggestedFocus,
+  downloadBulkZip
 } from './document.controller'
 
 const router = Router()
@@ -59,6 +60,10 @@ router.get('/status/stream', streamDocumentStatuses)
 // 📡 Route: GET /api/documents/status
 // Lightweight endpoint for polling document aiStatus
 router.get('/status', getDocumentStatuses)
+
+// 📦 Route: POST /api/documents/download-bulk
+// Downloads multiple documents and folders as a ZIP
+router.post('/download-bulk', downloadBulkZip)
 
 // 📁 Route: PUT /api/documents/bulk/semantic-paths
 // Validates the array of updates before hitting the DB
