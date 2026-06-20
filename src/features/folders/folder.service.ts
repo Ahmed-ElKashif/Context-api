@@ -92,7 +92,7 @@ export class FolderService {
   ): Promise<{
     currentFolder: IFolder | null
     breadcrumbs: IFolder[]
-    folders: IFolder[]
+    folders: any[]
     documents: IDocument[]
     totalDocuments: number
   }> {
@@ -163,6 +163,18 @@ export class FolderService {
       documents = await DocumentModel.find(docQuery).sort(docSortOptions).skip(skip).limit(limit)
     }
 
+    // 🛠️ Calculate immediate itemCount (first layer) for each returned folder
+    const foldersWithCounts = await Promise.all(
+      folders.map(async (f) => {
+        const docCount = await DocumentModel.countDocuments({ user: userId, folder: f._id })
+        const subFolderCount = await Folder.countDocuments({ user: userId, parentFolder: f._id })
+        return {
+          ...f.toObject(),
+          itemCount: docCount + subFolderCount
+        }
+      })
+    )
+
     // 4. Breadcrumbs logic
     let currentFolder: IFolder | null = null
     let breadcrumbs: IFolder[] = []
@@ -187,7 +199,7 @@ export class FolderService {
       }
     }
 
-    return { currentFolder, breadcrumbs, folders, documents, totalDocuments }
+    return { currentFolder, breadcrumbs, folders: foldersWithCounts, documents, totalDocuments }
   }
 
   // 3. Rename a Folder

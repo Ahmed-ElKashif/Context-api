@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../core/errors/AppError'
 import { DocumentService } from './document.service'
 import { SuggestedFocusService } from './analysis/suggested-focus.service'
+import archiver from 'archiver'
+const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
 
 // @route   GET /api/documents/suggested-focus
 export const getSuggestedFocus = async (
@@ -287,6 +289,52 @@ export const serveDocumentFile = async (
     res.redirect(cloudinaryUrl)
   } catch (error) {
     next(error)
+  }
+}
+
+// @route   POST /api/documents/download-bulk
+export const downloadBulkZip = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user?._id?.toString()
+    if (!userId) return next(new AppError('Unauthorized', 401))
+
+    const { documentIds, folderIds } = req.body
+
+    if (!documentIds?.length && !folderIds?.length) {
+      return next(new AppError('No documents or folders selected', 400))
+    }
+
+    res.setHeader('Content-Type', 'application/zip')
+    res.setHeader('Content-Disposition', `attachment; filename="Library_Download.zip"`)
+
+    const archive = new ZipArchive({
+      zlib: { level: 9 }
+    })
+
+    archive.on('warning', (err) => {
+      if (err.code === 'ENOENT') console.warn('[ZIP Warning]', err)
+      else throw err
+    })
+
+    archive.on('error', (err) => {
+      console.error('[ZIP Export Archiver Error]:', err)
+      if (!res.headersSent) next(err)
+      else res.end()
+    })
+
+    archive.pipe(res)
+
+    await DocumentService.exportBulkToZip(userId, documentIds || [], folderIds || [], archive)
+
+    await archive.finalize()
+  } catch (error) {
+    console.error('[ZIP Export Error]:', error)
+    if (res.headersSent) res.end()
+    else next(error)
   }
 }
 
