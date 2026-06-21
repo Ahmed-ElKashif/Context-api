@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { FolderService } from './folder.service'
+import { ZipExportService } from '../export/zip-export.service'
 import { AppError } from '../../core/errors/AppError'
 import { ModelRegistry } from '../../config/models.registry'
 import { estimateTokens } from '../../core/services/token-budget.service'
@@ -8,7 +9,7 @@ import { FolderCacheService } from '../../core/services/folder-cache.service'
 // We use require() for the runtime constructor and the archiver type for annotations.
 import archiver from 'archiver'
 const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
-import Folder from './folder.model'
+import { FolderRepository } from './folder.repository'
 export const createFolder = async (
   req: Request,
   res: Response,
@@ -274,7 +275,7 @@ export const downloadFolderZip = async (
     }
 
     // 1. Verify folder exists before sending any headers
-    const rootFolder = await Folder.findOne({ _id: folderId, user: userId })
+    const rootFolder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!rootFolder) {
       return next(new AppError('Target folder not found.', 404))
     }
@@ -310,7 +311,7 @@ export const downloadFolderZip = async (
     archive.pipe(res)
 
     // 5. Trigger the Service logic to start streaming Cloudinary files into the archive
-    await FolderService.exportFolderToZip(userId, folderId, archive)
+    await ZipExportService.exportToZip(userId, [], [folderId], archive)
 
     // 6. Tell archiver we are done appending files so it can close the stream
     await archive.finalize()

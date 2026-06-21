@@ -1,230 +1,130 @@
 import { DocumentService } from '../document.service'
+import { DocumentRepository } from '../document.repository'
+import { FolderRepository } from '../../folders/folder.repository'
+import { ResourceCleanupService } from '../../../core/services/resource-cleanup.service'
 
-import { DocumentModel } from '../document.model'
-import Folder from '../../folders/folder.model'
-import { User } from '../../users/user.model'
-import { ModelRegistry } from '../../../config/models.registry'
-import { AppError } from '../../../core/errors/AppError'
-import { ComparisonRecordModel } from '../../comparison/comparison-record.model'
-import { ComparisonMessageModel } from '../../comparison/comparison-chat.model'
-import { configureCloudinary } from '../../../config/cloudinary'
-import { EmbeddingService } from '../../ai/search/vector.service'
-import { ChatMessageModel } from '../../ai/models/chat.model'
-
-// ─── Mocks ───────────────────────────────────────────────────────────────────
-
-jest.mock('../document.model')
-jest.mock('../../folders/folder.model')
-jest.mock('../../ai/search/vector.service')
-jest.mock('../../ai/models/chat.model')
+jest.mock('../document.repository')
+jest.mock('../../folders/folder.repository')
+jest.mock('../../../core/services/resource-cleanup.service')
+jest.mock('../../../config/cloudinary', () => ({
+  configureCloudinary: jest.fn()
+}))
 jest.mock('../../users/user.model', () => ({
   User: {
     updateOne: jest.fn()
   }
 }))
-jest.mock('../../comparison/comparison-record.model', () => ({
-  ComparisonRecordModel: {
-    find: jest.fn().mockResolvedValue([]),
-    deleteMany: jest.fn()
-  }
-}))
-jest.mock('../../comparison/comparison-chat.model', () => ({
-  ComparisonMessageModel: {
-    deleteMany: jest.fn()
-  }
-}))
-jest.mock('../../../config/cloudinary', () => ({
-  configureCloudinary: jest.fn().mockReturnValue({
-    uploader: {
-      destroy: jest.fn().mockResolvedValue({ result: 'ok' })
-    }
-  })
-}))
-
-const mockCloudinary = configureCloudinary()
-
-// Mongoose chain mocks for DocumentModel
-const mockSelect = jest.fn().mockResolvedValue([])
-const mockLimit = jest.fn().mockReturnValue({ select: mockSelect })
-const mockSkip = jest.fn().mockReturnValue({ limit: mockLimit })
-const mockSort = jest.fn().mockReturnValue({ skip: mockSkip })
-const mockFind = jest.fn().mockReturnValue({ sort: mockSort })
-;(DocumentModel.find as jest.Mock) = mockFind
-
-// ChatModel mock
-const mockChatModelInvoke = jest.fn()
-const mockChatModel = { 
-  invoke: mockChatModelInvoke,
-  withConfig: jest.fn().mockReturnThis()
-}
-
-// Retriever mock
-const mockRetrieverInvoke = jest.fn()
-ModelRegistry.embeddingService = { 
-  getVectorStore: jest.fn(),
-  deleteDocumentChunks: jest.fn()
-} as any
-;(ModelRegistry.embeddingService.getVectorStore as jest.Mock).mockReturnValue({
-  asRetriever: jest.fn().mockReturnValue({ invoke: mockRetrieverInvoke })
-})
-
-// Mongoose ChatMessageModel chain mocks
-const mockChatLimit = jest.fn().mockResolvedValue([])
-const mockChatSort2 = jest.fn().mockReturnValue({ limit: mockChatLimit })
-const mockChatSelect = jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) })
-const mockChatSort1 = jest.fn().mockReturnValue({ select: mockChatSelect })
-const mockChatFind = jest.fn()
-;(ChatMessageModel.find as jest.Mock) = mockChatFind
 
 beforeEach(() => {
   jest.clearAllMocks()
-
-
-  // Reset chain
-  mockFind.mockReturnValue({ sort: mockSort })
-  mockSort.mockReturnValue({ skip: mockSkip })
-  mockSkip.mockReturnValue({ limit: mockLimit })
-  mockLimit.mockReturnValue({ select: mockSelect })
 })
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('DocumentService', () => {
   describe('getAll()', () => {
     it('applies basic filters and returns documents and total count', async () => {
-      mockSelect.mockResolvedValueOnce([{ _id: 'doc1' }])
-      ;(DocumentModel.countDocuments as jest.Mock).mockResolvedValueOnce(1)
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce([{ _id: 'doc1' }])
+      ;(DocumentRepository.countByFilter as jest.Mock).mockResolvedValueOnce(1)
 
       const filters = { fileType: 'PDF' }
       const result = await DocumentService.getAll('user1', filters, 0, 10, 'createdAt', -1)
 
-      expect(mockFind).toHaveBeenCalledWith({ user: 'user1', fileType: 'PDF' })
-      expect(mockSort).toHaveBeenCalledWith({ createdAt: -1 })
+      expect(DocumentRepository.findByFilter).toHaveBeenCalledWith(
+        { user: 'user1', fileType: 'PDF' },
+        { createdAt: -1 },
+        0,
+        10,
+        '-extractedText -__v'
+      )
       expect(result.documents).toEqual([{ _id: 'doc1' }])
       expect(result.totalDocuments).toBe(1)
     })
 
     it('escapes and applies regex for semanticPath', async () => {
-      mockSelect.mockResolvedValueOnce([])
-      ;(DocumentModel.countDocuments as jest.Mock).mockResolvedValueOnce(0)
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce([])
+      ;(DocumentRepository.countByFilter as jest.Mock).mockResolvedValueOnce(0)
 
       const filters = { semanticPath: '/My/Folder/' }
       await DocumentService.getAll('user1', filters, 0, 10, 'createdAt', -1)
 
-      expect(mockFind).toHaveBeenCalledWith({
-        user: 'user1',
-        semanticPath: { $regex: '^/?My/Folder(/|$)', $options: 'i' }
-      })
+      expect(DocumentRepository.findByFilter).toHaveBeenCalledWith(
+        { user: 'user1', semanticPath: { $regex: '^/?My/Folder(/|$)', $options: 'i' } },
+        { createdAt: -1 },
+        0,
+        10,
+        '-extractedText -__v'
+      )
     })
   })
 
   describe('updateById()', () => {
     it('updates document fields and touches parent folder if present', async () => {
-      const mockDoc = {
-        _id: 'doc1',
-        title: 'Old',
-        folder: 'folder1',
-        save: jest.fn().mockResolvedValue(true)
-      }
-      ;(DocumentModel.findOne as jest.Mock).mockResolvedValueOnce(mockDoc)
-      ;(Folder.findByIdAndUpdate as jest.Mock).mockResolvedValueOnce(true)
+      const mockDoc = { _id: 'doc1', title: 'Old', folder: 'folder1' }
+      ;(DocumentRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(mockDoc)
+      ;(DocumentRepository.updateByIdAndUser as jest.Mock).mockResolvedValueOnce({ ...mockDoc, title: 'New' })
+      ;(FolderRepository.updateById as jest.Mock).mockResolvedValueOnce(true)
 
       const result = await DocumentService.updateById('user1', 'doc1', { title: 'New' })
 
       expect(result?.title).toBe('New')
-      expect(mockDoc.save).toHaveBeenCalled()
-      expect(Folder.findByIdAndUpdate).toHaveBeenCalledWith('folder1', {
+      expect(FolderRepository.updateById).toHaveBeenCalledWith('folder1', {
         updatedAt: expect.any(Date)
       })
     })
   })
 
   describe('deleteById()', () => {
-    it('deletes from db, destroys from cloudinary, updates parent folder, and cascades deletes', async () => {
-      const mockDoc = {
-        _id: 'doc1',
-        fileType: 'PDF',
-        cloudinaryPublicId: 'pub_id_123',
-        folder: 'folder1',
-        deleteOne: jest.fn().mockResolvedValue(true)
-      }
-      ;(DocumentModel.findOne as jest.Mock).mockResolvedValueOnce(mockDoc)
-      ;(Folder.findByIdAndUpdate as jest.Mock).mockResolvedValueOnce({ _id: 'folder1', name: 'My Folder' })
-      ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp1' }])
+    it('deletes from db and cascades via ResourceCleanupService', async () => {
+      const mockDoc = { _id: 'doc1', fileType: 'PDF', folder: 'folder1' }
+      ;(DocumentRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(mockDoc)
+      ;(DocumentRepository.deleteByIdAndUser as jest.Mock).mockResolvedValueOnce(true)
+      ;(FolderRepository.updateById as jest.Mock).mockResolvedValueOnce({ _id: 'folder1', name: 'My Folder' })
 
       const success = await DocumentService.deleteById('user1', 'doc1')
-      await new Promise(setImmediate) // flush background task
 
       expect(success).toBe(true)
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub_id_123', {
-        resource_type: 'image'
-      })
-      expect(mockDoc.deleteOne).toHaveBeenCalled()
-      expect(Folder.findByIdAndUpdate).toHaveBeenCalledWith('folder1', {
-        updatedAt: expect.any(Date)
-      })
-      expect(ComparisonRecordModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: ['comp1'] } })
-      expect(ComparisonMessageModel.deleteMany).toHaveBeenCalledWith(expect.objectContaining({ user: 'user1' }))
-      expect(User.updateOne).toHaveBeenCalledWith(
-        { _id: 'user1', lastActiveDocumentId: 'doc1' },
-        { $unset: { lastActiveDocumentId: '' } }
-      )
+      expect(DocumentRepository.deleteByIdAndUser).toHaveBeenCalledWith('doc1', 'user1')
+      expect(ResourceCleanupService.triggerDocumentCleanup).toHaveBeenCalledWith('user1', ['doc1'], [])
+      expect(FolderRepository.updateById).toHaveBeenCalledWith('folder1', { updatedAt: expect.any(Date) })
     })
   })
 
   describe('bulkDelete()', () => {
-    it('deletes multiple docs, their assets, updates parent folders, and cascades deletes', async () => {
+    it('deletes multiple docs and cascades via ResourceCleanupService', async () => {
       const mockDocs = [
-        { _id: 'd1', fileType: 'Word', cloudinaryPublicId: 'c1', folder: 'f1' },
-        { _id: 'd2', fileType: 'PDF', cloudinaryPublicId: 'c2', folder: 'f1' },
-        { _id: 'd3', fileType: 'Image', cloudinaryPublicId: 'c3', folder: 'f2' }
+        { _id: 'd1', folder: 'f1' },
+        { _id: 'd2', folder: 'f1' },
+        { _id: 'd3', folder: 'f2' }
       ]
-      ;(DocumentModel.find as jest.Mock).mockReturnValueOnce(mockDocs)
-      ;(DocumentModel.deleteMany as jest.Mock).mockResolvedValueOnce({ deletedCount: 3 })
-      ;(Folder.find as jest.Mock).mockResolvedValueOnce([
-        { _id: 'f1', name: 'Folder 1' },
-        { _id: 'f2', name: 'Folder 2' }
-      ])
-      ;(Folder.updateMany as jest.Mock).mockResolvedValueOnce(true)
-      ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp2' }])
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce(mockDocs)
+      ;(DocumentRepository.deleteMany as jest.Mock).mockResolvedValueOnce({ deletedCount: 3 })
+      ;(FolderRepository.updateMany as jest.Mock).mockResolvedValueOnce(true)
+      ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce([]) // for empty 'Random files' cleanup
 
       const res = await DocumentService.bulkDelete('user1', ['d1', 'd2', 'd3'])
-      await new Promise(setImmediate) // flush background task
 
       expect(res.deletedCount).toBe(3)
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledTimes(3)
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('c1', { resource_type: 'raw' })
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('c2', { resource_type: 'image' })
-
-      // Folder updates - should deduplicate to ['f1', 'f2']
-      expect(Folder.updateMany).toHaveBeenCalledWith(
+      expect(FolderRepository.updateMany).toHaveBeenCalledWith(
         { _id: { $in: ['f1', 'f2'] } },
-        { $set: { updatedAt: expect.any(Date) } }
+        { updatedAt: expect.any(Date) }
       )
-
-      expect(ComparisonRecordModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: ['comp2'] } })
-      expect(ComparisonMessageModel.deleteMany).toHaveBeenCalledWith(expect.objectContaining({ user: 'user1' }))
-      expect(User.updateOne).toHaveBeenCalledWith(
-        { _id: 'user1', lastActiveDocumentId: { $in: ['d1', 'd2', 'd3'] } },
-        { $unset: { lastActiveDocumentId: '' } }
-      )
+      expect(ResourceCleanupService.triggerDocumentCleanup).toHaveBeenCalledWith('user1', ['d1', 'd2', 'd3'], [])
     })
   })
 
   describe('getStatuses()', () => {
     it('returns selected document fields', async () => {
-      const mockFind = {
-        select: jest.fn().mockResolvedValue([{ _id: 'd1', title: 'Doc 1', aiStatus: 'completed' }])
-      }
-      ;(DocumentModel.find as jest.Mock).mockReturnValueOnce(mockFind)
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce([
+        { _id: 'd1', title: 'Doc 1', aiStatus: 'completed' }
+      ])
 
       const result = await DocumentService.getStatuses('u1', ['d1'])
 
-      expect(DocumentModel.find).toHaveBeenCalledWith({ _id: { $in: ['d1'] }, user: 'u1' })
-      expect(mockFind.select).toHaveBeenCalledWith('_id title aiStatus tags cognitiveLoad summary')
+      expect(DocumentRepository.findByFilter).toHaveBeenCalledWith(
+        { _id: { $in: ['d1'] }, user: 'u1' },
+        undefined, undefined, undefined,
+        '_id title aiStatus tags cognitiveLoad summary'
+      )
       expect(result[0].aiStatus).toBe('completed')
     })
   })
-
-
 })

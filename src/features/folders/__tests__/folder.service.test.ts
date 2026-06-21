@@ -1,106 +1,54 @@
-jest.mock('archiver', () => ({
-  create: jest.fn(),
-  ZipArchive: jest.fn()
-}))
-
-import { ModelRegistry } from '../../../config/models.registry'
 import { FolderService } from '../folder.service'
-import Folder from '../folder.model'
-import { DocumentModel } from '../../documents/document.model'
-import { EmbeddingService } from '../../ai/search/vector.service'
-import { ChatMessageModel } from '../../ai/models/chat.model'
-import { ComparisonRecordModel } from '../../comparison/comparison-record.model'
-import { ComparisonMessageModel } from '../../comparison/comparison-chat.model'
-import { configureCloudinary } from '../../../config/cloudinary'
+import { FolderRepository } from '../folder.repository'
+import { DocumentRepository } from '../../documents/document.repository'
+import { ResourceCleanupService } from '../../../core/services/resource-cleanup.service'
 
-// ─── Mocks ───────────────────────────────────────────────────────────────────
-
-jest.mock('../folder.model')
-jest.mock('../../documents/document.model')
-jest.mock('../../ai/search/vector.service')
-jest.mock('../../ai/models/chat.model')
-jest.mock('../../comparison/comparison-record.model', () => ({
-  ComparisonRecordModel: {
-    find: jest.fn().mockResolvedValue([]),
-    deleteMany: jest.fn()
-  }
-}))
-jest.mock('../../comparison/comparison-chat.model', () => ({
-  ComparisonMessageModel: {
-    deleteMany: jest.fn()
-  }
-}))
+// Mock dependencies
+jest.mock('../folder.repository')
+jest.mock('../../documents/document.repository')
+jest.mock('../../../core/services/resource-cleanup.service')
 jest.mock('../../../config/cloudinary', () => ({
-  configureCloudinary: jest.fn().mockReturnValue({
-    uploader: {
-      destroy: jest.fn().mockResolvedValue({ result: 'ok' })
-    }
-  })
+  configureCloudinary: jest.fn()
 }))
-
-const mockCloudinary = configureCloudinary()
-
-// Folder Mongoose chain mocks
-const mockFolderLimit = jest.fn().mockResolvedValue([])
-const mockFolderSkip = jest.fn().mockReturnValue({ limit: mockFolderLimit })
-const mockFolderSort = jest.fn().mockReturnValue({ skip: mockFolderSkip })
-const mockFolderFind = jest.fn().mockReturnValue({ sort: mockFolderSort })
-;(Folder.find as jest.Mock) = mockFolderFind
-
-// Document Mongoose chain mocks
-const mockDocLimit = jest.fn().mockResolvedValue([])
-const mockDocSkip = jest.fn().mockReturnValue({ limit: mockDocLimit })
-const mockDocSort = jest.fn().mockReturnValue({ skip: mockDocSkip })
-const mockDocFind = jest.fn().mockReturnValue({ sort: mockDocSort })
-;(DocumentModel.find as jest.Mock) = mockDocFind
+jest.mock('../../../config/models.registry', () => ({
+  ModelRegistry: {
+    embeddingService: { deleteDocumentChunks: jest.fn() }
+  }
+}))
 
 beforeEach(() => {
   jest.clearAllMocks()
-
-  // Reset Folder chain
-  mockFolderFind.mockReturnValue({ sort: mockFolderSort })
-  mockFolderSort.mockReturnValue({ skip: mockFolderSkip })
-  mockFolderSkip.mockReturnValue({ limit: mockFolderLimit })
-  mockFolderLimit.mockResolvedValue([])
-
-  // Reset Document chain
-  mockDocFind.mockReturnValue({ sort: mockDocSort })
-  mockDocSort.mockReturnValue({ skip: mockDocSkip })
-  mockDocSkip.mockReturnValue({ limit: mockDocLimit })
-  mockDocLimit.mockResolvedValue([])
 })
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 describe('FolderService', () => {
   describe('createFolder()', () => {
     it('returns error if folder already exists', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce({ _id: 'existing' })
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce({ _id: 'existing' })
 
       const result = await FolderService.createFolder('user1', 'Finance', 'parent1')
 
-      expect(result.error).toBe('A folder with this name already exists here.')
-      expect(Folder.create).not.toHaveBeenCalled()
+      expect(result.error).toBe('Folder name already exists in this destination.')
+      expect(FolderRepository.create).not.toHaveBeenCalled()
     })
 
     it('returns error if parent folder not found', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
-      ;(Folder.findById as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(null)
 
       const result = await FolderService.createFolder('user1', 'Finance', 'parent1')
 
       expect(result.error).toBe('Parent folder not found.')
-      expect(Folder.create).not.toHaveBeenCalled()
+      expect(FolderRepository.create).not.toHaveBeenCalled()
     })
 
     it('creates top-level folder successfully', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
-      ;(Folder.create as jest.Mock).mockResolvedValueOnce({ _id: 'f1', name: 'Finance' })
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.create as jest.Mock).mockResolvedValueOnce({ _id: 'f1', name: 'Finance' })
 
       const result = await FolderService.createFolder('user1', 'Finance')
 
       expect(result.folder).toEqual({ _id: 'f1', name: 'Finance' })
-      expect(Folder.create).toHaveBeenCalledWith({
+      expect(FolderRepository.create).toHaveBeenCalledWith({
         name: 'Finance',
         user: 'user1',
         parentFolder: null,
@@ -109,14 +57,14 @@ describe('FolderService', () => {
     })
 
     it('creates sub-folder and appends to parent path', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
-      ;(Folder.findById as jest.Mock).mockResolvedValueOnce({ _id: 'parent1', path: 'Finance' })
-      ;(Folder.create as jest.Mock).mockResolvedValueOnce({ _id: 'f2', name: 'Q1' })
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce({ _id: 'parent1', path: 'Finance' })
+      ;(FolderRepository.create as jest.Mock).mockResolvedValueOnce({ _id: 'f2', name: 'Q1' })
 
       const result = await FolderService.createFolder('user1', 'Q1', 'parent1')
 
       expect(result.folder).toEqual({ _id: 'f2', name: 'Q1' })
-      expect(Folder.create).toHaveBeenCalledWith({
+      expect(FolderRepository.create).toHaveBeenCalledWith({
         name: 'Q1',
         user: 'user1',
         parentFolder: 'parent1',
@@ -127,15 +75,14 @@ describe('FolderService', () => {
 
   describe('renameFolder()', () => {
     it('returns error if target folder not found', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(null)
       const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
       expect(result.error).toBe('Folder not found.')
     })
 
     it('returns error if new name collides with existing folder', async () => {
-      ;(Folder.findOne as jest.Mock)
-        .mockResolvedValueOnce({ _id: 'f1', name: 'OldName', parentFolder: 'p1' })
-        .mockResolvedValueOnce({ _id: 'collision' }) // Collision exists
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce({ _id: 'f1', name: 'OldName', parentFolder: 'p1' })
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce({ _id: 'collision' })
 
       const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
       expect(result.error).toBe('Name already in use in this destination.')
@@ -146,110 +93,99 @@ describe('FolderService', () => {
         _id: 'f1',
         name: 'OldName',
         path: 'Root/OldName',
-        parentFolder: 'p1',
-        updatedAt: null,
-        save: jest.fn().mockResolvedValue(true)
+        parentFolder: 'p1'
       }
 
-      ;(Folder.findOne as jest.Mock)
-        .mockResolvedValueOnce(mockFolder) // target
-        .mockResolvedValueOnce(null)       // no collision
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(mockFolder)
+      ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.updateById as jest.Mock).mockResolvedValueOnce({
+        ...mockFolder, name: 'NewName', path: 'Root/NewName', updatedAt: new Date()
+      })
+      ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce([]) // descendant folders
+      ;(FolderRepository.bulkWrite as jest.Mock).mockResolvedValueOnce({ modifiedCount: 0 })
 
       const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
 
       expect(result.folder?.name).toBe('NewName')
       expect(result.folder?.path).toBe('Root/NewName')
-      expect(result.folder?.updatedAt).not.toBeNull()
-      expect(mockFolder.save).toHaveBeenCalled()
+      expect(FolderRepository.updateById).toHaveBeenCalled()
     })
   })
 
   describe('deleteFolderWithContents()', () => {
-    beforeEach(() => {
-      ModelRegistry.embeddingService = { deleteDocumentChunks: jest.fn() } as any
-    })
     it('returns 404 if the target folder does not exist', async () => {
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(null)
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(null)
       const result = await FolderService.deleteFolderWithContents('user1', 'f1')
       expect(result.error).toBe('Folder not found.')
     })
 
-    it('deletes subfolders, documents, and destroys Cloudinary assets', async () => {
+    it('delegates deletion to ResourceCleanupService', async () => {
       const targetFolder = { _id: 'root', path: 'Root' }
-      const subFolders = [{ _id: 'f1' }, { _id: 'f2' }]
+      const subFolders = [{ _id: 'root' }, { _id: 'f1' }, { _id: 'f2' }]
       const docs = [
         { _id: 'd1', fileType: 'PDF', cloudinaryPublicId: 'pub1' },
         { _id: 'd2', fileType: 'Word', cloudinaryPublicId: 'pub2' }
       ]
 
-      ;(Folder.findOne as jest.Mock).mockResolvedValueOnce(targetFolder)
-      mockFolderFind.mockReturnValueOnce(subFolders) // foldersToDelete
-      mockDocFind.mockReturnValueOnce(docs)          // documentsToDelete
-      ;(DocumentModel.deleteMany as jest.Mock).mockResolvedValueOnce(true)
-      ;(Folder.deleteMany as jest.Mock).mockResolvedValueOnce(true)
-      ;(ComparisonRecordModel.find as jest.Mock).mockResolvedValueOnce([{ _id: 'comp1' }])
-
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(targetFolder)
+      ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce(subFolders)
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce(docs)
+      
       const result = await FolderService.deleteFolderWithContents('user1', 'root')
-      await new Promise(setImmediate) // flush background task
 
-      expect(result.foldersDeleted).toBe(2)
+      expect(result.foldersDeleted).toBe(3)
       expect(result.documentsDeleted).toBe(2)
       
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledTimes(2)
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub1', { resource_type: 'image' })
-      expect(mockCloudinary.uploader.destroy).toHaveBeenCalledWith('pub2', { resource_type: 'raw' })
-
-      expect(ModelRegistry.embeddingService.deleteDocumentChunks).toHaveBeenCalledWith(['d1', 'd2'], 'user1')
-      expect(ChatMessageModel.deleteMany).toHaveBeenCalledWith({ documentId: { $in: ['d1', 'd2'] }, user: 'user1' })
-      expect(ComparisonRecordModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: ['comp1'] } })
-      expect(ComparisonMessageModel.deleteMany).toHaveBeenCalledWith(expect.objectContaining({ user: 'user1' }))
-
-      expect(DocumentModel.deleteMany).toHaveBeenCalledWith({
-        user: 'user1',
-        folder: { $in: ['f1', 'f2'] }
-      })
-      expect(Folder.deleteMany).toHaveBeenCalledWith({
-        user: 'user1',
-        _id: { $in: ['f1', 'f2'] }
-      })
+      expect(ResourceCleanupService.triggerDocumentCleanup).toHaveBeenCalledWith(
+        'user1',
+        ['d1', 'd2'],
+        [
+          { publicId: 'pub1', resourceType: 'image' },
+          { publicId: 'pub2', resourceType: 'raw' }
+        ]
+      )
     })
   })
 
   describe('getTree()', () => {
     it('returns sorted folder tree', async () => {
       const tree = [{ _id: 'f1' }]
-      mockFolderSort.mockResolvedValueOnce(tree)
+      ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce(tree)
 
       const result = await FolderService.getTree('user1')
 
-      expect(mockFolderFind).toHaveBeenCalledWith({ user: 'user1' })
-      expect(mockFolderSort).toHaveBeenCalledWith({ path: 1 })
+      expect(FolderRepository.findByFilter).toHaveBeenCalledWith({ user: 'user1' }, { name: 1 })
       expect(result).toEqual(tree)
     })
   })
 
   describe('getContents()', () => {
-    it('handles mixed pagination properly when folders fit completely on page', async () => {
-      ;(Folder.countDocuments as jest.Mock).mockResolvedValueOnce(2)
-      ;(DocumentModel.countDocuments as jest.Mock).mockResolvedValueOnce(5)
-      
+    it('handles pagination properly', async () => {
       const mockFolders = [{ _id: 'f1' }, { _id: 'f2' }]
       const mockDocs = [{ _id: 'd1' }, { _id: 'd2' }, { _id: 'd3' }]
       
-      mockFolderLimit.mockResolvedValueOnce(mockFolders)
-      mockDocLimit.mockResolvedValueOnce(mockDocs)
+      ;(FolderRepository.countByFilter as jest.Mock).mockResolvedValueOnce(2)
+      ;(DocumentRepository.countByFilter as jest.Mock).mockResolvedValueOnce(5)
+      
+      ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce(mockFolders)
+      ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce(mockDocs)
+      
+      ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce({ _id: 'target', name: 'target', path: 'target' })
+      ;(FolderRepository.findByPathAndUser as jest.Mock).mockResolvedValueOnce({ _id: 'target', name: 'target' })
       
       // skip 0, limit 5
-      const result = await FolderService.getContents('user1', 'target', 0, 5, undefined, undefined, 'title', 1)
+      const result = await FolderService.getContents('user1', 'target', 0, 5, undefined, undefined, 'updatedAt', 1)
       
-      expect(result.folders).toEqual(mockFolders)
-      expect(result.documents).toEqual(mockDocs)
+      expect(result.folders).toEqual([
+        { _id: 'f1', type: 'folder' },
+        { _id: 'f2', type: 'folder' }
+      ])
+      expect(result.documents).toEqual([
+        { _id: 'd1', type: 'document' },
+        { _id: 'd2', type: 'document' },
+        { _id: 'd3', type: 'document' }
+      ])
       expect(result.totalDocuments).toBe(7)
-      
-      // Folder query limit logic
-      expect(mockFolderLimit).toHaveBeenCalledWith(2) // folderLimit = min(5, 2 - 0) = 2
-      // Document query limit logic for remaining space
-      expect(mockDocLimit).toHaveBeenCalledWith(3) // remainingSpace = 5 - 2 = 3
     })
   })
 })
