@@ -117,8 +117,16 @@ export class FolderService {
       DocumentRepository.countByFilter(docFilter)
     ])
 
+    const foldersWithCounts = await Promise.all(
+      folders.map(async (f) => {
+        const docCount = await DocumentRepository.countByFilter({ folder: f._id })
+        const folderCount = await FolderRepository.countByFilter({ parentFolder: f._id })
+        return { ...f, itemCount: docCount + folderCount, type: 'folder' }
+      })
+    )
+
     const combined = [
-      ...folders.map(f => ({ ...f, type: 'folder' })),
+      ...foldersWithCounts,
       ...documents.map(d => ({ ...d, type: 'document' }))
     ].sort((a: any, b: any) => {
       const valA = a[sortBy]
