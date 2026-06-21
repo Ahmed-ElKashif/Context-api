@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../core/errors/AppError'
 import { DocumentService } from './document.service'
+import { ZipExportService } from '../export/zip-export.service'
 import { SuggestedFocusService } from './analysis/suggested-focus.service'
 import archiver from 'archiver'
 const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
@@ -328,7 +329,7 @@ export const downloadBulkZip = async (
 
     archive.pipe(res)
 
-    await DocumentService.exportBulkToZip(userId, documentIds || [], folderIds || [], archive)
+    await ZipExportService.exportToZip(userId, documentIds || [], folderIds || [], archive)
 
     await archive.finalize()
   } catch (error) {

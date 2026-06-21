@@ -1,37 +1,17 @@
 import mongoose from 'mongoose'
-import Folder, { IFolder } from './folder.model'
-import { DocumentModel, IDocument } from '../documents/document.model'
-import { configureCloudinary } from '../../config/cloudinary'
-import { EmbeddingService } from '../ai/search/vector.service'
-import { ModelRegistry } from '../../config/models.registry'
-import archiver from 'archiver'
-const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
-import axios from 'axios'
-import { ChatMessageModel } from '../ai/models/chat.model'
-import { ComparisonRecordModel } from '../comparison/comparison-record.model'
-import { ComparisonMessageModel } from '../comparison/comparison-chat.model'
+import { IFolder } from './folder.model'
+import { FolderRepository } from './folder.repository'
+import { DocumentRepository } from '../documents/document.repository'
+import { ResourceCleanupService } from '../../core/services/resource-cleanup.service'
 
-const cloudinary = configureCloudinary()
-
-/**
- * Cloudinary stores images and PDFs under the 'image' resource type when uploaded with 'auto'.
- * Word documents and others are stored as 'raw'.
- * We must pass the correct resource_type to `destroy()` or the deletion silently fails.
- */
-const VALID_FILE_TYPES = [
-  'Image',
-  'PDF',
-  'Word',
-  'Excel',
-  'TextSnippet'
-] as const;
-type FileType = typeof VALID_FILE_TYPES[number];
+const VALID_FILE_TYPES = ['Image', 'PDF', 'Word', 'Excel', 'TextSnippet'] as const
+type FileType = (typeof VALID_FILE_TYPES)[number]
 
 const getResourceType = (fileType: string): 'image' | 'raw' => {
   if (!VALID_FILE_TYPES.includes(fileType as FileType)) {
-    console.warn(`[Cloudinary] Unknown fileType: "${fileType}" — defaulting to raw`);
+    console.warn(`[Cloudinary] Unknown fileType: "${fileType}" — defaulting to raw`)
   }
-  return fileType === 'Image' || fileType === 'PDF' ? 'image' : 'raw';
+  return fileType === 'Image' || fileType === 'PDF' ? 'image' : 'raw'
 }
 
 export class FolderService {
@@ -41,165 +21,120 @@ export class FolderService {
     name: string,
     parentFolderId?: string
   ): Promise<{ folder?: IFolder; error?: string }> {
-    let finalName = name;
-    
+    let finalName = name
+
     // Prevent overriding the system reserved "Random Files"
     if (finalName.trim().toLowerCase() === 'random files') {
-      let counter = 1;
-      finalName = `Random Files(${counter})`;
-      let collision = await Folder.findOne({ name: finalName, user: userId, parentFolder: parentFolderId || null });
+      let counter = 1
+      finalName = `Random Files(${counter})`
+      let collision = await FolderRepository.findByNameAndParent(finalName, userId, parentFolderId || null)
       while (collision) {
-        counter++;
-        finalName = `Random Files(${counter})`;
-        collision = await Folder.findOne({ name: finalName, user: userId, parentFolder: parentFolderId || null });
+        counter++
+        finalName = `Random Files(${counter})`
+        collision = await FolderRepository.findByNameAndParent(finalName, userId, parentFolderId || null)
       }
     } else {
-      const existingFolder = await Folder.findOne({
-        name: finalName,
-        user: userId,
-        parentFolder: parentFolderId || null
-      });
-      if (existingFolder) return { error: 'A folder with this name already exists here.' };
+      const collision = await FolderRepository.findByNameAndParent(finalName, userId, parentFolderId || null)
+      if (collision) return { error: 'Folder name already exists in this destination.' }
     }
 
-    let newPath = finalName
+    let parentPath = ''
     if (parentFolderId) {
-      const parent = await Folder.findById(parentFolderId)
+      const parent = await FolderRepository.findByIdAndUser(parentFolderId, userId)
       if (!parent) return { error: 'Parent folder not found.' }
-      newPath = `${parent.path}/${finalName}`
+      parentPath = parent.path
     }
 
-    const folder = await Folder.create({
+    const folderPath = parentPath ? `${parentPath}/${finalName}` : finalName
+
+    const folder = await FolderRepository.create({
       name: finalName,
-      user: userId,
-      parentFolder: parentFolderId || null,
-      path: newPath
+      path: folderPath,
+      parentFolder: parentFolderId as any || null,
+      user: userId as any
     })
 
     return { folder }
   }
 
-  // 2. Get Folder Contents (🛠️ THE PAGINATION FIX)
+  // 2. Get Folder Contents
   static async getContents(
     userId: string,
-    targetFolderId: string | null,
+    folderId: string | null,
     skip: number,
     limit: number,
     search?: string,
     tags?: string,
     sortBy: string = 'updatedAt',
-    sortOrder: 1 | -1 = -1
-  ): Promise<{
-    currentFolder: IFolder | null
-    breadcrumbs: IFolder[]
-    folders: any[]
-    documents: IDocument[]
-    totalDocuments: number
-  }> {
-    let docQuery: any = { user: userId }
-    if (search || tags) {
-      if (targetFolderId) {
-        const currentFolderData = await Folder.findById(targetFolderId)
-        if (currentFolderData) {
-          const escapedPath = currentFolderData.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-          const subfolders = await Folder.find({
-            user: userId,
-            path: { $regex: `^${escapedPath}(/|$)` }
-          })
-          docQuery.folder = { $in: subfolders.map((f) => f._id) }
-        } else {
-          docQuery.folder = targetFolderId
-        }
+    sortOrder: number = -1
+  ): Promise<any> {
+    const isRoot = !folderId
+    const targetFolderId = isRoot ? null : folderId
+
+    let currentFolder = null
+    let breadcrumbs: Array<{ id: string; name: string }> = []
+
+    if (!isRoot) {
+      currentFolder = await FolderRepository.findByIdAndUser(targetFolderId as string, userId)
+      if (!currentFolder) {
+        throw new Error('Folder not found')
       }
+
+      const pathParts = currentFolder.path ? currentFolder.path.split('/') : [currentFolder.name]
+      let currentPath = ''
       
-      if (search) {
-        docQuery.$or = [
-          { title: { $regex: search, $options: 'i' } },
-          { tags: { $regex: search, $options: 'i' } }
-        ]
-      }
-      if (tags) docQuery.tags = tags
-    } else {
-      docQuery.folder = targetFolderId
-    }
-
-    const folderQuery = { user: userId, parentFolder: targetFolderId }
-    const folderCount = !search && !tags ? await Folder.countDocuments(folderQuery) : 0
-    const documentCount = await DocumentModel.countDocuments(docQuery)
-    const totalDocuments = folderCount + documentCount
-
-    let folders: IFolder[] = []
-    let documents: IDocument[] = []
-
-    // 🛠️ THE FIX: Smart Sorting Objects!
-    const folderSortField = sortBy === 'title' ? 'name' : sortBy
-    const folderSortOptions: any = { isPinned: -1, [folderSortField]: sortOrder }
-
-    const docSortOptions: any = { [sortBy]: sortOrder }
-
-    if (!search && !tags) {
-      if (skip < folderCount) {
-        const folderLimit = Math.min(limit, folderCount - skip)
-        folders = await Folder.find(folderQuery)
-          .sort(folderSortOptions)
-          .skip(skip)
-          .limit(folderLimit)
-
-        const remainingSpace = limit - folders.length
-        if (remainingSpace > 0) {
-          documents = await DocumentModel.find(docQuery)
-            .sort(docSortOptions)
-            .skip(0)
-            .limit(remainingSpace)
-        }
-      } else {
-        const docSkip = skip - folderCount
-        documents = await DocumentModel.find(docQuery)
-          .sort(docSortOptions)
-          .skip(docSkip)
-          .limit(limit)
-      }
-    } else {
-      documents = await DocumentModel.find(docQuery).sort(docSortOptions).skip(skip).limit(limit)
-    }
-
-    // 🛠️ Calculate immediate itemCount (first layer) for each returned folder
-    const foldersWithCounts = await Promise.all(
-      folders.map(async (f) => {
-        const docCount = await DocumentModel.countDocuments({ user: userId, folder: f._id })
-        const subFolderCount = await Folder.countDocuments({ user: userId, parentFolder: f._id })
-        return {
-          ...f.toObject(),
-          itemCount: docCount + subFolderCount
-        }
-      })
-    )
-
-    // 4. Breadcrumbs logic
-    let currentFolder: IFolder | null = null
-    let breadcrumbs: IFolder[] = []
-
-    if (targetFolderId) {
-      currentFolder = await Folder.findById(targetFolderId)
-
-      if (currentFolder) {
-        const pathParts = currentFolder.path.split('/')
-        const ancestorPaths = []
-        let cumulativePath = ''
-
-        for (let i = 0; i < pathParts.length - 1; i++) {
-          cumulativePath = cumulativePath ? `${cumulativePath}/${pathParts[i]}` : pathParts[i]
-          ancestorPaths.push(cumulativePath)
-        }
-
-        if (ancestorPaths.length > 0) {
-          const ancestors = await Folder.find({ user: userId, path: { $in: ancestorPaths } })
-          breadcrumbs = ancestors.sort((a, b) => a.path.length - b.path.length)
+      for (const part of pathParts) {
+        currentPath = currentPath ? `${currentPath}/${part}` : part
+        const breadcrumbFolder = await FolderRepository.findByPathAndUser(currentPath, userId)
+        if (breadcrumbFolder) {
+          breadcrumbs.push({ id: breadcrumbFolder._id.toString(), name: breadcrumbFolder.name })
         }
       }
     }
 
-    return { currentFolder, breadcrumbs, folders: foldersWithCounts, documents, totalDocuments }
+    const folderFilter: any = { user: userId, parentFolder: targetFolderId }
+    const docFilter: any = { user: userId, folder: targetFolderId }
+
+    if (search) {
+      const regex = new RegExp(search, 'i')
+      folderFilter.name = regex
+      docFilter.title = regex
+    }
+
+    if (tags) {
+      const tagsArray = tags.split(',').map((t) => t.trim())
+      if (tagsArray.length > 0) {
+        docFilter.tags = { $in: tagsArray }
+      }
+    }
+
+    const sortObject: any = { [sortBy]: sortOrder }
+
+    const [folders, documents, totalFolders, totalDocs] = await Promise.all([
+      FolderRepository.findByFilter(folderFilter, sortObject, skip, limit),
+      DocumentRepository.findByFilter(docFilter, sortObject, skip, limit),
+      FolderRepository.countByFilter(folderFilter),
+      DocumentRepository.countByFilter(docFilter)
+    ])
+
+    const combined = [
+      ...folders.map(f => ({ ...f, type: 'folder' })),
+      ...documents.map(d => ({ ...d, type: 'document' }))
+    ].sort((a: any, b: any) => {
+      const valA = a[sortBy]
+      const valB = b[sortBy]
+      if (valA < valB) return sortOrder === 1 ? -1 : 1
+      if (valA > valB) return sortOrder === 1 ? 1 : -1
+      return 0
+    }).slice(0, limit)
+
+    return {
+      currentFolder,
+      breadcrumbs,
+      folders: combined.filter(c => c.type === 'folder'),
+      documents: combined.filter(c => c.type === 'document'),
+      totalDocuments: totalFolders + totalDocs
+    }
   }
 
   // 3. Rename a Folder
@@ -208,217 +143,144 @@ export class FolderService {
     folderId: string,
     newName: string
   ): Promise<{ folder?: IFolder; error?: string }> {
-    const folder = await Folder.findOne({ _id: folderId, user: userId })
+    const folder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!folder) return { error: 'Folder not found.' }
+    
+    if (folder.isAIGenerated || folder.name.toLowerCase().startsWith('random files')) {
+      return { error: 'System and AI generated folders cannot be renamed.' }
+    }
 
-    let finalNewName = newName;
+    let finalNewName = newName
+    const parentFolderIdStr = folder.parentFolder ? folder.parentFolder.toString() : null
+
     if (finalNewName.trim().toLowerCase() === 'random files') {
-      let counter = 1;
-      finalNewName = `Random Files(${counter})`;
-      let collision = await Folder.findOne({ name: finalNewName, user: userId, parentFolder: folder.parentFolder });
+      let counter = 1
+      finalNewName = `Random Files(${counter})`
+      let collision = await FolderRepository.findByNameAndParent(finalNewName, userId, parentFolderIdStr)
       while (collision && collision._id.toString() !== folderId) {
-        counter++;
-        finalNewName = `Random Files(${counter})`;
-        collision = await Folder.findOne({ name: finalNewName, user: userId, parentFolder: folder.parentFolder });
+        counter++
+        finalNewName = `Random Files(${counter})`
+        collision = await FolderRepository.findByNameAndParent(finalNewName, userId, parentFolderIdStr)
       }
     } else {
-      const collision = await Folder.findOne({
-        name: finalNewName,
-        parentFolder: folder.parentFolder,
-        user: userId
-      })
-
+      const collision = await FolderRepository.findByNameAndParent(finalNewName, userId, parentFolderIdStr)
       if (collision) return { error: 'Name already in use in this destination.' }
     }
 
     const oldName = folder.name
-    folder.name = finalNewName
-    folder.path = folder.path.replace(new RegExp(`${oldName}$`), finalNewName)
-    folder.updatedAt = new Date()
+    const oldPath = folder.path
+    
+    // Create new path
+    const pathParts = oldPath.split('/')
+    pathParts[pathParts.length - 1] = finalNewName
+    const newPath = pathParts.join('/')
 
-    await folder.save()
-    return { folder }
+    const updatedFolder = await FolderRepository.updateById(folderId, {
+      name: finalNewName,
+      path: newPath,
+      updatedAt: new Date()
+    })
+
+    if (!updatedFolder) {
+        return { error: 'Folder update failed.' }
+    }
+
+    // Cascade update descendant folder paths
+    const escapedOldPath = oldPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const descendantFolders = await FolderRepository.findByFilter({
+      user: userId,
+      path: { $regex: `^${escapedOldPath}/` }
+    })
+
+    if (descendantFolders.length > 0) {
+      const bulkOps = descendantFolders.map((child) => {
+        // Only replace the leading portion of the path
+        const relativeChildPath = child.path.substring(oldPath.length)
+        const childNewPath = newPath + relativeChildPath
+        return {
+          updateOne: {
+            filter: { _id: child._id },
+            update: { $set: { path: childNewPath } }
+          }
+        }
+      })
+      await FolderRepository.bulkWrite(bulkOps)
+    }
+
+    return { folder: updatedFolder }
   }
 
-  // 4. Delete Folder, Sub-folders, and Physical Documents
+  // 4. Get Folder Tree (for sidebar navigation)
+  static async getTree(userId: string): Promise<IFolder[]> {
+    return FolderRepository.findByFilter({ user: userId }, { name: 1 })
+  }
+
+  // 5. Delete a Folder and all its contents
   static async deleteFolderWithContents(
     userId: string,
     folderId: string
-  ): Promise<{ error?: string; foldersDeleted?: number; documentsDeleted?: number }> {
-    const targetFolder = await Folder.findOne({ _id: folderId, user: userId })
-    if (!targetFolder) return { error: 'Folder not found.' }
+  ): Promise<{ message?: string; error?: string; foldersDeleted?: number; documentsDeleted?: number }> {
+    const rootFolder = await FolderRepository.findByIdAndUser(folderId, userId)
+    if (!rootFolder) return { error: 'Folder not found.' }
 
-    const escapedPath = targetFolder.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const foldersToDelete = await Folder.find({
+    if (rootFolder.name === 'Random files') {
+      return { error: 'Cannot delete the system Random files folder.' }
+    }
+
+    const pathStr = rootFolder.path || rootFolder.name || '';
+    const escapedPath = pathStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    
+    const foldersToDelete = await FolderRepository.findByFilter({
       user: userId,
-      path: { $regex: `^${escapedPath}(/|$)` }
+      $or: [
+        { _id: folderId },
+        { path: { $regex: `^${escapedPath}/` } }
+      ]
     })
-
+    
     const folderIdsToDelete = foldersToDelete.map((f) => f._id)
 
-    const documentsToDelete = await DocumentModel.find({
+    const documentsToDelete = await DocumentRepository.findByFilter({
       user: userId,
       folder: { $in: folderIdsToDelete }
     })
 
-    // ☁️ Delete each document's Cloudinary asset in parallel
-    await Promise.all(
-      documentsToDelete
-        .filter((doc) => doc.cloudinaryPublicId)
-        .map((doc) =>
-          cloudinary.uploader.destroy(doc.cloudinaryPublicId!, {
-            resource_type: getResourceType(doc.fileType)
-          })
-        )
-    )
-
     const docIdsToDelete = documentsToDelete.map((doc) => doc._id.toString())
-    if (docIdsToDelete.length > 0) {
-      // 🏃 Move heavy deletions to background task
-      setImmediate(async () => {
-        try {
-          await ModelRegistry.embeddingService.deleteDocumentChunks(docIdsToDelete, userId)
+    const cloudinaryAssets = documentsToDelete
+      .filter((doc) => doc.cloudinaryPublicId)
+      .map((doc) => ({
+        publicId: doc.cloudinaryPublicId as string,
+        resourceType: getResourceType(doc.fileType) as 'image' | 'raw'
+      }))
+    
+    const session = await mongoose.startSession()
+    session.startTransaction()
 
-          // 🗑️ Delete associated chat history
-          await ChatMessageModel.deleteMany({ documentId: { $in: docIdsToDelete }, user: userId })
+    try {
+      // 1. Delete all folders in the tree
+      await FolderRepository.deleteMany({ _id: { $in: folderIdsToDelete } }, { session })
+      
+      // 2. Delete all documents within those folders from the database (BUG FIX)
+      if (docIdsToDelete.length > 0) {
+        await DocumentRepository.deleteMany({ _id: { $in: docIdsToDelete } }, { session })
+      }
 
-          // 🗑️ Cascade delete any comparison records referencing these documents
-          const comparisons = await ComparisonRecordModel.find({ 
-            user: userId, 
-            $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] 
-          })
-          if (comparisons.length > 0) {
-            const compIds = comparisons.map(c => c._id)
-            await ComparisonRecordModel.deleteMany({ _id: { $in: compIds } })
-            await ComparisonMessageModel.deleteMany({ user: userId, $or: [{ docIdA: { $in: docIdsToDelete } }, { docIdB: { $in: docIdsToDelete } }] })
-          }
-        } catch (err) {
-          console.error(`[Background Worker] Failed to cascade delete folder documents:`, err)
-        }
-      })
+      await session.commitTransaction()
+    } catch (error) {
+      await session.abortTransaction()
+      console.error('[FolderService] Transaction failed during folder deletion:', error)
+      return { error: 'Failed to delete folder and contents due to a database error.' }
+    } finally {
+      await session.endSession()
     }
 
-    await DocumentModel.deleteMany({ user: userId, folder: { $in: folderIdsToDelete } })
-    await Folder.deleteMany({ user: userId, _id: { $in: folderIdsToDelete } })
+    // 3. Trigger background cleanup for external resources (Cloudinary, Vector DB)
+    ResourceCleanupService.triggerDocumentCleanup(userId, docIdsToDelete, cloudinaryAssets)
 
-    return {
+    return { 
+      message: 'Folder and all contents deleted successfully.',
       foldersDeleted: foldersToDelete.length,
       documentsDeleted: documentsToDelete.length
-    }
-  }
-
-  // 5. Get Entire Folder Tree
-  static async getTree(userId: string): Promise<IFolder[]> {
-    return await Folder.find({ user: userId }).sort({ path: 1 })
-  }
-
-  // ==========================================
-  // 📦 ZIP EXPORT ENGINE
-  // ==========================================
-
-  /**
-   * Recursively finds all documents within a folder (and its subfolders),
-   * opens a read stream from Cloudinary, and pipes them directly into a ZIP archive.
-   */
-  static async exportFolderToZip(
-    userId: string,
-    folderId: string,
-    archive: archiver.Archiver
-  ): Promise<void> {
-    const rootFolder = await Folder.findOne({ _id: folderId, user: userId })
-    if (!rootFolder) throw new Error('Target folder not found.')
-
-    // 1. Fetch the root folder and ALL nested subfolders
-    const escapedPath = rootFolder.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const allFolders = await Folder.find({
-      user: userId,
-      path: { $regex: `^${escapedPath}(/|$)` }
-    })
-
-    // Create a fast lookup map for folder paths: FolderID -> "Parent/Child"
-    const folderPathMap = new Map<string, string>()
-    allFolders.forEach((f) => folderPathMap.set(f._id.toString(), f.path))
-
-    // 2. Fetch all physical documents inside these folders
-    const documents = await DocumentModel.find({
-      user: userId,
-      folder: { $in: allFolders.map((f) => f._id) }
-    })
-
-    const MAX_ZIP_FILES = 50;
-    if (documents.length > MAX_ZIP_FILES) {
-      throw new Error(`Folder contains too many files (${documents.length}). The maximum allowed for a single ZIP export is ${MAX_ZIP_FILES}. Please select fewer files or break down the folder.`)
-    }
-
-    if (documents.length === 0) {
-      archive.append('This folder is empty.', { name: 'empty_folder_notice.txt' })
-      return
-    }
-
-    // 3. Calculate the base path to trim (so the ZIP doesn't have an ugly nested structure)
-    const prefixToRemoveLength = rootFolder.path.length - rootFolder.name.length
-
-    // 4. Stream documents into the archive using controlled concurrency
-    const BATCH_SIZE = 3;
-    for (let i = 0; i < documents.length; i += BATCH_SIZE) {
-      const batch = documents.slice(i, i + BATCH_SIZE);
-      
-      await Promise.all(batch.map(async (doc) => {
-        // Calculate relative internal ZIP path
-        const fullFolderPath = folderPathMap.get(doc.folder!.toString()) || rootFolder.name
-        const relativeFolderPath = fullFolderPath.substring(prefixToRemoveLength)
-
-        // Ensure file has an extension
-        let fileName = doc.title
-        const extMap: Record<string, string> = {
-          PDF: '.pdf',
-          Word: '.docx',
-          Image: '.jpg',
-          Excel: '.xlsx',
-          TextSnippet: '.txt'
-        }
-        const extension = extMap[doc.fileType] || ''
-        if (extension && !fileName.toLowerCase().endsWith(extension.toLowerCase())) {
-          fileName += extension
-        }
-
-        const zipFilePath = `${relativeFolderPath}/${fileName}`
-
-        // Handle TextSnippets directly since they don't have a Cloudinary URL
-        if (doc.fileType === 'TextSnippet') {
-          const content = doc.extractedText || ''
-          archive.append(content, { name: zipFilePath })
-          return // Next doc in batch
-        }
-
-        if (!doc.cloudinaryUrl) return
-
-        const ALLOWED_CDN_PREFIX = 'https://res.cloudinary.com/'
-        if (!doc.cloudinaryUrl.startsWith(ALLOWED_CDN_PREFIX)) {
-          console.warn(`[ZIP Export] Blocked suspicious URL for doc: ${doc.title}`)
-          return
-        }
-
-        try {
-          // Stream the file directly from Cloudinary into the ZIP
-          const response = await axios({
-            method: 'GET',
-            url: doc.cloudinaryUrl,
-            responseType: 'stream'
-          })
-
-          await new Promise<void>((resolve, reject) => {
-            archive.append(response.data, { name: zipFilePath })
-            response.data.on('end', () => resolve())
-            response.data.on('error', (err: any) => reject(err))
-          })
-        } catch (err) {
-          console.error(`[ZIP Export] Failed to stream ${doc.title}:`, err)
-          archive.append(`Failed to download this file from the server.`, {
-            name: `${zipFilePath}_error.txt`
-          })
-        }
-      }));
     }
   }
 }

@@ -1,5 +1,7 @@
-import { DocumentModel, DocumentType } from '../document.model'
-import Folder, { IFolder } from '../../folders/folder.model'
+import { DocumentType } from '../document.model'
+import { DocumentRepository } from '../document.repository'
+import { IFolder } from '../../folders/folder.model'
+import { FolderRepository } from '../../folders/folder.repository'
 import { configureCloudinary } from '../../../config/cloudinary'
 import streamifier from 'streamifier'
 import { AIService } from '../../ai/ai.service'
@@ -85,7 +87,7 @@ const loadFolderTitles = async (
   const folderKey = folderId ? String(folderId) : 'root'
   if (cache.has(folderKey)) return cache.get(folderKey)!
 
-  const existing = await DocumentModel.find({ user: userId, folder: folderId }).select('title')
+  const existing = await DocumentRepository.findByFilter({ user: userId, folder: folderId }, undefined, undefined, undefined, 'title')
   const titles = new Set<string>(existing.map((d: any) => d.title.toLowerCase()))
   cache.set(folderKey, titles)
   return titles
@@ -130,29 +132,25 @@ export class UploadService {
     const { title, extractedText, tags } = input
 
     // Resolve "Random files" folder — create and pin it if it doesn't yet exist
-    let randomFilesFolder = await Folder.findOne({
-      name: 'Random files',
-      user: userId,
-      parentFolder: null
-    })
+    let randomFilesFolder = await FolderRepository.findByNameAndParent('Random files', userId, null)
 
     const budget = await TokenBudgetService.checkBudget(userId)
     const hasBudget = budget.allowed
     const status = hasBudget ? 'Pending' : 'Failed'
 
     if (!randomFilesFolder) {
-      randomFilesFolder = await Folder.create({
+      randomFilesFolder = await FolderRepository.create({
         name: 'Random files',
         user: userId,
-        parentFolder: null,
+        parentFolder: null as any,
         path: 'Random files',
         isPinned: true
       })
     } else if (!randomFilesFolder.isPinned) {
-      await Folder.findByIdAndUpdate(randomFilesFolder._id, { isPinned: true })
+      await FolderRepository.updateById(randomFilesFolder._id.toString(), { isPinned: true })
     }
 
-    const snippet = await DocumentModel.create({
+    const snippet = await DocumentRepository.create({
       user: userId,
       title: title || `Snippet: ${extractedText.substring(0, 20)}...`,
       fileType: 'TextSnippet',
@@ -167,7 +165,7 @@ export class UploadService {
     })
 
     // Bump the folder's updatedAt so it sorts correctly in the library
-    await Folder.findByIdAndUpdate(randomFilesFolder._id, { updatedAt: new Date() })
+    await FolderRepository.updateById(randomFilesFolder._id.toString(), { updatedAt: new Date() })
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
     if (hasBudget) {
@@ -178,7 +176,8 @@ export class UploadService {
 
     const warning = hasBudget ? undefined : 'Token budget exceeded. Document saved but AI analysis skipped.'
 
-    return { ...snippet.toObject(), warning }
+    const snippetObj = (snippet as any).toObject ? (snippet as any).toObject() : snippet
+    return { ...snippetObj, warning }
   }
 
   /**
@@ -197,6 +196,7 @@ export class UploadService {
     const status = hasBudget ? 'Pending' : 'Failed'
 
     const folderCache = new Map<string, any>()
+    const rootFolderRenameMap = new Map<string, string>()
     const dbTitleCache = new Map<string, Set<string>>()
     const batchTitleCache = new Map<string, Set<string>>()
     const docsToInsert: any[] = []
@@ -214,7 +214,7 @@ export class UploadService {
 
       // ── SHA-256 deduplication ─────────────────────────────────────────────
       const fileHash = crypto.createHash('sha256').update(file.buffer).digest('hex')
-      const isDuplicate = await DocumentModel.exists({ user: userId, fileHash })
+      const isDuplicate = (await DocumentRepository.countByFilter({ user: userId, fileHash })) > 0
 
       if (isDuplicate) {
         console.log(`[Upload] Skipped duplicate file: ${originalName}`)
@@ -229,7 +229,7 @@ export class UploadService {
       if (fileSizeMB > 5) load = 'Heavy'
 
       const inferredType = getFileTypeFromMime(file.mimetype)
-      const originalPath = clientPaths[i] || `/${originalName}`
+      let originalPath = clientPaths[i] || `/${originalName}`
 
       // ── Upload to Cloudinary ──────────────────────────────────────────────
       const cloudinaryFolder = getCloudinaryFolder(inferredType)
@@ -250,7 +250,46 @@ export class UploadService {
         }
       }
 
-      if (pathParts.length === 0) pathParts.push('Random files')
+      let isSystemRandomFiles = false;
+      if (pathParts.length === 0) {
+        pathParts.push('Random files')
+        isSystemRandomFiles = true;
+      } else {
+        const originalRootPart = pathParts[0];
+
+        if (!rootFolderRenameMap.has(originalRootPart)) {
+          let finalName = originalRootPart;
+          let isReserved = finalName.trim().toLowerCase() === 'random files';
+
+          let collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+          
+          if (collision || isReserved) {
+            let counter = 1;
+            let originalNameForCounter = isReserved ? 'Random Files' : finalName;
+            finalName = `${originalNameForCounter} (${counter})`;
+            collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+            while (collision) {
+              counter++;
+              finalName = `${originalNameForCounter} (${counter})`;
+              collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+            }
+          }
+          
+          rootFolderRenameMap.set(originalRootPart, finalName);
+        }
+
+        const safeRootName = rootFolderRenameMap.get(originalRootPart)!;
+        pathParts[0] = safeRootName;
+
+        if (safeRootName !== originalRootPart) {
+          const parts = originalPath.split('/');
+          const rootIndex = parts.findIndex(p => p === originalRootPart);
+          if (rootIndex !== -1) {
+            parts[rootIndex] = safeRootName;
+            originalPath = parts.join('/');
+          }
+        }
+      }
 
       let currentParentId: any = null
       let accumulatedPath = ''
@@ -262,14 +301,10 @@ export class UploadService {
         for (const part of pathParts) {
           accumulatedPath = accumulatedPath ? `${accumulatedPath}/${part}` : part
 
-          let folder: IFolder | null = await Folder.findOne({
-            name: part,
-            user: userId,
-            parentFolder: currentParentId
-          })
+          let folder: IFolder | null = await FolderRepository.findByNameAndParent(part, userId, currentParentId)
 
           if (!folder) {
-            folder = await Folder.create({
+            folder = await FolderRepository.create({
               name: part,
               user: userId,
               parentFolder: currentParentId,
@@ -277,7 +312,7 @@ export class UploadService {
               isPinned: part === 'Random files'
             })
           } else if (part === 'Random files' && !folder.isPinned) {
-            await Folder.findByIdAndUpdate(folder._id, { isPinned: true })
+            await FolderRepository.updateById(folder._id.toString(), { isPinned: true })
           }
 
           currentParentId = folder._id
@@ -317,22 +352,22 @@ export class UploadService {
       return { createdDocs: [], skippedFiles }
     }
 
-    const createdDocs = await DocumentModel.insertMany(docsToInsert)
+    const createdDocs = await DocumentRepository.insertMany(docsToInsert)
 
     // Bump updatedAt on every affected folder
     const folderIdsToUpdate = [
       ...new Set(docsToInsert.map((d) => d.folder).filter((id) => id !== null))
     ]
     if (folderIdsToUpdate.length > 0) {
-      await Folder.updateMany(
+      await FolderRepository.updateMany(
         { _id: { $in: folderIdsToUpdate } },
-        { $set: { updatedAt: new Date() } }
+        { updatedAt: new Date() }
       )
     }
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
     if (hasBudget) {
-      const docIds = createdDocs.map((doc) => doc._id.toString())
+      const docIds = createdDocs.map((doc: any) => doc._id.toString())
       AIService.processPendingDocuments(docIds).catch((err) => {
         console.error('[UploadService] Background AI processing failed:', err)
       })
