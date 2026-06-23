@@ -130,7 +130,7 @@ app.use(
 // ==========================================
 
 // Standardized Health Check
-app.get('/api/health', (req: Request, res: Response) => {
+app.get(['/', '/api', '/api/health'], (req: Request, res: Response) => {
   res.status(200).json({ success: true, message: 'Context API is running smoothly.' })
 })
 

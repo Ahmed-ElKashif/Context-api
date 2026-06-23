@@ -1,11 +1,14 @@
 import { Worker } from 'bullmq'
+import IORedis from 'ioredis'
 import { AIService } from '../../features/ai/ai.service'
 
-const redisOptions = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10),
-  password: process.env.REDIS_PASSWORD || undefined
-}
+const connection: any = process.env.REDIS_URL 
+  ? new IORedis(process.env.REDIS_URL, { maxRetriesPerRequest: null })
+  : {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      password: process.env.REDIS_PASSWORD || undefined
+    }
 
 export const aiDocumentWorker = new Worker(
   'AI_DOCUMENT_QUEUE',
@@ -23,13 +26,17 @@ export const aiDocumentWorker = new Worker(
     }
   },
   { 
-    connection: redisOptions,
+    connection,
     concurrency: 5 // Process up to 5 documents concurrently
   }
 )
 
 aiDocumentWorker.on('failed', (job, err) => {
   console.error(`[AIWorker] Job ${job?.id} failed:`, err.message)
+})
+
+aiDocumentWorker.on('error', (err) => {
+  console.error(`[AIWorker] Redis connection error:`, err.message)
 })
 
 aiDocumentWorker.on('completed', (job) => {
