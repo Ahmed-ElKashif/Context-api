@@ -1,12 +1,19 @@
 import { Queue } from 'bullmq'
+import IORedis from 'ioredis'
 
-const redisOptions = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10),
-  password: process.env.REDIS_PASSWORD || undefined
-}
+const connection: any = process.env.REDIS_URL 
+  ? new IORedis(process.env.REDIS_URL, { maxRetriesPerRequest: null })
+  : {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      password: process.env.REDIS_PASSWORD || undefined
+    }
 
-export const aiDocumentQueue = new Queue('AI_DOCUMENT_QUEUE', { connection: redisOptions })
+export const aiDocumentQueue = new Queue('AI_DOCUMENT_QUEUE', { connection })
+
+aiDocumentQueue.on('error', (err) => {
+  console.error(`[AIQueue] Redis connection error:`, err.message)
+})
 
 export class AIQueueService {
   static async enqueueDocumentAnalysis(documentIds: string[]) {
