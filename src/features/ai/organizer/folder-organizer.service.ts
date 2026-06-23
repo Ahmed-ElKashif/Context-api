@@ -46,7 +46,9 @@ export class FolderOrganizerService {
     // 2. Fetch rich semantic metadata for each document from the DB
     const docIds = documents.map((d) => d._id || d.id).filter(Boolean) as string[]
     const dbDocs = await DocumentModel.find({ _id: { $in: docIds }, user: userId })
-      .select('_id title summary tags fileType contentType isOrganized aiStatus folder originalClientPath semanticPath')
+      .select(
+        '_id title summary tags fileType contentType isOrganized aiStatus folder originalClientPath semanticPath'
+      )
       .populate('folder')
 
     if (dbDocs.length === 0) return []
@@ -68,11 +70,8 @@ export class FolderOrganizerService {
       )
     }
 
-    // Guard: skip documents that are already organized
-    const alreadyOrganizedDocs = dbDocs.filter((doc) => doc.isOrganized)
-    if (alreadyOrganizedDocs.length > 0) {
-      throw new AppError('One or more selected documents are already organized.', 400)
-    }
+    // (Guard removed: We now allow generating proposals for already organized docs.
+    // The conflict warning modal will trigger during the save step in bulkUpdatePaths.)
 
     // 3. Define the strict structured output schema
     const ProposalSchema = z.object({
@@ -114,15 +113,15 @@ export class FolderOrganizerService {
       Organize the provided documents into a clean, hierarchical folder structure based on semantic content.
 
       ═══ RULES ═══
-      1. Reuse existing paths if they match perfectly.
-      2. Invent new nested paths if needed (e.g., "Health/Medical Records").
+      1. STRONGLY PREFER organizing documents into existing paths if they match the semantic content.
+      2. Invent new nested paths only if the topic is entirely new.
       3. Maximum 3 levels deep. Keep paths concise.
       4. Group similar documents together.
       5. CRITICAL: Return exactly one update for EVERY document ID. Do not skip any.
       6. CRITICAL: NEVER use "Random Files" — this name is reserved.
 
       ═══ REMINDER ═══
-      Every document MUST appear exactly once. Never use "Random Files".
+      Every document MUST appear exactly once. Never use "Random Files". Reuse existing folders when possible.
     `)
 
     const humanPrompt = new HumanMessage(JSON.stringify(docPayload, null, 2))
@@ -166,7 +165,10 @@ export class FolderOrganizerService {
         error?.message?.includes('quota') ||
         error?.message?.includes('Too Many Requests')
       ) {
-        throw new AppError('The AI service is temporarily unavailable. Please try again later.', 429)
+        throw new AppError(
+          'The AI service is temporarily unavailable. Please try again later.',
+          429
+        )
       }
       console.error('[FolderOrganizer] Proposal generation failed:', error)
       throw new AppError('AI folder organization failed. Please try again.', 500)
@@ -182,15 +184,14 @@ export class FolderOrganizerService {
    * Uses an in-memory folder cache + atomic upserts to minimize DB round-trips.
    * Prunes empty ghost folders left behind after documents are moved.
    */
-  async applyPhysicalFolders(
-    userId: string,
-    updates: { documentId: string; newPath: string }[]
-  ) {
+  async applyPhysicalFolders(userId: string, updates: { documentId: string; newPath: string }[]) {
     if (!updates || updates.length === 0) return
 
     // Pre-fetch old folder IDs so we can prune ghost folders after the move
     const documentIds = updates.map((u) => u.documentId).filter(Boolean)
-    const docsToMove = await DocumentModel.find({ _id: { $in: documentIds }, user: userId }).select('folder')
+    const docsToMove = await DocumentModel.find({ _id: { $in: documentIds }, user: userId }).select(
+      'folder'
+    )
     const oldFolderIds = [...new Set(docsToMove.map((d) => d.folder?.toString()).filter(Boolean))]
 
     // Pre-fetch all existing folders into an in-memory cache (O(1) lookups)

@@ -3,6 +3,7 @@ import { SystemMessage, HumanMessage, AIMessage } from '@langchain/core/messages
 import { ChatMessageModel } from '../../ai/models/chat.model'
 import { ModelRegistry } from '../../../config/models.registry'
 import { DocumentModel } from '../document.model'
+import { AppError } from '../../../core/errors/AppError'
 
 export class DocumentChatService {
   constructor(private readonly chatModel: Runnable<any, any>) {}
@@ -25,7 +26,7 @@ export class DocumentChatService {
     const llm = this.chatModel // ← injected model
     // 1. Fetch Document Metadata
     const doc = await DocumentModel.findOne({ _id: documentId, user: userId })
-    if (!doc) throw new Error('Document not found or unauthorized')
+    if (!doc) throw new AppError('Document not found or unauthorized', 404)
 
     // 2. Retrieve Context
     // Enterprise RAG Enhancement: Over-fetch chunks and use LLM to filter to the top 5

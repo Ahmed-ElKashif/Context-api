@@ -5,8 +5,10 @@ import { FolderRepository } from '../../folders/folder.repository'
 import { configureCloudinary } from '../../../config/cloudinary'
 import streamifier from 'streamifier'
 import { AIService } from '../../ai/ai.service'
+import { AIQueueService } from '../../../core/queue/ai-queue.service'
 import { TokenBudgetService } from '../../../core/services/token-budget.service'
 import crypto from 'crypto'
+import { AppError } from '../../../core/errors/AppError'
 
 const cloudinary = configureCloudinary()
 
@@ -115,6 +117,7 @@ export interface TextSnippetInput {
   title?: string
   extractedText: string
   tags?: string
+  targetFolderId?: string
 }
 
 export interface PhysicalUploadResult {
@@ -129,26 +132,32 @@ export class UploadService {
    * in the pinned "Random files" folder (auto-created if missing).
    */
   static async uploadTextSnippet(userId: any, input: TextSnippetInput) {
-    const { title, extractedText, tags } = input
+    const { title, extractedText, tags, targetFolderId } = input
 
-    // Resolve "Random files" folder — create and pin it if it doesn't yet exist
-    let randomFilesFolder = await FolderRepository.findByNameAndParent('Random files', userId, null)
+    let destinationFolder: IFolder | null = null;
+    if (targetFolderId) {
+      destinationFolder = await FolderRepository.findByIdAndUser(targetFolderId, userId);
+      if (!destinationFolder) throw new AppError('Target folder not found', 404);
+    } else {
+      // Resolve "Random files" folder — create and pin it if it doesn't yet exist
+      destinationFolder = await FolderRepository.findByNameAndParent('Random files', userId, null)
+      if (!destinationFolder) {
+        destinationFolder = await FolderRepository.create({
+          name: 'Random files',
+          user: userId,
+          parentFolder: null as any,
+          path: 'Random files',
+          isPinned: true
+        })
+      } else if (!destinationFolder.isPinned) {
+        await FolderRepository.updateById(destinationFolder._id.toString(), { isPinned: true })
+        destinationFolder.isPinned = true
+      }
+    }
 
     const budget = await TokenBudgetService.checkBudget(userId)
     const hasBudget = budget.allowed
     const status = hasBudget ? 'Pending' : 'Failed'
-
-    if (!randomFilesFolder) {
-      randomFilesFolder = await FolderRepository.create({
-        name: 'Random files',
-        user: userId,
-        parentFolder: null as any,
-        path: 'Random files',
-        isPinned: true
-      })
-    } else if (!randomFilesFolder.isPinned) {
-      await FolderRepository.updateById(randomFilesFolder._id.toString(), { isPinned: true })
-    }
 
     const snippet = await DocumentRepository.create({
       user: userId,
@@ -158,19 +167,19 @@ export class UploadService {
       cognitiveLoad: 'Light',
       extractedText,
       tags: tags ? JSON.parse(tags) : [],
-      originalClientPath: 'Random files',
+      originalClientPath: destinationFolder.path,
       semanticPath: '/',
-      folder: randomFilesFolder._id,
+      folder: destinationFolder._id,
       fileSize: 0
     })
 
     // Bump the folder's updatedAt so it sorts correctly in the library
-    await FolderRepository.updateById(randomFilesFolder._id.toString(), { updatedAt: new Date() })
+    await FolderRepository.updateById(destinationFolder._id.toString(), { updatedAt: new Date() })
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
     if (hasBudget) {
-      AIService.processPendingDocuments([snippet._id.toString()]).catch((err) => {
-        console.error('[UploadService] Background AI processing failed for TextSnippet:', err)
+      AIQueueService.enqueueDocumentAnalysis([snippet._id.toString()]).catch((err) => {
+        console.error('[UploadService] Failed to enqueue TextSnippet to BullMQ:', err)
       })
     }
 
@@ -189,11 +198,22 @@ export class UploadService {
     userId: any,
     files: Express.Multer.File[],
     tags: string | undefined,
-    clientPaths: string[]
+    clientPaths: string[],
+    targetFolderId?: string
   ): Promise<PhysicalUploadResult> {
     const budget = await TokenBudgetService.checkBudget(userId)
     const hasBudget = budget.allowed
     const status = hasBudget ? 'Pending' : 'Failed'
+
+    let baseTargetFolderId: any = null
+    let baseTargetPath: string = ''
+
+    if (targetFolderId) {
+      const targetFolder = await FolderRepository.findByIdAndUser(targetFolderId, userId)
+      if (!targetFolder) throw new AppError('Target folder not found', 404)
+      baseTargetFolderId = targetFolder._id
+      baseTargetPath = targetFolder.path
+    }
 
     const folderCache = new Map<string, any>()
     const rootFolderRenameMap = new Map<string, string>()
@@ -252,8 +272,10 @@ export class UploadService {
 
       let isSystemRandomFiles = false;
       if (pathParts.length === 0) {
-        pathParts.push('Random files')
-        isSystemRandomFiles = true;
+        if (!baseTargetFolderId) {
+          pathParts.push('Random files')
+          isSystemRandomFiles = true;
+        }
       } else {
         const originalRootPart = pathParts[0];
 
@@ -261,17 +283,17 @@ export class UploadService {
           let finalName = originalRootPart;
           let isReserved = finalName.trim().toLowerCase() === 'random files';
 
-          let collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+          let collision = await FolderRepository.findByNameAndParent(finalName, userId, baseTargetFolderId);
           
           if (collision || isReserved) {
             let counter = 1;
             let originalNameForCounter = isReserved ? 'Random Files' : finalName;
             finalName = `${originalNameForCounter} (${counter})`;
-            collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+            collision = await FolderRepository.findByNameAndParent(finalName, userId, baseTargetFolderId);
             while (collision) {
               counter++;
               finalName = `${originalNameForCounter} (${counter})`;
-              collision = await FolderRepository.findByNameAndParent(finalName, userId, null);
+              collision = await FolderRepository.findByNameAndParent(finalName, userId, baseTargetFolderId);
             }
           }
           
@@ -291,8 +313,8 @@ export class UploadService {
         }
       }
 
-      let currentParentId: any = null
-      let accumulatedPath = ''
+      let currentParentId: any = baseTargetFolderId
+      let accumulatedPath = baseTargetPath
 
       const folderPathKey = pathParts.join('/')
       if (folderCache.has(folderPathKey)) {
@@ -365,11 +387,11 @@ export class UploadService {
       )
     }
 
-    // ── Fire-and-forget AI enrichment ─────────────────────────────────────
-    if (hasBudget) {
-      const docIds = createdDocs.map((doc: any) => doc._id.toString())
-      AIService.processPendingDocuments(docIds).catch((err) => {
-        console.error('[UploadService] Background AI processing failed:', err)
+    // ── Enqueue documents to BullMQ ───────────────────────────────────────
+    if (hasBudget && docsToInsert.length > 0) {
+      const docIdsToAnalyze = createdDocs.map(doc => doc._id.toString())
+      AIQueueService.enqueueDocumentAnalysis(docIdsToAnalyze).catch(err => {
+        console.error('[UploadService] Failed to enqueue Physical Files to BullMQ:', err)
       })
     }
 

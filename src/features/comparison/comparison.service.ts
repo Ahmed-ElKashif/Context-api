@@ -3,6 +3,8 @@ import { ModelRegistry } from '../../config/models.registry'
 import { ComparisonMessageModel } from './comparison-chat.model'
 import { Runnable } from '@langchain/core/runnables'
 import { SystemMessage, HumanMessage, AIMessage } from '@langchain/core/messages'
+import { AppError } from '../../core/errors/AppError'
+
 export class ComparisonService {
   constructor(private readonly chatModel: Runnable<any, any>) {}
 
@@ -85,7 +87,7 @@ export class ComparisonService {
     persona: string = 'general'
   ): AsyncGenerator<string, void, unknown> {
     if (!this.chatModel) {
-      throw new Error('[ComparisonService] Chat model not initialized. Call init() first.')
+      throw new AppError('[ComparisonService] Chat model not initialized. Call init() first.', 500)
     }
 
     const llm = this.chatModel
@@ -95,7 +97,7 @@ export class ComparisonService {
       DocumentModel.findOne({ _id: docIdA, user: userId }),
       DocumentModel.findOne({ _id: docIdB, user: userId })
     ])
-    if (!docA || !docB) throw new Error('One or both documents not found or unauthorized')
+    if (!docA || !docB) throw new AppError('One or both documents not found or unauthorized', 404)
 
     // 1. Retrieve Context from BOTH documents
     // Enterprise RAG Enhancement: Over-fetch chunks and use LLM to filter to the top 8

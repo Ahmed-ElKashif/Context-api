@@ -6,6 +6,10 @@ import { AppError } from '../../core/errors/AppError'
 import { ResourceCleanupService } from '../../core/services/resource-cleanup.service'
 import { FolderCacheService } from '../../core/services/folder-cache.service'
 
+import { BulkUpdatePathsUseCase } from './use-cases/bulk-update-paths.use-case'
+import { DeleteDocumentUseCase } from './use-cases/delete-document.use-case'
+import { GetDocumentByIdUseCase } from './use-cases/get-document-by-id.use-case'
+
 const VALID_FILE_TYPES = [
   'Image',
   'PDF',
@@ -111,71 +115,13 @@ export class DocumentService {
   }
 
   // 4. Bulk Update Semantic Paths
-  static async bulkUpdatePaths(userId: string, updates: { documentId: string; newPath: string }[]) {
-    // 🛠️ Check if any of these documents are already organized
-    const documentIds = updates.map((u) => u.documentId)
-    const alreadyOrganizedDocs = await DocumentRepository.findByFilter({
-      _id: { $in: documentIds },
-      user: userId,
-      isOrganized: true
-    })
-
-    if (alreadyOrganizedDocs.length > 0) {
-      throw new AppError('One or more selected documents are already organized.', 400)
-    }
-
-    const bulkOps = updates.map((update) => ({
-      updateOne: {
-        filter: { _id: update.documentId, user: userId },
-        update: { $set: { semanticPath: update.newPath, isOrganized: true } }
-      }
-    }))
-
-    return await DocumentRepository.bulkWrite(bulkOps)
+  static async bulkUpdatePaths(userId: string, updates: { documentId: string; newPath: string }[], force: boolean = false) {
+    return BulkUpdatePathsUseCase.execute(userId, updates, force)
   }
 
   // 5. Delete Single Document + Cloudinary Asset
   static async deleteById(userId: string, docId: string): Promise<boolean> {
-    const document = await DocumentRepository.findByIdAndUser(docId, userId)
-    if (!document) return false
-
-    // 🛠️ Store the folder ID before we delete the document
-    const folderId = document.folder ? document.folder.toString() : null
-
-    const cloudinaryAssets = []
-    if (document.cloudinaryPublicId) {
-      cloudinaryAssets.push({
-        publicId: document.cloudinaryPublicId,
-        resourceType: getResourceType(document.fileType) as 'image' | 'raw'
-      })
-    }
-
-    await DocumentRepository.deleteByIdAndUser(docId, userId)
-
-    ResourceCleanupService.triggerDocumentCleanup(userId, [docId], cloudinaryAssets)
-
-    // 🛠️ THE FIX 3: Update the parent folder's timestamp when a document is deleted!
-    if (folderId) {
-      const folder = await FolderRepository.updateById(folderId, { updatedAt: new Date() })
-      
-      // 🗑️ CLEANUP: Auto-delete "Random Files" folders if they become empty
-      if (folder && folder.name.toLowerCase().startsWith('random files')) {
-        const remainingDocs = await DocumentRepository.countByFilter({ folder: folderId })
-        const remainingFolders = await FolderRepository.countByFilter({ parentFolder: folderId })
-        if (remainingDocs === 0 && remainingFolders === 0) {
-          await FolderRepository.deleteById(folderId)
-          FolderCacheService.invalidateUser(userId)
-        }
-      }
-    }
-
-    // 🛠️ THE FIX: Clear lastActiveDocumentId if it matches the deleted document
-    await User.updateOne(
-      { _id: userId, lastActiveDocumentId: docId },
-      { $unset: { lastActiveDocumentId: "" } }
-    )
-
-    return true
+    return DeleteDocumentUseCase.execute(userId, docId)
   }
 
   // 6. Bulk Delete Documents + Cloudinary Assets
@@ -188,12 +134,22 @@ export class DocumentService {
       ...new Set(documents.map((doc) => doc.folder).filter((id) => id !== null))
     ]
 
-    const cloudinaryAssets = documents
-      .filter((doc) => doc.cloudinaryPublicId)
-      .map((doc) => ({
-        publicId: doc.cloudinaryPublicId!,
-        resourceType: getResourceType(doc.fileType) as 'image' | 'raw'
-      }))
+    const cloudinaryAssets = []
+    for (const doc of documents) {
+      if (doc.cloudinaryPublicId) {
+        // 🛠️ THE FIX: Check if any other doc has the same public ID outside of this deletion batch
+        const copiesExist = await DocumentRepository.countByFilter({ 
+          _id: { $nin: ids }, 
+          cloudinaryPublicId: doc.cloudinaryPublicId 
+        })
+        if (copiesExist === 0) {
+          cloudinaryAssets.push({
+            publicId: doc.cloudinaryPublicId,
+            resourceType: getResourceType(doc.fileType) as 'image' | 'raw'
+          })
+        }
+      }
+    }
 
     const result = await DocumentRepository.deleteMany(query)
 
@@ -233,7 +189,7 @@ export class DocumentService {
 
   // 7. Get Document by ID (Full payload)
   static async getById(userId: string, docId: string): Promise<IDocument | null> {
-    return await DocumentRepository.findByIdAndUserWithFolder(docId, userId)
+    return GetDocumentByIdUseCase.execute(userId, docId)
   }
 
   // 8. Get Cloudinary URL for serving a file
