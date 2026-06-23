@@ -5,6 +5,7 @@ export interface IFolder extends Document {
   user: mongoose.Types.ObjectId;
   parentFolder: mongoose.Types.ObjectId | null;
   path: string; // Used for quick breadcrumbs (e.g., "Projects/Q4")
+  color: string;
   isPinned: boolean;
   isAIGenerated: boolean;
   createdAt: Date;
@@ -31,7 +32,11 @@ const FolderSchema: Schema = new Schema(
     path: { 
       type: String, 
       default: "" 
-    }, 
+    },
+    color: {
+      type: String,
+      default: "yellow"
+    },
     // to make random file in the top of the list 
     isPinned: { 
       type: Boolean, 

@@ -9,6 +9,9 @@ connectDB()
 // Initialize all AI model instances (SRP: no model construction inside service methods)
 ModelRegistry.initialize()
 
+// Initialize background workers
+import './core/queue/ai-worker'
+
 const PORT = process.env.PORT || 5000
 
 app.listen(PORT, () => {

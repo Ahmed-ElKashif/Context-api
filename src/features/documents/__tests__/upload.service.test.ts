@@ -24,16 +24,16 @@ jest.mock('../../../core/services/token-budget.service', () => ({
   }
 }))
 
-jest.mock('../../ai/ai.service', () => ({
-  AIService: {
-    processPendingDocuments: jest.fn().mockResolvedValue(undefined)
+jest.mock('../../../core/queue/ai-queue.service', () => ({
+  AIQueueService: {
+    enqueueDocumentAnalysis: jest.fn().mockResolvedValue(undefined)
   }
 }))
 
 import { UploadService } from '../upload/upload.service'
 import { DocumentRepository } from '../document.repository'
 import { FolderRepository } from '../../folders/folder.repository'
-import { AIService } from '../../ai/ai.service'
+import { AIQueueService } from '../../../core/queue/ai-queue.service'
 
 const makeFile = (
   name: string,
@@ -62,7 +62,7 @@ const simulateCloudinarySuccess = (url = 'https://cdn.example.com/file.pdf', id 
 
 beforeEach(() => {
   jest.clearAllMocks()
-  ;(AIService.processPendingDocuments as jest.Mock).mockResolvedValue(undefined)
+  ;(AIQueueService.enqueueDocumentAnalysis as jest.Mock).mockResolvedValue(undefined)
 })
 
 describe('UploadService', () => {
@@ -199,7 +199,7 @@ describe('UploadService', () => {
       const files = [makeFile('report.pdf')]
       await UploadService.uploadPhysicalFiles(userId, files, undefined, [])
 
-      expect(AIService.processPendingDocuments).toHaveBeenCalled()
+      expect(AIQueueService.enqueueDocumentAnalysis).toHaveBeenCalled()
     })
 
     it('sets aiStatus to Pending for physical file uploads', async () => {

@@ -6,7 +6,13 @@ export class FolderRepository {
   }
 
   static async findByNameAndParent(name: string, userId: string, parentFolderId: string | null): Promise<IFolder | null> {
-    return Folder.findOne({ name, user: userId, parentFolder: parentFolderId })
+    // Exact case-insensitive match to align with Windows/OneDrive standard
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return Folder.findOne({ 
+      name: { $regex: new RegExp(`^${escapedName}$`, 'i') }, 
+      user: userId, 
+      parentFolder: parentFolderId 
+    })
   }
 
   static async findByPathAndUser(path: string, userId: string): Promise<IFolder | null> {

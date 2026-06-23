@@ -15,6 +15,18 @@ jest.mock('../../../config/models.registry', () => ({
     embeddingService: { deleteDocumentChunks: jest.fn() }
   }
 }))
+jest.mock('mongoose', () => {
+  const originalMongoose = jest.requireActual('mongoose')
+  return {
+    ...originalMongoose,
+    startSession: jest.fn().mockResolvedValue({
+      startTransaction: jest.fn(),
+      commitTransaction: jest.fn(),
+      abortTransaction: jest.fn(),
+      endSession: jest.fn()
+    })
+  }
+})
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -73,10 +85,10 @@ describe('FolderService', () => {
     })
   })
 
-  describe('renameFolder()', () => {
+  describe('updateFolder()', () => {
     it('returns error if target folder not found', async () => {
       ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce(null)
-      const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
+      const result = await FolderService.updateFolder('user1', 'f1', { name: 'NewName' })
       expect(result.error).toBe('Folder not found.')
     })
 
@@ -84,7 +96,7 @@ describe('FolderService', () => {
       ;(FolderRepository.findByIdAndUser as jest.Mock).mockResolvedValueOnce({ _id: 'f1', name: 'OldName', parentFolder: 'p1' })
       ;(FolderRepository.findByNameAndParent as jest.Mock).mockResolvedValueOnce({ _id: 'collision' })
 
-      const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
+      const result = await FolderService.updateFolder('user1', 'f1', { name: 'NewName' })
       expect(result.error).toBe('Name already in use in this destination.')
     })
 
@@ -104,7 +116,7 @@ describe('FolderService', () => {
       ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce([]) // descendant folders
       ;(FolderRepository.bulkWrite as jest.Mock).mockResolvedValueOnce({ modifiedCount: 0 })
 
-      const result = await FolderService.renameFolder('user1', 'f1', 'NewName')
+      const result = await FolderService.updateFolder('user1', 'f1', { name: 'NewName' })
 
       expect(result.folder?.name).toBe('NewName')
       expect(result.folder?.path).toBe('Root/NewName')
@@ -164,8 +176,8 @@ describe('FolderService', () => {
       const mockFolders = [{ _id: 'f1' }, { _id: 'f2' }]
       const mockDocs = [{ _id: 'd1' }, { _id: 'd2' }, { _id: 'd3' }]
       
-      ;(FolderRepository.countByFilter as jest.Mock).mockResolvedValueOnce(2)
-      ;(DocumentRepository.countByFilter as jest.Mock).mockResolvedValueOnce(5)
+      ;(FolderRepository.countByFilter as jest.Mock).mockResolvedValue(2)
+      ;(DocumentRepository.countByFilter as jest.Mock).mockResolvedValue(5)
       
       ;(FolderRepository.findByFilter as jest.Mock).mockResolvedValueOnce(mockFolders)
       ;(DocumentRepository.findByFilter as jest.Mock).mockResolvedValueOnce(mockDocs)
@@ -177,8 +189,8 @@ describe('FolderService', () => {
       const result = await FolderService.getContents('user1', 'target', 0, 5, undefined, undefined, 'updatedAt', 1)
       
       expect(result.folders).toEqual([
-        { _id: 'f1', type: 'folder' },
-        { _id: 'f2', type: 'folder' }
+        { _id: 'f1', itemCount: 7, type: 'folder' },
+        { _id: 'f2', itemCount: 7, type: 'folder' }
       ])
       expect(result.documents).toEqual([
         { _id: 'd1', type: 'document' },

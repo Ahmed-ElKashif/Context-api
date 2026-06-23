@@ -14,9 +14,18 @@ export const updateDocumentSchema = z.object({
   body: z.object({
     title: z.string().optional(),
     tags: z.array(z.string()).optional(),
+    summary: z.string().optional(),
+    folder: z.string().length(24, 'Invalid Folder ID format').nullable().optional(),
     cognitiveLoad: z.enum(['Light', 'Medium', 'Heavy']).optional(),
     semanticPath: z.string().optional(),
     originalClientPath: z.string().optional()
+  })
+})
+
+// 📋 Validate Document Copy
+export const copyDocumentSchema = z.object({
+  body: z.object({
+    targetFolderId: z.string().length(24, 'Invalid Target Folder ID format').nullable().optional()
   })
 })
 
@@ -39,6 +48,7 @@ export const bulkUpdateSemanticSchema = z.object({
           newPath: z.string().min(1, 'Path cannot be empty')
         })
       )
-      .min(1, 'Must provide at least one update')
+      .min(1, 'Must provide at least one update'),
+    force: z.boolean().optional()
   })
 })

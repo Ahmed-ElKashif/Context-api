@@ -3,6 +3,7 @@ import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { z } from 'zod'
 import { DocumentModel } from '../../documents/document.model'
+import FolderModel from '../../folders/folder.model'
 import { AppError } from '../../../core/errors/AppError'
 
 // ─── Output Schemas (Zod) ────────────────────────────────────────────────────
@@ -14,12 +15,8 @@ import { AppError } from '../../../core/errors/AppError'
  */
 const SubfolderSchema = z.object({
   name: z.string().describe('A short, descriptive subfolder name (2–4 words max)'),
-  reason: z
-    .string()
-    .describe('One sentence explaining why these documents are grouped here'),
-  documentIds: z
-    .array(z.string())
-    .describe('Exact document IDs that belong in this subfolder')
+  reason: z.string().describe('One sentence explaining why these documents are grouped here'),
+  documentIds: z.array(z.string()).describe('Exact document IDs that belong in this subfolder')
 })
 
 /**
@@ -29,9 +26,7 @@ const SubfolderSchema = z.object({
  */
 const FolderNodeSchema = z.object({
   name: z.string().describe('A short, descriptive top-level folder name (2–4 words max)'),
-  reason: z
-    .string()
-    .describe('One sentence explaining why these documents are grouped here'),
+  reason: z.string().describe('One sentence explaining why these documents are grouped here'),
   documentIds: z
     .array(z.string())
     .describe('Document IDs that live directly in this folder (NOT in any subfolder)'),
@@ -106,7 +101,10 @@ export class FolderProposerService {
     })
 
     if (failedDocs) {
-      throw new AppError('One or more of your unorganized documents failed analysis. Please re-analyze them before generating a global folder proposal.', 400)
+      throw new AppError(
+        'One or more of your unorganized documents failed analysis. Please re-analyze them before generating a global folder proposal.',
+        400
+      )
     }
 
     const unanalyzedDocs = await DocumentModel.exists({
@@ -116,7 +114,10 @@ export class FolderProposerService {
     })
 
     if (unanalyzedDocs) {
-      throw new AppError('Please wait until the Neural Cortex finishes analyzing all your unorganized documents before generating a global folder proposal.', 400)
+      throw new AppError(
+        'Please wait until the Neural Cortex finishes analyzing all your unorganized documents before generating a global folder proposal.',
+        400
+      )
     }
 
     // ── 1. Fetch all analyzed documents for this user ─────────────────────
@@ -151,10 +152,14 @@ export class FolderProposerService {
       cognitiveLoad: doc.cognitiveLoad
     }))
 
-    // ── 3. Bind the model with structured output ───────────────────────────
+    // ── 3. Get existing folder paths to reuse ──────────────────────────────
+    const allPaths = await FolderModel.distinct('path', { user: userId })
+    const existingPaths = allPaths.filter((p: string) => !p.toLowerCase().includes('random files'))
+
+    // ── 4. Bind the model with structured output ───────────────────────────
     const llm = this.model.withStructuredOutput(FolderTreeOutputSchema)
 
-    // ── 4. Craft the prompt ────────────────────────────────────────────────
+    // ── 5. Craft the prompt ────────────────────────────────────────────────
     const systemMessage = new SystemMessage(`
       ═══ ROLE ═══
       You are an expert digital librarian and information architect.
@@ -164,20 +169,23 @@ export class FolderProposerService {
 
       ═══ CONTEXT ═══
       INPUT: A JSON array of documents, each with: id, title, summary, tags, type, cognitiveLoad.
+      EXISTING FOLDER PATHS:
+      ${existingPaths.length > 0 ? existingPaths.join('\n') : 'No existing folders. You have a blank slate.'}
 
       ═══ OUTPUT RULES ═══
-      1. Group documents by semantic topic — NOT by file type.
-      2. Every document must appear EXACTLY ONCE in the output (either in a folder's documentIds or in a subfolder's documentIds).
-      3. Folder names must be concise (2–4 words, Title Case).
-      4. Use subfolders only when a group has 4+ documents on a more specific subtopic.
-      5. Maximum 2 levels deep (folders → subfolders). No deeper nesting.
-      6. Maximum 8 top-level folders. Merge small groups (1–2 docs) under a "Miscellaneous" folder.
-      7. Write a clear, one-sentence reason for each folder and subfolder.
-      8. Use the exact document IDs from the input — do not invent or modify them.
-      9. CRITICAL: NEVER name any folder or subfolder "Random Files" or anything similar. This exact name is strictly reserved for system operations.
+      1. STRONGLY PREFER organizing documents into existing paths if they match the semantic content perfectly.
+      2. Group documents by semantic topic — NOT by file type.
+      3. Every document must appear EXACTLY ONCE in the output (either in a folder's documentIds or in a subfolder's documentIds).
+      4. Folder names must be concise (2–4 words, Title Case).
+      5. Use subfolders only when a group has 4+ documents on a more specific subtopic.
+      6. Maximum 2 levels deep (folders → subfolders). No deeper nesting.
+      7. Maximum 8 top-level folders. Merge small groups (1–2 docs) under a "Miscellaneous" folder.
+      8. Write a clear, one-sentence reason for each folder and subfolder.
+      9. Use the exact document IDs from the input — do not invent or modify them.
+      10. CRITICAL: NEVER name any folder or subfolder "Random files" or anything similar. This exact name is strictly reserved for system operations.
 
       ═══ REMINDER ═══
-      Every document MUST appear exactly once. Never use "Random Files". Maximum 2 levels deep.
+      Every document MUST appear exactly once. Never use "Random files". Maximum 2 levels deep. Reuse existing folders when possible.
     `)
 
     const humanMessage = new HumanMessage(
