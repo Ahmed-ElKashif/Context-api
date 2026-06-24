@@ -1,17 +1,9 @@
 import { z } from 'zod'
-import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { DocumentModel } from '../../documents/document.model'
 import Folder from '../../folders/folder.model'
 import { AppError } from '../../../core/errors/AppError'
-
-// ─── Module-level default (production) ──────────────────────────────────────
-// Instantiated ONCE per process. ModelRegistry.initialize() overrides this.
-const defaultOrganizerModel = new ChatOpenAI({
-  model: 'gpt-4o-mini',
-  temperature: 0.1
-})
 
 /**
  * @description Owns all AI-driven folder organization logic.

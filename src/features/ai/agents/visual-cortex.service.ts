@@ -1,27 +1,5 @@
-import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { HumanMessage } from '@langchain/core/messages'
-
-// ─── Module-level defaults (production) ─────────────────────────────────────
-
-// PRIMARY: Groq Llama Vision via OpenAI-compatible URL
-const defaultPrimaryVisionModel = new ChatOpenAI({
-  apiKey: process.env.GROQ_API_KEY,
-  configuration: {
-    baseURL: 'https://api.groq.com/openai/v1'
-  },
-  model: process.env.GROQ_VIRTUAL_CORTEX_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
-  temperature: 0.1,
-  maxRetries: 1 // Fail fast — if Groq hiccups, jump to OpenAI immediately
-})
-
-// FALLBACK: Official OpenAI gpt-4o-mini
-const defaultFallbackVisionModel = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  model: 'gpt-4o-mini',
-  temperature: 0.1,
-  maxRetries: 2
-})
 
 export class VisualCortexService {
   constructor(private readonly primary: BaseChatModel, private readonly fallback: BaseChatModel) {}

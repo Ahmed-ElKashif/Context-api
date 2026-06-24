@@ -1,4 +1,3 @@
-import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { z } from 'zod'
@@ -50,13 +49,6 @@ const FolderTreeOutputSchema = z.object({
 export type SubfolderNode = z.infer<typeof SubfolderSchema>
 export type FolderNode = z.infer<typeof FolderNodeSchema>
 export type FolderTreeOutput = z.infer<typeof FolderTreeOutputSchema>
-
-// ─── Module-level default (production) ──────────────────────────────────────
-
-const defaultProposerModel = new ChatOpenAI({
-  model: 'gpt-4o-mini',
-  temperature: 0.1 // Low temp for consistent, logical clustering
-})
 
 // ─── FolderProposerService ───────────────────────────────────────────────────
 

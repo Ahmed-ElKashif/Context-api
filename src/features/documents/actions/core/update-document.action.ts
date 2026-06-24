@@ -20,7 +20,7 @@ export const updateDocument = async (
 
     const { title, tags, summary, cognitiveLoad, folder } = req.body
 
-    const safeUpdates = Object.fromEntries(
+    const safeUpdates: any = Object.fromEntries(
       Object.entries({ title, tags, summary, cognitiveLoad, folder }).filter(
         ([_, value]) => value !== undefined
       )
@@ -28,6 +28,21 @@ export const updateDocument = async (
 
     if (Object.keys(safeUpdates).length === 0) {
       return next(new AppError('No valid fields provided for update', 400))
+    }
+
+    // 🛠️ THE FIX: If the folder is being explicitly changed, reset isOrganized to false.
+    // The user has taken manual control over the document's location.
+    if ('folder' in safeUpdates) {
+      const existingDoc = await DocumentService.getById(userId, id)
+      if (existingDoc && existingDoc.isOrganized) {
+        // Only reset if it's actually moving (or if it's being explicitly set by user)
+        const currentFolderId = existingDoc.folder?.toString() || null
+        const newFolderId = safeUpdates.folder || null
+        if (currentFolderId !== newFolderId) {
+          safeUpdates.isOrganized = false
+          safeUpdates.semanticPath = '/' // Reset semantic path to root as it's no longer AI-managed
+        }
+      }
     }
 
     const document = await DocumentService.updateById(userId, id, safeUpdates)

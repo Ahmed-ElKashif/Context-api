@@ -20,14 +20,15 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
 
     try {
       const userId = req.user!._id
-      const { title, fileType, extractedText, tags, clientPaths, targetFolderId } = req.body || {}
+      const { title, fileType, extractedText, tags, clientPaths, targetFolderId, folderId } = req.body || {}
+      const resolvedFolderId = targetFolderId || folderId
 
       if (fileType === 'TextSnippet') {
         if (!extractedText) {
           return next(new AppError('extractedText is required for TextSnippets', 400))
         }
 
-        const snippet = await UploadService.uploadTextSnippet(userId, { title, extractedText, tags, targetFolderId })
+        const snippet = await UploadService.uploadTextSnippet(userId, { title, extractedText, tags, targetFolderId: resolvedFolderId })
         const { warning, ...docData } = snippet
         
         FolderCacheService.invalidateUser(userId.toString())
@@ -51,7 +52,7 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
         files,
         tags,
         parsedPaths,
-        targetFolderId
+        resolvedFolderId
       )
 
       if (createdDocs.length === 0) {

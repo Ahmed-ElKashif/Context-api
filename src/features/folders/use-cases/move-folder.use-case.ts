@@ -10,7 +10,7 @@ export class MoveFolderUseCase {
     const folderToMove = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!folderToMove) return { error: 'Folder not found.' }
 
-    if (folderToMove.isAIGenerated || folderToMove.name.toLowerCase().startsWith('random files')) {
+    if (folderToMove.isAIGenerated || folderToMove.name.toLowerCase() === 'random files') {
       return { error: 'System and AI generated folders cannot be moved.' }
     }
 

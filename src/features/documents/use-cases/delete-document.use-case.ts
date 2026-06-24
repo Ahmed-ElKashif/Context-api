@@ -50,7 +50,7 @@ export class DeleteDocumentUseCase {
     if (folderId) {
       const folder = await FolderRepository.updateById(folderId, { updatedAt: new Date() })
       
-      if (folder && folder.name.toLowerCase().startsWith('random files')) {
+      if (folder && folder.name.toLowerCase() === 'random files') {
         const remainingDocs = await DocumentRepository.countByFilter({ folder: folderId })
         const remainingFolders = await FolderRepository.countByFilter({ parentFolder: folderId })
         if (remainingDocs === 0 && remainingFolders === 0) {

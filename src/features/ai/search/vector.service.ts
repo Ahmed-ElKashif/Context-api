@@ -1,10 +1,9 @@
 import mongoose from 'mongoose'
-import { OpenAIEmbeddings } from '@langchain/openai'
+import { Embeddings } from '@langchain/core/embeddings'
 import { MongoDBAtlasVectorSearch } from '@langchain/mongodb'
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters'
 import { Document } from '@langchain/core/documents'
-import { Runnable } from '@langchain/core/runnables'
-import { SystemMessage, HumanMessage } from '@langchain/core/messages'
+import { CohereClient } from 'cohere-ai'
 import { ChunkModel } from '../../documents/chunk.model'
 
 
@@ -14,8 +13,8 @@ import { ChunkModel } from '../../documents/chunk.model'
  */
 export class EmbeddingService {
   constructor(
-    private readonly embeddings: OpenAIEmbeddings,
-    private readonly reRankModel: Runnable<any, any>
+    private readonly embeddings: Embeddings,
+    private readonly cohere: CohereClient
   ) {}
 
   /**
@@ -44,7 +43,7 @@ export class EmbeddingService {
     })
   }
 
-  public getEmbeddingsModel(): OpenAIEmbeddings {
+  public getEmbeddingsModel(): Embeddings {
     return this.embeddings
   }
 
@@ -133,61 +132,35 @@ export class EmbeddingService {
   }
 
   /**
-   * Enterprise RAG Enhancement: Re-ranks over-fetched chunks using a zero-shot LLM prompt.
+   * Enterprise RAG Enhancement: Re-ranks over-fetched chunks using Cohere Rerank 3.5.
    * This drastically improves accuracy by filtering out chunks that share keywords but lack semantic relevance.
    */
   public async reRankChunks(query: string, chunks: Document[], topK: number = 5): Promise<Document[]> {
     if (!chunks || chunks.length === 0) return []
     if (chunks.length <= topK) return chunks // No need to rank if we have fewer chunks than topK
 
-    const llm = this.reRankModel
-
-    const formattedChunks = chunks.map((c, i) => `[CHUNK ${i}]\n${c.pageContent}\n`).join('\n')
-
-    const systemPrompt = new SystemMessage(`
-      You are a strict relevance filter for an enterprise search system.
-      Your goal is to evaluate the provided chunks of text and select the indices of the MOST relevant chunks to answer the user's query.
-      
-      RULES:
-      1. Output ONLY a raw JSON array of integers representing the relevant chunk indices. Example: [0, 2, 4]
-      2. Limit your selection to at most ${topK} chunks.
-      3. If no chunks are relevant, output an empty array: []
-      4. Do NOT wrap your output in markdown code fences. Do NOT include any explanation or other text whatsoever.
-    `)
-
-
-    const userPrompt = new HumanMessage(`
-      USER QUERY: ${query}
-      
-      AVAILABLE CHUNKS:
-      ${formattedChunks}
-    `)
+    const documents = chunks.map(c => c.pageContent)
 
     try {
-      const response = await llm.withConfig({ timeout: 15_000 }).invoke([systemPrompt, userPrompt])
-      let text = (response.content as string).trim()
+      const response = await this.cohere.rerank({
+        model: 'rerank-v3.5',
+        query: query,
+        documents: documents,
+        topN: topK,
+      })
 
-      // Strip markdown code fences if the LLM wrapped the JSON (e.g. ```json\n[]\n```)
-      const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-      if (fenceMatch) {
-        text = fenceMatch[1].trim()
+      if (!response.results || response.results.length === 0) {
+        return chunks.slice(0, topK)
       }
 
-      // Attempt to parse JSON array from text
-      const parsedIndices = JSON.parse(text) as number[]
-      if (!Array.isArray(parsedIndices)) throw new Error('LLM did not return an array')
-      
       // Map valid indices back to chunks
-      const reRankedChunks = parsedIndices
-        .filter(i => i >= 0 && i < chunks.length)
-        .slice(0, topK)
-        .map(i => chunks[i])
+      const reRankedChunks = response.results
+        .filter(r => r.index >= 0 && r.index < chunks.length)
+        .map(r => chunks[r.index])
       
-      // Fallback: If LLM filtered out everything, we still want to provide *something* to the user,
-      // so we fallback to the topK of the original hybrid search
       return reRankedChunks.length > 0 ? reRankedChunks : chunks.slice(0, topK)
     } catch (err) {
-      console.warn('[EmbeddingService] Re-ranking failed or parsing failed, falling back to original hybrid search order.', err)
+      console.warn('[EmbeddingService] Re-ranking failed, falling back to original hybrid search order.', err)
       return chunks.slice(0, topK)
     }
   }

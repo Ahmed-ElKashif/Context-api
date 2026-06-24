@@ -3,7 +3,7 @@ import { IFolder } from '../../features/folders/folder.model'
 import { DocumentRepository } from '../../features/documents/document.repository'
 import { FolderRepository } from '../../features/folders/folder.repository'
 import { ChunkModel } from '../../features/documents/chunk.model'
-import { ChatMessageModel } from '../../features/ai/models/chat.model'
+
 
 export class ResourceCopyService {
   /**
@@ -69,18 +69,7 @@ export class ResourceCopyService {
       await ChunkModel.insertMany(newChunks)
     }
 
-    // Deep Copy chat history
-    const chats = await ChatMessageModel.find({ documentId: originalDoc._id }).lean()
-    if (chats.length > 0) {
-      const newChats = chats.map((chat: any) => {
-        const { _id, createdAt, updatedAt, ...chatData } = chat
-        return {
-          ...chatData,
-          documentId: newDoc._id
-        }
-      })
-      await ChatMessageModel.insertMany(newChats)
-    }
+
 
     if (targetFolderId) {
       await FolderRepository.updateById(targetFolderId, { updatedAt: new Date() })
@@ -100,7 +89,7 @@ export class ResourceCopyService {
     const originalFolder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!originalFolder) return { error: 'Folder not found.' }
 
-    if (originalFolder.isAIGenerated || originalFolder.name.toLowerCase().startsWith('random files')) {
+    if (originalFolder.isAIGenerated || originalFolder.name.toLowerCase() === 'random files') {
       return { error: 'System and AI generated folders cannot be copied.' }
     }
 

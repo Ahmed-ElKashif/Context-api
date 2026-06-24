@@ -1,5 +1,6 @@
-import { ChatOpenAI, OpenAIEmbeddings } from '@langchain/openai'
-import { ChatGroq } from '@langchain/groq'
+import { AI_MODELS, AI_PROVIDERS } from './providers.config'
+import { ProviderFactory } from './provider.factory'
+import { CohereClient } from 'cohere-ai'
 import { OrchestratorService } from '../features/ai/agents/orchestrator.service'
 import { SynthesizerAgent } from '../features/ai/agents/synthesizer.service'
 import { CognitiveLoadService } from '../features/ai/agents/cognitive-load.service'
@@ -37,140 +38,35 @@ export class ModelRegistry {
   static prettifyAgentService: PrettifyAgentService
 
   static initialize(): void {
-    // ─── Orchestrator (GPT-4o-mini — classify, tag, summarize) ─────────────────
-    this.orchestratorService = new OrchestratorService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.3
-      })
-    )
+    const fastModel    = ProviderFactory.createChatModel(AI_PROVIDERS.FAST,          AI_MODELS.FAST,          { temperature: 0.3 })
+    const defaultModel = ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT,       AI_MODELS.DEFAULT,       { temperature: 0.4 })
+    const powerModel   = ProviderFactory.createChatModel(AI_PROVIDERS.POWERFUL,      AI_MODELS.POWERFUL,      { temperature: 0.3 })
+    const visionModel  = ProviderFactory.createChatModel(AI_PROVIDERS.VISION,        AI_MODELS.VISION,        { temperature: 0.1, maxRetries: 1 })
+    const budgetVision = ProviderFactory.createChatModel(AI_PROVIDERS.BUDGET_VISION, AI_MODELS.BUDGET_VISION, { temperature: 0.1, maxRetries: 2 })
 
-    // ─── Synthesizer (GPT-4o-mini — bulk document synthesis) ───────────────────
-    this.synthesizerAgent = new SynthesizerAgent(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.3,
-        maxTokens: 400 // Matches the prompt's 200-250 word constraint
-      })
+    this.orchestratorService     = new OrchestratorService(fastModel)
+    this.synthesizerAgent        = new SynthesizerAgent(fastModel)
+    this.cognitiveLoadService    = new CognitiveLoadService(fastModel)
+    this.folderOrganizerService  = new FolderOrganizerService(fastModel)
+    this.folderProposerService   = new FolderProposerService(
+      ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1 })
     )
-
-    // ─── Cognitive Load (GPT-4o-mini — reading complexity scoring) ─────────────
-    this.cognitiveLoadService = new CognitiveLoadService(
-      new ChatOpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
-        model: 'gpt-4o-mini',
-        temperature: 0.3
-      })
+    this.prettifyAgentService    = new PrettifyAgentService(
+      ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1, maxTokens: 4096 })
     )
+    this.documentChatService     = new DocumentChatService(defaultModel.withFallbacks([fastModel]))
+    this.comparisonService       = new ComparisonService(defaultModel.withFallbacks([fastModel]))
+    this.visualCortexService     = new VisualCortexService(visionModel, budgetVision)
+    this.deepThinkerService      = new DeepThinkerService(powerModel, defaultModel, fastModel)
 
-    // ─── Visual Cortex (Groq Llama Vision primary, GPT-4o-mini fallback) ───────
-    this.visualCortexService = new VisualCortexService(
-      // PRIMARY: Groq Llama Vision via OpenAI-compatible endpoint
-      new ChatOpenAI({
-        apiKey: process.env.GROQ_API_KEY,
-        configuration: {
-          baseURL: 'https://api.groq.com/openai/v1'
-        },
-        model: process.env.GROQ_VIRTUAL_CORTEX_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
-        temperature: 0.1,
-        maxRetries: 1
-      }),
-      // FALLBACK: Official OpenAI
-      new ChatOpenAI({
-        apiKey: process.env.OPENAI_API_KEY,
-        model: 'gpt-4o-mini',
-        temperature: 0.1,
-        maxRetries: 2
-      })
-    )
-
-    // ─── Deep Thinker (Groq 70B → Groq 8B → GPT-4o-mini) ──────────────────────
-    this.deepThinkerService = new DeepThinkerService(
-      // PRIMARY: 70B "Professor"
-      new ChatGroq({
-        apiKey: process.env.GROQ_API_KEY,
-        model: process.env.GROQ_VERSATILE_COMPARISON_MODEL || 'llama-3.3-70b-versatile',
-        temperature: 0.3
-      }),
-      // FALLBACK: 8B "Fast Student"
-      new ChatGroq({
-        apiKey: process.env.GROQ_API_KEY,
-        model: process.env.GROQ_INSTANT_COMPARISON_MODEL || 'llama-3.1-8b-instant',
-        temperature: 0.3
-      }),
-      // LAST RESORT: GPT-4o-mini — activated only if both Groq models fail
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.3
-      })
-    )
-
-    // ─── Embedding Service (text-embedding-3-small + ReRanker) ──────────────────
-    this.embeddingService = new EmbeddingService(
-      new OpenAIEmbeddings({
-        model: 'text-embedding-3-small',
-        dimensions: 1536
-      }),
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0,
-        maxRetries: 1
-      })
-    )
-
-    // ─── Folder Organizer (GPT-4o-mini — semantic folder proposals via AI) ────────
-    this.folderOrganizerService = new FolderOrganizerService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.3
-      })
-    )
-
-    // ─── Folder Proposer (GPT-4o-mini — full-library semantic tree proposal) ───
-    this.folderProposerService = new FolderProposerService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.3
-      })
-    )
-
-    // ─── DocumentChatService (GPT-4o-mini — RAG chat with individual documents) ────
-    this.documentChatService = new DocumentChatService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.4 // Locked to 0.4 for consistent conversational RAG
-      }).withFallbacks([
-        new ChatGroq({
-          apiKey: process.env.GROQ_API_KEY,
-          model: 'llama-3.1-8b-instant',
-          temperature: 0.4
-        })
-      ])
-    )
-
-    // ─── ComparisonService (GPT-4o-mini — RAG chat with dual compared documents) ────
-    this.comparisonService = new ComparisonService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.4 // Locked to 0.4 for consistent conversational RAG
-      }).withFallbacks([
-        new ChatGroq({
-          apiKey: process.env.GROQ_API_KEY,
-          model: 'llama-3.1-8b-instant',
-          temperature: 0.4
-        })
-      ])
-    )
-
-    // ─── Prettify Agent (GPT-4o-mini — structured document formatting) ──────
-    this.prettifyAgentService = new PrettifyAgentService(
-      new ChatOpenAI({
-        model: 'gpt-4o-mini',
-        temperature: 0.1, // Low — structured output must be deterministic
-        maxTokens: 4096 // Explicitly capped for JSON output
-      })
+    this.embeddingService        = new EmbeddingService(
+      ProviderFactory.createEmbeddings(AI_PROVIDERS.EMBEDDING, AI_MODELS.EMBEDDING),
+      new CohereClient({ token: process.env.COHERE_API_KEY })
     )
 
     console.log('[ModelRegistry] ✅ All AI models initialized successfully.')
+    console.log(`  FAST     -> ${AI_PROVIDERS.FAST}/${AI_MODELS.FAST}`)
+    console.log(`  DEFAULT  -> ${AI_PROVIDERS.DEFAULT}/${AI_MODELS.DEFAULT}`)
+    console.log(`  POWERFUL -> ${AI_PROVIDERS.POWERFUL}/${AI_MODELS.POWERFUL}`)
   }
 }
