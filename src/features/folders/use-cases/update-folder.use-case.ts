@@ -10,7 +10,7 @@ export class UpdateFolderUseCase {
     const folder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!folder) return { error: 'Folder not found.' }
     
-    if (folder.isAIGenerated || folder.name.toLowerCase().startsWith('random files')) {
+    if (folder.isAIGenerated || folder.name.toLowerCase() === 'random files') {
       return { error: 'System and AI generated folders cannot be renamed.' }
     }
 

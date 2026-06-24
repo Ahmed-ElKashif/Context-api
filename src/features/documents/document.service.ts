@@ -99,6 +99,7 @@ export class DocumentService {
     if (updateData.semanticPath !== undefined) updatePayload.semanticPath = updateData.semanticPath
     if (updateData.originalClientPath !== undefined) updatePayload.originalClientPath = updateData.originalClientPath
     if (updateData.folder !== undefined) updatePayload.folder = updateData.folder
+    if (updateData.isOrganized !== undefined) updatePayload.isOrganized = updateData.isOrganized
 
     if (Object.keys(updatePayload).length === 0) {
       return await DocumentRepository.findByIdAndUser(docId, userId)
@@ -167,7 +168,7 @@ export class DocumentService {
       const affectedFolders = await FolderRepository.findByFilter({ _id: { $in: folderIdsToUpdate } })
       let cacheInvalidated = false
       for (const folder of affectedFolders) {
-        if (folder.name.toLowerCase().startsWith('random files')) {
+        if (folder.name.toLowerCase() === 'random files') {
           const remainingDocs = await DocumentRepository.countByFilter({ folder: folder._id })
           const remainingFolders = await FolderRepository.countByFilter({ parentFolder: folder._id })
           if (remainingDocs === 0 && remainingFolders === 0) {

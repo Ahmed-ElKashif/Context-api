@@ -1,15 +1,7 @@
-import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { ChatPromptTemplate } from '@langchain/core/prompts'
 import { z } from 'zod'
 import { AppError } from '../../../core/errors/AppError'
-
-// ─── Module-level default (production) ──────────────────────────────────────
-const defaultSynthesizerModel = new ChatOpenAI({
-  model: 'gpt-4o-mini',
-  temperature: 0.3,
-  maxTokens: 400  // Hard ceiling — keeps the synthesis concise and scannable
-})
 
 const SynthesisSchema = z.object({
   title: z.string().describe('A catchy, executive title. MUST be in the primary language of the documents (e.g. Arabic if the summaries are Arabic).'),

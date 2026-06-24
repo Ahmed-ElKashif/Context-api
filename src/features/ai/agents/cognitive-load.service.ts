@@ -1,4 +1,3 @@
-import { ChatOpenAI } from '@langchain/openai'
 import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { Runnable } from '@langchain/core/runnables'
 import { z } from 'zod'
@@ -17,16 +16,6 @@ const CognitiveLoadSchema = z.object({
 })
 
 export type CognitiveLoadResult = z.infer<typeof CognitiveLoadSchema>
-
-// ─── Module-level default (production) ──────────────────────────────────────
-// Base model instantiated once. .withStructuredOutput() wraps it into a Runnable.
-const defaultBaseModel = new ChatOpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  model: 'gpt-4o-mini',
-  temperature: 0.1
-})
-
-const defaultAnalyzerModel = defaultBaseModel.withStructuredOutput(CognitiveLoadSchema)
 
 export class CognitiveLoadService {
   constructor(private readonly model: Runnable) {}

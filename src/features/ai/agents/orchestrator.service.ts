@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { ChatOpenAI } from '@langchain/openai'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { HumanMessage, SystemMessage } from '@langchain/core/messages'
 import { DocumentLanguage } from '../../../core/utils/language-detector'
@@ -12,15 +11,6 @@ export interface DocumentMetadata {
   summary: string
   tags: string[]
 }
-
-// ─── Module-level default (production) ──────────────────────────────────────
-// Instantiated ONCE per process — not inside a method.
-// ModelRegistry.initialize() will call OrchestratorService.init() to override this.
-const defaultOrchestratorModel = new ChatOpenAI({
-  model: 'gpt-4o-mini',
-  temperature: 0.2,
-  maxTokens: 1000
-})
 
 export class OrchestratorService {
   constructor(private readonly model: BaseChatModel) {}

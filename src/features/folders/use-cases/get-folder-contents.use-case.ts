@@ -38,20 +38,41 @@ export class GetFolderContentsUseCase {
       }
     }
 
-    const folderFilter: any = { user: userId, parentFolder: targetFolderId }
-    const docFilter: any = { user: userId, folder: targetFolderId }
+    const folderFilter: any = { user: userId }
+    const docFilter: any = { user: userId }
 
-    if (search) {
-      const regex = new RegExp(search, 'i')
-      folderFilter.name = regex
-      docFilter.title = regex
-    }
+    const isSearchMode = !!search || !!tags
 
-    if (tags) {
-      const tagsArray = tags.split(',').map((t) => t.trim())
-      if (tagsArray.length > 0) {
-        docFilter.tags = { $in: tagsArray }
+    if (isSearchMode) {
+      if (search) {
+        const regex = new RegExp(search, 'i')
+        folderFilter.name = regex
+        docFilter.title = regex
       }
+
+      if (tags) {
+        const tagsArray = tags.split(',').map((t) => t.trim())
+        if (tagsArray.length > 0) {
+          docFilter.tags = { $in: tagsArray }
+          // Folders don't have tags, so we shouldn't return any folders when filtering by tag.
+          folderFilter._id = null
+        }
+      }
+
+      if (!isRoot && currentFolder) {
+         const escapedPath = currentFolder.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+         const pathRegex = new RegExp(`^${escapedPath}/`, 'i')
+         const descendantFolders = await FolderRepository.findByFilter({ user: userId, path: pathRegex })
+         const descendantFolderIds = descendantFolders.map((f: any) => f._id)
+         
+         docFilter.folder = { $in: [currentFolder._id, ...descendantFolderIds] }
+         if (folderFilter._id !== null) {
+           folderFilter._id = { $in: descendantFolderIds }
+         }
+      }
+    } else {
+      folderFilter.parentFolder = targetFolderId
+      docFilter.folder = targetFolderId
     }
 
     const sortObject: any = { [sortBy]: sortOrder }
