@@ -13,9 +13,9 @@ export const bulkDeleteDocuments = async (
     const userId = req.user?._id?.toString()
     if (!userId) return next(new AppError('Unauthorized', 401))
 
-    const { documentIds } = req.body
+    const { ids } = req.body
 
-    const result = await DocumentService.bulkDelete(userId, documentIds)
+    const result = await DocumentService.bulkDelete(userId, ids)
 
     FolderCacheService.invalidateUser(userId)
 

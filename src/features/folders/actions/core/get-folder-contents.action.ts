@@ -18,7 +18,7 @@ export const getFolderContents = async (
     const targetFolderId = isRoot ? null : folderId
 
     const page = parseInt(req.query.page as string, 10) || 1
-    const limit = parseInt(req.query.limit as string, 10) || 10
+    const limit = parseInt(req.query.limit as string, 10) || 50
     const skip = (page - 1) * limit
 
     const search = req.query.search as string
