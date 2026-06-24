@@ -37,7 +37,19 @@ app.set('trust proxy', 1)
 // Implement CORS (Cross-Origin Resource Sharing)
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173', // Only allow your frontend to talk to this API
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like Electron, mobile apps, Postman)
+      if (!origin) return callback(null, true)
+      
+      const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173'
+      
+      // Allow the configured frontend URL, file:// origins (Electron), and localhost (dev)
+      if (origin === allowedOrigin || origin.startsWith('file://') || origin.startsWith('app://') || origin.startsWith('http://localhost:')) {
+        return callback(null, true)
+      }
+      
+      callback(new Error('Not allowed by CORS'))
+    },
     credentials: true, // Allow cookies/tokens to be sent
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-Id', 'client-type']

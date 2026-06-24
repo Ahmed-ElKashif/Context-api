@@ -98,6 +98,7 @@ export class DocumentService {
     if (updateData.cognitiveLoad !== undefined) updatePayload.cognitiveLoad = updateData.cognitiveLoad
     if (updateData.semanticPath !== undefined) updatePayload.semanticPath = updateData.semanticPath
     if (updateData.originalClientPath !== undefined) updatePayload.originalClientPath = updateData.originalClientPath
+    if (updateData.folder !== undefined) updatePayload.folder = updateData.folder
 
     if (Object.keys(updatePayload).length === 0) {
       return await DocumentRepository.findByIdAndUser(docId, userId)
