@@ -49,7 +49,12 @@ class ItiGatewayChatModel extends BaseChatModel {
   _llmType(): string { return 'iti-gateway' }
 
   private get _baseUrl(): string {
-    return (process.env.ITI_BASE_URL || 'http://apiaccess.iti.net.eg/student').replace(/\/$/, '')
+    const raw = process.env.ITI_BASE_URL || 'http://apiaccess.iti.net.eg'
+    try {
+      return new URL(raw).origin
+    } catch {
+      return raw.replace(/\/$/, '')
+    }
   }
 
   private get _apiKey(): string {
@@ -199,7 +204,12 @@ class ItiGatewayEmbeddings extends Embeddings {
   }
 
   private get _baseUrl(): string {
-    return (process.env.ITI_BASE_URL || 'http://apiaccess.iti.net.eg/student').replace(/\/$/, '')
+    const raw = process.env.ITI_BASE_URL || 'http://apiaccess.iti.net.eg'
+    try {
+      return new URL(raw).origin
+    } catch {
+      return raw.replace(/\/$/, '')
+    }
   }
 
   private get _apiKey(): string {

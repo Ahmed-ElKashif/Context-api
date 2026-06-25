@@ -1,4 +1,5 @@
 import { SystemMessage, HumanMessage } from '@langchain/core/messages'
+import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { Runnable } from '@langchain/core/runnables'
 import { z } from 'zod'
 import { DocumentModel } from '../../documents/document.model'
@@ -18,12 +19,10 @@ const CognitiveLoadSchema = z.object({
 export type CognitiveLoadResult = z.infer<typeof CognitiveLoadSchema>
 
 export class CognitiveLoadService {
-  constructor(private readonly model: Runnable) {}
+  constructor(private readonly model: BaseChatModel) {}
 
   /**
    * Evaluates the text and returns structured cognitive load metrics.
-   * Utilizes the DocumentPreviewService to extract a representative sample
-   * (beginning, middle, end) so the AI gets an accurate picture of the full document.
    */
   async evaluateText(
     text: string | undefined, 
@@ -34,7 +33,6 @@ export class CognitiveLoadService {
       return { load: 'Light', score: 1, reason: 'Document is empty or mostly images.' }
     }
 
-    // Cost-Saver & Accuracy Booster: Sample the document intelligently
     const sampleText = DocumentPreviewService.buildPreview(text, fileType, 4000)
 
     const systemMessage = new SystemMessage(`
@@ -63,11 +61,31 @@ export class CognitiveLoadService {
 
     const humanMessage = new HumanMessage(`TEXT SAMPLE:\n\n${sampleText}`)
 
+    const llm = this.model.withStructuredOutput(CognitiveLoadSchema)
+
     try {
-      return (await this.model.invoke([systemMessage, humanMessage])) as CognitiveLoadResult
-    } catch (error) {
-      console.error('[CognitiveLoad] Evaluation failed:', error)
-      return { load: 'Medium', score: 5, reason: 'AI analysis failed; defaulted to Medium.' }
+      return (await llm.invoke([systemMessage, humanMessage], { timeout: 20_000 })) as CognitiveLoadResult
+    } catch (error: any) {
+      console.warn('[CognitiveLoadService] Tool calling failed. Retrying with plain JSON fallback...', error?.message)
+
+      try {
+        const plainSystemMessage = new SystemMessage(
+          systemMessage.content +
+          `\n\nCRITICAL: You must return ONLY a raw JSON object wrapped in a markdown code block (\`\`\`json ... \`\`\`). Do not add any conversational text. The JSON must exactly match this format: {"load": "Light" | "Medium" | "Heavy", "score": number, "reason": "string"}`
+        )
+
+        const fallbackResponse = await this.model.invoke([plainSystemMessage, humanMessage], { timeout: 20_000 })
+        const content = typeof fallbackResponse.content === 'string' ? fallbackResponse.content : ''
+        
+        const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || content.match(/{[\s\S]*}/)
+        if (!jsonMatch) throw new Error('No JSON found in fallback response')
+
+        const parsed = JSON.parse(jsonMatch[1] || jsonMatch[0])
+        return CognitiveLoadSchema.parse(parsed)
+      } catch (fallbackErr) {
+        console.error('[CognitiveLoad] Plain JSON fallback also failed:', fallbackErr)
+        return { load: 'Medium', score: 5, reason: 'AI analysis failed; defaulted to Medium.' }
+      }
     }
   }
 

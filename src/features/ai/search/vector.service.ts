@@ -66,8 +66,11 @@ export class EmbeddingService {
       filter.documentId = { $in: documentIds.map(id => new mongoose.Types.ObjectId(id)) }
     }
 
-    // 1. Parallel Execution
-    const vectorPromise = vectorStore.similaritySearch(query, k * 10, filter)
+    // 1. Parallel Execution with graceful degradation
+    const vectorPromise = vectorStore.similaritySearch(query, k * 10, filter).catch((err) => {
+      console.warn('[EmbeddingService] Vector similarity search failed (likely provider downtime). Gracefully falling back to keyword search only.', err?.message)
+      return [] as Document[]
+    })
     
     const textPromise = collection.aggregate([
       {
@@ -81,7 +84,10 @@ export class EmbeddingService {
       },
       { $match: filter },
       { $limit: k * 2 }
-    ]).toArray()
+    ]).toArray().catch((err) => {
+      console.error('[EmbeddingService] Keyword search failed.', err)
+      return []
+    })
 
     const [vectorResults, textResults] = await Promise.all([vectorPromise, textPromise])
 
