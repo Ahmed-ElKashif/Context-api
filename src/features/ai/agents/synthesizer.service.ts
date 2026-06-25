@@ -28,16 +28,20 @@ export class SynthesizerAgent {
         3. Group logically — never dismiss documents as unrelated.
 
         ═══ OUTPUT CONSTRAINTS ═══
-        - Title: A catchy, executive title in the documents' primary language.
+        - Title: A catchy, executive title.
         - Overview: MUST be under 100 words. Every sentence must carry weight. Cut filler.
         - Key Takeaways: Exactly 3-5 bulleted takeaways highlighting specific synergies.
 
         ═══ LANGUAGE ═══
-        Detect the primary language of the document summaries. Write your ENTIRE output in that same language.
+        DEFAULT language is English.
+        ONLY switch to another language if ALL documents are clearly and exclusively written in the same non-English language (e.g. every summary and every tag is in Arabic).
+        If documents are in mixed languages, or you are uncertain, ALWAYS write in English.
+        NEVER output in Spanish, French, or any other language unless it is the unanimous language of all documents.
 
         ═══ REMINDER ═══
-        Max 100 words overview. 3-5 takeaways. Match documents' language. No filler.`
+        Max 100 words overview. 3-5 takeaways. English by default. No filler.`
       ],
+
       ['human', 'Here is the data for the selected files:\n{documentsData}']
     ])
 
