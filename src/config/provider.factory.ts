@@ -5,9 +5,11 @@ import { HuggingFaceInference } from '@langchain/community/llms/hf'
 import { ChatOllama } from '@langchain/ollama'
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { Embeddings } from '@langchain/core/embeddings'
-import { BaseMessage, AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages'
+import { BaseMessage, AIMessage, SystemMessage } from '@langchain/core/messages'
 import { ChatResult } from '@langchain/core/outputs'
 import { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
+import { JsonOutputParser } from '@langchain/core/output_parsers'
+import { RunnableLambda } from '@langchain/core/runnables'
 import { SupportedProvider } from './providers.config'
 import axios from 'axios'
 
@@ -15,6 +17,14 @@ export interface ModelOptions {
   temperature?: number
   maxTokens?: number
   maxRetries?: number
+  /** Injected fallback model — only consumed by ItiGatewayChatModel. Ignored by all other providers. */
+  fallbackModel?: BaseChatModel
+}
+
+interface ItiModelOptions extends ModelOptions {
+  appendJsonInstruction?: boolean
+  /** Optional BaseChatModel (e.g. Groq) to call when the ITI gateway is unavailable */
+  fallbackModel?: BaseChatModel
 }
 
 // ─── ITI Gateway Chat Model ────────────────────────────────────────────────────
@@ -24,12 +34,16 @@ class ItiGatewayChatModel extends BaseChatModel {
   private modelId: string
   private temperature: number
   private maxTokens: number | undefined
+  private appendJsonInstruction: boolean
+  private fallbackModel: BaseChatModel | undefined
 
-  constructor(modelId: string, opts: ModelOptions = {}) {
+  constructor(modelId: string, opts: ItiModelOptions = {}) {
     super({})
     this.modelId   = modelId
     this.temperature = opts.temperature ?? 0.4
     this.maxTokens   = opts.maxTokens
+    this.appendJsonInstruction = opts.appendJsonInstruction ?? false
+    this.fallbackModel = opts.fallbackModel
   }
 
   _llmType(): string { return 'iti-gateway' }
@@ -71,28 +85,106 @@ class ItiGatewayChatModel extends BaseChatModel {
       ? `${this._baseUrl}/api/v1/student/multimodal-chat`
       : `${this._baseUrl}/api/v1/student/chat`
 
+    const JSON_INSTRUCTION = 'You MUST respond with valid JSON only. No markdown, no code fences, no explanation — just a raw JSON object.'
+
+    // When used via withStructuredOutput(), prepend a JSON-only system instruction
+    // so Claude returns raw JSON without markdown fences or explanation.
+    const effectiveMessages = this.appendJsonInstruction
+      ? [
+          { role: 'system', content: JSON_INSTRUCTION },
+          ...this._buildMessages(messages)
+        ]
+      : this._buildMessages(messages)
+
     const payload: Record<string, unknown> = {
       model:       this.modelId,
-      messages:    this._buildMessages(messages),
+      messages:    effectiveMessages,
       temperature: this.temperature,
     }
     if (this.maxTokens) payload.max_tokens = this.maxTokens
 
-    const response = await axios.post(endpoint, payload, {
-      headers: {
-        Authorization: `Bearer ${this._apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      timeout: 120_000,
-    })
+    try {
+      const response = await axios.post(endpoint, payload, {
+        headers: {
+          Authorization: `Bearer ${this._apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        timeout: 120_000,
+      })
 
-    // ITI gateway returns OpenAI-shaped response
-    const choice = response.data.choices?.[0]
-    const text   = choice?.message?.content ?? ''
-    return {
-      generations: [{ text, message: new AIMessage(text) }],
-      llmOutput:   { usage: response.data.usage },
+      // ITI gateway returns OpenAI-shaped response
+      const choice = response.data.choices?.[0]
+      const text   = choice?.message?.content ?? ''
+      return {
+        generations: [{ text, message: new AIMessage(text) }],
+        llmOutput:   { usage: response.data.usage },
+      }
+    } catch (ititError: any) {
+      // ─── Groq fallback for plain .invoke() calls (chat, streaming, etc.) ────────────
+      // For withStructuredOutput() calls, fallback is handled at the chain level
+      // (see withStructuredOutput override) so we never reach here from those.
+      if (this.fallbackModel) {
+        const status = ititError?.response?.status
+        console.warn(`[ITI Gateway] Primary call failed (HTTP ${status ?? 'timeout'}) → Groq fallback activated.`)
+        // Inject JSON instruction for Groq too when in structured-output mode
+        const fallbackMessages = this.appendJsonInstruction
+          ? [new SystemMessage(JSON_INSTRUCTION), ...messages]
+          : messages
+        const aiMsg = await this.fallbackModel.invoke(fallbackMessages)
+        const text  = typeof aiMsg.content === 'string' ? aiMsg.content : JSON.stringify(aiMsg.content)
+        return {
+          generations: [{ text, message: aiMsg }],
+          llmOutput:   {},
+        }
+      }
+      throw ititError
     }
+  }
+
+  /**
+   * withStructuredOutput for ITI gateway.
+   *
+   * Strategy:
+   *  - Primary: Create a JSON-mode ITI model + JsonOutputParser (prompt-injection approach)
+   *  - Fallback: If ITI fails, delegate to Groq's NATIVE withStructuredOutput (tool-calling)
+   *    Groq's tool-calling guarantees the exact Zod schema is respected — no wrong key names.
+   *
+   * The returned Runnable behaves identically to a native withStructuredOutput result.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  override withStructuredOutput<RunOutput extends Record<string, any>>(
+    schema: unknown,
+    options?: unknown
+  ): any {
+    // ─ ITI chain: JSON-instruction model + parser ─────────────────────────────────
+    // Set fallbackModel=undefined: for structured output we handle fallback at
+    // the chain level below so _generate() never fires its own fallback path here.
+    const itiJsonModel = new ItiGatewayChatModel(this.modelId, {
+      temperature: this.temperature,
+      maxTokens:   this.maxTokens,
+      appendJsonInstruction: true,
+      fallbackModel: undefined,
+    })
+    const itiChain = itiJsonModel.pipe(new JsonOutputParser<RunOutput>())
+
+    if (!this.fallbackModel) return itiChain
+
+    // ─ Groq fallback chain: native withStructuredOutput (tool-calling) ─────────
+    // ChatGroq.withStructuredOutput uses function-calling → schema is always exact.
+    const groqChain = this.fallbackModel.withStructuredOutput(schema as any, options as any)
+
+    // ─ Resilient chain: try ITI, then Groq ──────────────────────────────────
+    return new RunnableLambda({
+      func: async (input: any) => {
+        try {
+          return await itiChain.invoke(input)
+        } catch (err: any) {
+          const status = err?.response?.status
+          console.warn(`[ITI wSO] ITI failed (HTTP ${status ?? 'error'}) → Groq withStructuredOutput fallback.`)
+          return await groqChain.invoke(input)
+        }
+      }
+    })
   }
 }
 
@@ -155,10 +247,14 @@ export class ProviderFactory {
     modelId: string,
     options: ModelOptions = {}
   ): BaseChatModel {
+    // Pull out fallbackModel before spreading into provider constructors.
+    // Only ItiGatewayChatModel uses it — other providers would throw on unknown props.
+    const { fallbackModel, ...providerOptions } = options
+
     switch (provider) {
       case 'iti-gateway':
         // ITI SBG custom gateway — single sbg_ key, non-standard REST endpoints
-        return new ItiGatewayChatModel(modelId, options)
+        return new ItiGatewayChatModel(modelId, { ...providerOptions, fallbackModel })
 
       case 'bedrock':
         return new ChatBedrockConverse({
@@ -168,28 +264,28 @@ export class ProviderFactory {
             accessKeyId:     process.env.AWS_ACCESS_KEY_ID!,
             secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
           },
-          ...options,
+          ...providerOptions,
         })
 
       case 'openai':
         return new ChatOpenAI({
           model: modelId,
           apiKey: process.env.OPENAI_API_KEY,
-          ...options,
+          ...providerOptions,
         })
 
       case 'groq':
         return new ChatGroq({
           model: modelId,
           apiKey: process.env.GROQ_API_KEY,
-          ...options,
+          ...providerOptions,
         })
 
       case 'huggingface':
         return new HuggingFaceInference({
           model: modelId,
           apiKey: process.env.HUGGINGFACE_API_KEY,
-          ...options,
+          ...providerOptions,
         }) as unknown as BaseChatModel
 
       case 'ollama':
@@ -197,7 +293,7 @@ export class ProviderFactory {
         return new ChatOllama({
           model: modelId,
           baseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
-          ...options,
+          ...providerOptions,
         })
 
       case 'openai-compatible':
@@ -206,7 +302,7 @@ export class ProviderFactory {
           model: modelId,
           apiKey: process.env.OPENAI_COMPATIBLE_API_KEY,
           configuration: { baseURL: process.env.OPENAI_COMPATIBLE_BASE_URL },
-          ...options,
+          ...providerOptions,
         })
 
       default:
