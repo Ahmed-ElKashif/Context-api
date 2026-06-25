@@ -7,6 +7,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
+    "railway:start": "npm run build && npm start",
     "test": "jest",
     "test:ai": "jest --testPathPatterns=features/ai",
     "test:documents": "jest --testPathPatterns=features/documents",
