@@ -1,5 +1,6 @@
 import { AI_MODELS, AI_PROVIDERS } from './providers.config'
 import { ProviderFactory } from './provider.factory'
+import { BaseChatModel } from '@langchain/core/language_models/chat_models'
 import { CohereClient } from 'cohere-ai'
 import { OrchestratorService } from '../features/ai/agents/orchestrator.service'
 import { SynthesizerAgent } from '../features/ai/agents/synthesizer.service'
@@ -38,35 +39,52 @@ export class ModelRegistry {
   static prettifyAgentService: PrettifyAgentService
 
   static initialize(): void {
+    // ─── Primary ITI models ────────────────────────────────────────────────────
     const fastModel    = ProviderFactory.createChatModel(AI_PROVIDERS.FAST,          AI_MODELS.FAST,          { temperature: 0.3 })
     const defaultModel = ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT,       AI_MODELS.DEFAULT,       { temperature: 0.4 })
     const powerModel   = ProviderFactory.createChatModel(AI_PROVIDERS.POWERFUL,      AI_MODELS.POWERFUL,      { temperature: 0.3 })
     const visionModel  = ProviderFactory.createChatModel(AI_PROVIDERS.VISION,        AI_MODELS.VISION,        { temperature: 0.1, maxRetries: 1 })
     const budgetVision = ProviderFactory.createChatModel(AI_PROVIDERS.BUDGET_VISION, AI_MODELS.BUDGET_VISION, { temperature: 0.1, maxRetries: 2 })
 
-    this.orchestratorService     = new OrchestratorService(fastModel)
-    this.synthesizerAgent        = new SynthesizerAgent(fastModel)
-    this.cognitiveLoadService    = new CognitiveLoadService(fastModel)
-    this.folderOrganizerService  = new FolderOrganizerService(fastModel)
+    // ─── Groq fallbacks (activated when ITI budget runs out or gateway is down) ─
+    const groqFast    = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_FAST,     { temperature: 0.3 })
+    const groqDefault = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_DEFAULT,  { temperature: 0.4 })
+    const groqPower   = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_POWERFUL, { temperature: 0.3 })
+
+    // ─── Resilient models: ITI primary → Groq fallback ────────────────────────
+    // Cast to BaseChatModel: RunnableWithFallbacks is a behavioral superset at runtime.
+    const resilientFast    = fastModel.withFallbacks([groqFast])    as unknown as BaseChatModel
+    const resilientDefault = defaultModel.withFallbacks([groqDefault]) as unknown as BaseChatModel
+    const resilientPower   = powerModel.withFallbacks([groqPower])   as unknown as BaseChatModel
+    const resilientVision  = visionModel.withFallbacks([groqDefault]) as unknown as BaseChatModel
+    const resilientBudget  = budgetVision.withFallbacks([groqFast])  as unknown as BaseChatModel
+
+    this.orchestratorService     = new OrchestratorService(resilientFast)
+    this.synthesizerAgent        = new SynthesizerAgent(resilientFast)
+    this.cognitiveLoadService    = new CognitiveLoadService(resilientFast)
+    this.folderOrganizerService  = new FolderOrganizerService(resilientFast)
     this.folderProposerService   = new FolderProposerService(
       ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1 })
+        .withFallbacks([groqDefault]) as unknown as BaseChatModel
     )
     this.prettifyAgentService    = new PrettifyAgentService(
       ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1, maxTokens: 4096 })
+        .withFallbacks([groqDefault]) as unknown as BaseChatModel
     )
-    this.documentChatService     = new DocumentChatService(defaultModel.withFallbacks([fastModel]))
-    this.comparisonService       = new ComparisonService(defaultModel.withFallbacks([fastModel]))
-    this.visualCortexService     = new VisualCortexService(visionModel, budgetVision)
-    this.deepThinkerService      = new DeepThinkerService(powerModel, defaultModel, fastModel)
+    this.documentChatService     = new DocumentChatService(resilientDefault)
+    this.comparisonService       = new ComparisonService(resilientDefault)
+    this.visualCortexService     = new VisualCortexService(resilientVision, resilientBudget)
+    this.deepThinkerService      = new DeepThinkerService(resilientPower, resilientDefault, resilientFast)
 
     this.embeddingService        = new EmbeddingService(
       ProviderFactory.createEmbeddings(AI_PROVIDERS.EMBEDDING, AI_MODELS.EMBEDDING),
       new CohereClient({ token: process.env.COHERE_API_KEY })
     )
 
-    console.log('[ModelRegistry] ✅ All AI models initialized successfully.')
-    console.log(`  FAST     -> ${AI_PROVIDERS.FAST}/${AI_MODELS.FAST}`)
-    console.log(`  DEFAULT  -> ${AI_PROVIDERS.DEFAULT}/${AI_MODELS.DEFAULT}`)
-    console.log(`  POWERFUL -> ${AI_PROVIDERS.POWERFUL}/${AI_MODELS.POWERFUL}`)
+    console.log('[ModelRegistry] ✅ All AI models initialized with Groq fallbacks.')
+    console.log(`  FAST     -> ${AI_PROVIDERS.FAST}/${AI_MODELS.FAST} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_FAST}`)
+    console.log(`  DEFAULT  -> ${AI_PROVIDERS.DEFAULT}/${AI_MODELS.DEFAULT} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_DEFAULT}`)
+    console.log(`  POWERFUL -> ${AI_PROVIDERS.POWERFUL}/${AI_MODELS.POWERFUL} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_POWERFUL}`)
   }
+
 }
