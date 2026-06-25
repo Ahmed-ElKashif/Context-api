@@ -1,6 +1,19 @@
 import { DocumentModel } from '../../documents/document.model'
 import { AppError } from '../../../core/errors/AppError'
 import { ModelRegistry } from '../../../config/models.registry'
+import { detectDocumentLanguage } from '../../../core/utils/language-detector'
+
+/**
+ * Helper: compute Jaccard similarity between two tag arrays.
+ */
+function jaccardSimilarity(tagsA: string[] = [], tagsB: string[] = []): number {
+  if (!tagsA.length && !tagsB.length) return 0
+  const setA = new Set(tagsA.map(t => t.toLowerCase().trim()))
+  const setB = new Set(tagsB.map(t => t.toLowerCase().trim()))
+  const intersection = new Set([...setA].filter(x => setB.has(x)))
+  const union = new Set([...setA, ...setB])
+  return intersection.size / union.size
+}
 
 /**
  * @description Owns the business logic layer for bulk document synthesis.
@@ -10,6 +23,7 @@ import { ModelRegistry } from '../../../config/models.registry'
  *  - Fetching and validating the selected documents from the DB
  *  - Formatting the lightweight metadata payload for the agent
  *  - Short-circuiting single-document requests (no LLM call needed)
+ *  - Relevance filtering based on tags
  *
  * The actual LLM call is delegated to `SynthesizerAgent.generateBulkSummary()`.
  */
@@ -56,6 +70,47 @@ export class SynthesisService {
       return documents[0].summary || 'No summary available for this document.'
     }
 
+    // --- Relevance Guard ---
+    let docsToSynthesize = documents
+    let warningMsg = ''
+
+    if (documents.length > 1) {
+      const similarities = new Map<string, number>()
+      for (const doc of documents) {
+        let totalSim = 0
+        for (const otherDoc of documents) {
+          if (doc._id.toString() !== otherDoc._id.toString()) {
+            totalSim += jaccardSimilarity(doc.tags, otherDoc.tags)
+          }
+        }
+        similarities.set(doc._id.toString(), totalSim / (documents.length - 1))
+      }
+
+      const avgSimilarity = Array.from(similarities.values()).reduce((a, b) => a + b, 0) / documents.length
+
+      // Thresholds for relevance
+      const RELEVANCE_THRESHOLD = 0.08
+      const OUTLIER_THRESHOLD = 0.02
+
+      if (avgSimilarity < RELEVANCE_THRESHOLD) {
+        throw new AppError(
+          'The selected documents appear to be unrelated. Please select documents that share a common topic or domain.',
+          400
+        )
+      }
+
+      // Filter outliers
+      docsToSynthesize = documents.filter(doc => (similarities.get(doc._id.toString()) || 0) >= OUTLIER_THRESHOLD)
+
+      if (docsToSynthesize.length < documents.length) {
+        warningMsg = `(Excluded ${documents.length - docsToSynthesize.length} outlier document(s) from synthesis.)\n\n`
+      }
+
+      if (docsToSynthesize.length === 1) {
+        return warningMsg + (docsToSynthesize[0].summary || 'No summary available for this document.')
+      }
+    }
+
     // 2. Format the lightweight metadata payload (zero raw text — highly token-efficient).
     //
     // Safety caps:
@@ -66,7 +121,7 @@ export class SynthesisService {
     const PER_SUMMARY_CAP = 1_500
     const PAYLOAD_CAP = 60_000
 
-    const formattedData = documents
+    const formattedData = docsToSynthesize
       .map((doc, index) => {
         const summary = doc.summary || 'No summary available.'
         const safeSummary =
@@ -98,10 +153,15 @@ export class SynthesisService {
       )
     }
 
-    // 3. Delegate to the LangChain Synthesizer Agent
+    // 3. Detect dominant language across all summaries
+    const combinedSummaries = docsToSynthesize.map(doc => doc.summary || '').join('\n')
+    const detectedLanguage = detectDocumentLanguage(combinedSummaries)
+
+    // 4. Delegate to the LangChain Synthesizer Agent
     console.log(
-      `[Synthesizer] Synthesizing ${documents.length} documents (payload: ${safePayload.length.toLocaleString()} chars)...`
+      `[Synthesizer] Synthesizing ${docsToSynthesize.length} documents (payload: ${safePayload.length.toLocaleString()} chars, language: ${detectedLanguage})...`
     )
-    return await ModelRegistry.synthesizerAgent.generateBulkSummary(safePayload)
+    const result = await ModelRegistry.synthesizerAgent.generateBulkSummary(safePayload, detectedLanguage)
+    return warningMsg + result
   }
 }

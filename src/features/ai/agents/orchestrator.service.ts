@@ -94,15 +94,45 @@ export class OrchestratorService {
         // ⏱️ 30s deadline: single structured output call.
         { timeout: 30_000 }
       )
-    } catch (error) {
-      console.error('[OrchestratorService] Critical failure during model invocation:', error)
-      throw new Error('Orchestrator execution failed.')
-    }
+      
+      return {
+        type: response.type || 'TextSnippet',
+        summary: response.summary || 'Summary could not be generated.',
+        tags: response.tags && response.tags.length > 0 ? response.tags : ['Uncategorized']
+      }
+    } catch (error: any) {
+      console.warn('[OrchestratorService] Tool calling failed. Retrying with plain JSON fallback...', error?.message)
 
-    return {
-      type: response.type || 'TextSnippet',
-      summary: response.summary || 'Summary could not be generated.',
-      tags: response.tags && response.tags.length > 0 ? response.tags : ['Uncategorized']
+      try {
+        const plainSystemMessage = new SystemMessage(
+          systemPrompt.content +
+          `\n\nCRITICAL: You must return ONLY a raw JSON object wrapped in a markdown code block (\`\`\`json ... \`\`\`). Do not add any conversational text. The JSON must exactly match this format: {"type": "PDF" | "Word" | "Image" | "TextSnippet" | "Excel", "summary": "string", "tags": ["string"]}`
+        )
+
+        const fallbackResponse = await this.model.invoke(
+          [
+            plainSystemMessage,
+            new HumanMessage(`Analyze the following document text:\n\n${textPreview}`)
+          ],
+          { timeout: 30_000 }
+        )
+        const content = typeof fallbackResponse.content === 'string' ? fallbackResponse.content : ''
+        
+        const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || content.match(/{[\s\S]*}/)
+        if (!jsonMatch) throw new Error('No JSON found in fallback response')
+
+        const parsed = JSON.parse(jsonMatch[1] || jsonMatch[0])
+        const validated = OrchestratorService.OrchestratorOutputSchema.parse(parsed)
+        
+        return {
+          type: validated.type || 'TextSnippet',
+          summary: validated.summary || 'Summary could not be generated.',
+          tags: validated.tags && validated.tags.length > 0 ? validated.tags : ['Uncategorized']
+        }
+      } catch (fallbackErr) {
+        console.error('[OrchestratorService] Plain JSON fallback also failed:', fallbackErr)
+        throw new Error('Orchestrator execution failed.')
+      }
     }
   }
 }

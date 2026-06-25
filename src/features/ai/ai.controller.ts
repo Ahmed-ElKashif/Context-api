@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../core/errors/AppError'
 import { AIService } from './ai.service'
 import { estimateTokens } from '../../core/services/token-budget.service'
-
+import { AI_MODELS } from '../../config/providers.config'
 /**
  * @description AI Controller — HTTP parsing and response formatting only.
  * Each handler sets res.locals.aiMeta after its service call so that:
@@ -84,7 +84,7 @@ export const generateSemanticStructure = async (
     // Estimate tokens: document titles + summaries + system prompt overhead
     const inputText = JSON.stringify(documents)
     res.locals.aiMeta = {
-      model: 'gpt-4o-mini',
+      model: AI_MODELS.FAST,
       tokensUsed: estimateTokens(inputText) + 800, // +800 system prompt overhead
       operation: 'organize-folder'
     }
@@ -154,7 +154,7 @@ export const searchDocuments = async (
 
     // Semantic search uses embeddings — estimate query tokens
     res.locals.aiMeta = {
-      model: 'text-embedding-3-small',
+      model: AI_MODELS.EMBEDDING,
       tokensUsed: estimateTokens(query),
       operation: 'semantic-search'
     }
@@ -223,7 +223,7 @@ export const synthesizeDocuments = async (
     // Estimate: average summary ~200 chars × documentCount + system prompt
     const estimatedInputChars = documentIds.length * 800 // summary + tags per doc
     res.locals.aiMeta = {
-      model: 'gpt-4o-mini',
+      model: AI_MODELS.FAST,
       tokensUsed: estimateTokens(String(estimatedInputChars)) + 600,
       operation: 'synthesize'
     }

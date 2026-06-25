@@ -13,7 +13,7 @@ export const getAllDocuments = async (
     if (!userId) return next(new AppError('Unauthorized', 401))
 
     const page = parseInt(req.query.page as string, 10) || 1
-    const limit = parseInt(req.query.limit as string, 10) || 10
+    const limit = parseInt(req.query.limit as string, 10) || 1000
     const skip = (page - 1) * limit
     const sortBy = (req.query.sortBy as string) || 'createdAt'
     const sortOrder = req.query.sortOrder === 'asc' ? 1 : -1
@@ -36,6 +36,8 @@ export const getAllDocuments = async (
       sortBy,
       sortOrder
     )
+
+    console.log(`[DEBUG GET_ALL_DOCUMENTS] limit: ${limit}, count: ${documents.length}, total: ${totalDocuments}`);
 
     res.status(200).json({
       success: true,
