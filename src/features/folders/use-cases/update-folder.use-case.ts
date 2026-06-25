@@ -10,10 +10,6 @@ export class UpdateFolderUseCase {
     const folder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!folder) return { error: 'Folder not found.' }
     
-    if (folder.isAIGenerated || folder.name.toLowerCase() === 'random files') {
-      return { error: 'System and AI generated folders cannot be renamed.' }
-    }
-
     // If only color is updated, update it and return early
     if (updateData.color && !updateData.name) {
       const updatedFolder = await FolderRepository.updateById(folderId, { 
@@ -21,6 +17,10 @@ export class UpdateFolderUseCase {
         updatedAt: new Date()
       })
       return { folder: updatedFolder || undefined }
+    }
+
+    if (folder.isAIGenerated || folder.name.toLowerCase() === 'random files') {
+      return { error: 'System and AI generated folders cannot be renamed.' }
     }
 
     if (!updateData.name) {
