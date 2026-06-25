@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { DocumentModel } from '../../documents/document.model'
+import { Document as LangDocument } from '@langchain/core/documents'
 import { EmbeddingService } from './vector.service'
 import { ModelRegistry } from '../../../config/models.registry'
 
@@ -23,30 +24,25 @@ export class SearchService {
    * @returns      An array of up to 5 unique, hydrated search results.
    */
   static async semanticSearch(userId: string, query: string) {
-    const vectorStore = ModelRegistry.embeddingService.getVectorStore()
-
     console.log(`[Global Search] Scanning vector space for user ${userId}...`)
 
-    // 1. Over-fetch: 15 chunks ensures diversity even with duplicate documents
+    // 1. Over-fetch: k*10 inside hybridSearch ensures a rich pool for the reranker
     const rawResults = await ModelRegistry.embeddingService.hybridSearch(query, userId, 15)
 
     if (rawResults.length === 0) return []
 
     // 2. Deduplicate: keep only the highest-scoring chunk per document.
-    //    Results are already sorted by score descending, so the first occurrence wins.
-    const uniqueResults = []
+    //    Results are already sorted by RRF score descending, so first occurrence wins.
+    const uniqueResults: LangDocument[] = []
     const seenDocIds = new Set<string>()
 
     for (const chunk of rawResults) {
       const docId = chunk.metadata.documentId.toString()
-      const score = chunk.metadata.score || 0
-
       if (!seenDocIds.has(docId)) {
         seenDocIds.add(docId)
-        uniqueResults.push([chunk, score] as const)
+        uniqueResults.push(chunk)
       }
-
-      if (uniqueResults.length >= 5) break
+      if (uniqueResults.length >= 15) break
     }
 
     // 3. Hydrate with document metadata from the main collection
@@ -64,21 +60,41 @@ export class SearchService {
       {} as Record<string, any>
     )
 
-    // 4. Map to the frontend response shape
-    return uniqueResults.map(([chunk, score]) => {
-      const docId = chunk.metadata.documentId.toString()
+    // 4. Build title & type maps for the smart reranker
+    const titleMap = new Map<string, string>()
+    const typeMap  = new Map<string, string>()
+    for (const doc of actualDocuments) {
+      const id = doc._id.toString()
+      titleMap.set(id, doc.title    || '')
+      typeMap.set(id,  doc.fileType || '')
+    }
+
+    // 5. Re-rank with structured document format + Cohere relevance score
+    const reRanked = await ModelRegistry.embeddingService.reRankChunks(
+      query,
+      uniqueResults,
+      5,
+      titleMap,
+      typeMap
+    )
+
+    // 6. Map to the frontend response shape — use Cohere relevanceScore (0–1) as confidence
+    return reRanked.map((chunk) => {
+      const docId     = chunk.metadata.documentId.toString()
       const parentDoc = docLookup[docId]
+      // Cohere relevanceScore is 0–1; multiply by 100 for percentage display
+      const confidenceScore = Number(((chunk.metadata.relevanceScore ?? 0) * 100).toFixed(1))
 
       return {
         text: chunk.pageContent,
-        // RRF score is typically max 2/60 = 0.0333. Normalize it to 0-100%
-        confidenceScore: Number(Math.min((score / (2 / 60)) * 100, 100).toFixed(1)),
+        confidenceScore,
         documentId: docId,
-        documentTitle: parentDoc?.title || 'Unknown Document',
-        documentType: parentDoc?.fileType || 'Unknown',
-        documentUrl: parentDoc?.cloudinaryUrl || null,
-        chunkIndex: chunk.metadata.chunkIndex
+        documentTitle: parentDoc?.title      || 'Unknown Document',
+        documentType:  parentDoc?.fileType   || 'Unknown',
+        documentUrl:   parentDoc?.cloudinaryUrl || null,
+        chunkIndex:    chunk.metadata.chunkIndex
       }
     })
   }
+
 }

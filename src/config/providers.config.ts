@@ -44,4 +44,11 @@ export const AI_MODELS = {
   BUDGET_VISION: process.env.BUDGET_VISION_MODEL || 'global.amazon.nova-2-lite-v1:0',
   EMBEDDING:     process.env.EMBEDDING_MODEL     || 'amazon.nova-2-multimodal-embeddings-v1:0',
   RERANK:        process.env.RERANK_MODEL        || 'us.cohere.embed-v4:0',
+
+  // ─── Groq Fallbacks — activated when ITI gateway is unavailable ───────────────
+  // Uses existing GROQ_API_KEY — no new secret needed
+  GROQ_FALLBACK_FAST:     process.env.GROQ_FALLBACK_FAST_MODEL     || 'llama-3.1-8b-instant',
+  GROQ_FALLBACK_DEFAULT:  process.env.GROQ_FALLBACK_DEFAULT_MODEL  || 'llama-3.3-70b-versatile',
+  GROQ_FALLBACK_POWERFUL: process.env.GROQ_FALLBACK_POWERFUL_MODEL || 'llama-3.3-70b-versatile',
 } as const
+

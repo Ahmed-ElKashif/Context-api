@@ -67,7 +67,7 @@ export class EmbeddingService {
     }
 
     // 1. Parallel Execution
-    const vectorPromise = vectorStore.similaritySearch(query, k * 2, filter)
+    const vectorPromise = vectorStore.similaritySearch(query, k * 10, filter)
     
     const textPromise = collection.aggregate([
       {
@@ -133,13 +133,35 @@ export class EmbeddingService {
 
   /**
    * Enterprise RAG Enhancement: Re-ranks over-fetched chunks using Cohere Rerank 3.5.
-   * This drastically improves accuracy by filtering out chunks that share keywords but lack semantic relevance.
+   *
+   * Improvements over naive reranking:
+   *  1. Structured input — injects document title + type as a prefix so exact-name
+   *     queries score higher than chunks that merely share keywords.
+   *  2. Real Cohere score — attaches the 0–1 relevanceScore to chunk metadata so
+   *     the API can return a meaningful confidence value instead of RRF rank noise.
    */
-  public async reRankChunks(query: string, chunks: Document[], topK: number = 5): Promise<Document[]> {
+  public async reRankChunks(
+    query: string,
+    chunks: Document[],
+    topK: number = 5,
+    titleMap?: Map<string, string>,  // documentId → title
+    typeMap?: Map<string, string>    // documentId → fileType
+  ): Promise<Document[]> {
     if (!chunks || chunks.length === 0) return []
-    if (chunks.length <= topK) return chunks // No need to rank if we have fewer chunks than topK
+    if (chunks.length <= topK) return chunks
 
-    const documents = chunks.map(c => c.pageContent)
+    // Build structured documents: "Title: {title}\nType: {type}\nContent: {text}"
+    // When maps are not provided (e.g. per-document chat), falls back to raw chunk text.
+    const documents = chunks.map(c => {
+      const docId = c.metadata.documentId?.toString()
+      const title = titleMap?.get(docId) || ''
+      const type  = typeMap?.get(docId)  || ''
+
+      if (title) {
+        return `Title: ${title}\nType: ${type}\nContent: ${c.pageContent}`
+      }
+      return c.pageContent
+    })
 
     try {
       const response = await this.cohere.rerank({
@@ -153,11 +175,15 @@ export class EmbeddingService {
         return chunks.slice(0, topK)
       }
 
-      // Map valid indices back to chunks
+      // Map valid indices back to original chunks and attach Cohere's relevance score
       const reRankedChunks = response.results
         .filter(r => r.index >= 0 && r.index < chunks.length)
-        .map(r => chunks[r.index])
-      
+        .map(r => {
+          const chunk = chunks[r.index]
+          chunk.metadata.relevanceScore = r.relevanceScore ?? 0
+          return chunk
+        })
+
       return reRankedChunks.length > 0 ? reRankedChunks : chunks.slice(0, topK)
     } catch (err) {
       console.warn('[EmbeddingService] Re-ranking failed, falling back to original hybrid search order.', err)
