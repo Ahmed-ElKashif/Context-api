@@ -34,23 +34,31 @@ app.set('trust proxy', 1)
 // 🛡️ 1. SECURITY MIDDLEWARES
 // ==========================================
 
-// Implement CORS (Cross-Origin Resource Sharing)
+const ALLOWED_ORIGINS: string[] = [
+  process.env.FRONTEND_URL,          // Primary: injected via Railway env var
+  'https://context-mvp-front.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:3000',
+].filter(Boolean) as string[]        // Strips undefined if FRONTEND_URL is not set
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like Electron, mobile apps, Postman)
+      // Allow no-origin requests (Electron, mobile apps, Postman, curl)
       if (!origin) return callback(null, true)
-      
-      const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173' || 'https://context-mvp-front.vercel.app/' || 'https://context-mvp-front.vercel.app'
-      
-      // Allow the configured frontend URL, file:// origins (Electron), and localhost (dev)
-      if (origin === allowedOrigin || origin.startsWith('file://') || origin.startsWith('app://') || origin.startsWith('http://localhost:')) {
+
+      if (
+        ALLOWED_ORIGINS.includes(origin) ||
+        origin.startsWith('file://') ||
+        origin.startsWith('app://') ||
+        origin.startsWith('http://localhost:')
+      ) {
         return callback(null, true)
       }
-      
-      callback(new Error('Not allowed by CORS'))
+
+      callback(new Error(`CORS: Origin '${origin}' is not allowed.`))
     },
-    credentials: true, // Allow cookies/tokens to be sent
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-Id', 'client-type']
   })
