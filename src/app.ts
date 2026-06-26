@@ -41,7 +41,7 @@ app.use(
       // Allow requests with no origin (like Electron, mobile apps, Postman)
       if (!origin) return callback(null, true)
       
-      const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173' || https://context-mvp-front.vercel.app/ || https://context-mvp-front.vercel.app
+      const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:5173' || 'https://context-mvp-front.vercel.app/' || 'https://context-mvp-front.vercel.app'
       
       // Allow the configured frontend URL, file:// origins (Electron), and localhost (dev)
       if (origin === allowedOrigin || origin.startsWith('file://') || origin.startsWith('app://') || origin.startsWith('http://localhost:')) {
