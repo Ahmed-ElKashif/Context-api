@@ -10,6 +10,7 @@ import { ChatResult } from '@langchain/core/outputs'
 import { CallbackManagerForLLMRun } from '@langchain/core/callbacks/manager'
 import { JsonOutputParser } from '@langchain/core/output_parsers'
 import { RunnableLambda } from '@langchain/core/runnables'
+import { GoogleGenerativeAIEmbeddings } from '@langchain/google-genai'
 import { SupportedProvider } from './providers.config'
 import axios from 'axios'
 
@@ -19,6 +20,8 @@ export interface ModelOptions {
   maxRetries?: number
   /** Injected fallback model — only consumed by ItiGatewayChatModel. Ignored by all other providers. */
   fallbackModel?: BaseChatModel
+  /** Injected fallback embedding model - only consumed by ItiGatewayEmbeddings. */
+  fallbackEmbeddings?: Embeddings
 }
 
 interface ItiModelOptions extends ModelOptions {
@@ -197,10 +200,12 @@ class ItiGatewayChatModel extends BaseChatModel {
 // Thin adapter for ITI's /api/v1/student/embed endpoint.
 class ItiGatewayEmbeddings extends Embeddings {
   private modelId: string
+  private fallbackEmbeddings?: Embeddings
 
-  constructor(modelId: string) {
+  constructor(modelId: string, opts: ModelOptions = {}) {
     super({})
     this.modelId = modelId
+    this.fallbackEmbeddings = opts.fallbackEmbeddings
   }
 
   private get _baseUrl(): string {
@@ -217,19 +222,31 @@ class ItiGatewayEmbeddings extends Embeddings {
   }
 
   private async _embed(inputs: string[]): Promise<number[][]> {
-    const response = await axios.post(
-      `${this._baseUrl}/api/v1/student/embed`,
-      { model: this.modelId, input: inputs },
-      {
-        headers: {
-          Authorization: `Bearer ${this._apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        timeout: 60_000,
+    try {
+      const promises = inputs.map(async (text) => {
+        const response = await axios.post(
+          `${this._baseUrl}/api/v1/student/embed`,
+          { model_id: this.modelId, texts: [text] },
+          {
+            headers: {
+              Authorization: `Bearer ${this._apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            timeout: 60_000,
+          }
+        )
+        // OpenAI-shaped: { data: [{ embedding: number[] }] }
+        return (response.data.data as Array<{ embedding: number[] }>)[0].embedding
+      })
+      return await Promise.all(promises)
+    } catch (error: any) {
+      if (this.fallbackEmbeddings) {
+        const status = error?.response?.status
+        console.warn(`[ITI Gateway] Primary embedding call failed (HTTP ${status ?? 'timeout'}) → Fallback activated.`)
+        return this.fallbackEmbeddings.embedDocuments(inputs)
       }
-    )
-    // OpenAI-shaped: { data: [{ embedding: number[] }] }
-    return (response.data.data as Array<{ embedding: number[] }>).map((d) => d.embedding)
+      throw error
+    }
   }
 
   async embedDocuments(texts: string[]): Promise<number[][]> {
@@ -322,10 +339,12 @@ export class ProviderFactory {
     }
   }
 
-  static createEmbeddings(provider: SupportedProvider, modelId: string): Embeddings {
+  static createEmbeddings(provider: SupportedProvider | 'google-genai', modelId: string, options: ModelOptions = {}): Embeddings {
+    const { fallbackEmbeddings, ...providerOptions } = options
+
     switch (provider) {
       case 'iti-gateway':
-        return new ItiGatewayEmbeddings(modelId)
+        return new ItiGatewayEmbeddings(modelId, { ...providerOptions, fallbackEmbeddings })
 
       case 'bedrock':
         return new BedrockEmbeddings({
@@ -345,6 +364,12 @@ export class ProviderFactory {
           configuration: provider === 'openai-compatible'
             ? { baseURL: process.env.OPENAI_COMPATIBLE_BASE_URL }
             : undefined,
+        })
+
+      case 'google-genai':
+        return new GoogleGenerativeAIEmbeddings({
+          model: modelId,
+          apiKey: process.env.GEMINI_API_KEY,
         })
 
       default:

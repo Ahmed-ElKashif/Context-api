@@ -1,10 +1,12 @@
 import dotenv from 'dotenv'
+const env = dotenv.config().parsed
+
 import mongoose from 'mongoose'
 import { ModelRegistry } from '../config/models.registry'
 import { EmbeddingService } from '../features/ai/search/vector.service'
 
 // 1. Strict pattern for environment variable access
-const env = dotenv.config().parsed
+// (Moved to top of file)
 
 if (!env || !env.MONGO_URI || !env.OPENAI_API_KEY) {
   console.error('[Test Suite] Missing required environment variables in .env')
