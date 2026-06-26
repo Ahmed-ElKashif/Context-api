@@ -31,6 +31,7 @@ export class ModelRegistry {
     const groqFast    = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_FAST,     { temperature: 0.3 })
     const groqDefault = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_DEFAULT,  { temperature: 0.4 })
     const groqPower   = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_POWERFUL, { temperature: 0.3 })
+    const groqVision  = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_VISION,   { temperature: 0.1 })
 
     // ITI models with Groq baked in as fallbackModel
     // ItiGatewayChatModel._generate() catches ITI errors and falls back to groq.invoke()
@@ -38,8 +39,8 @@ export class ModelRegistry {
     const fastModel    = ProviderFactory.createChatModel(AI_PROVIDERS.FAST,          AI_MODELS.FAST,          { temperature: 0.3, fallbackModel: groqFast    })
     const defaultModel = ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT,       AI_MODELS.DEFAULT,       { temperature: 0.4, fallbackModel: groqDefault })
     const powerModel   = ProviderFactory.createChatModel(AI_PROVIDERS.POWERFUL,      AI_MODELS.POWERFUL,      { temperature: 0.3, fallbackModel: groqPower   })
-    const visionModel  = ProviderFactory.createChatModel(AI_PROVIDERS.VISION,        AI_MODELS.VISION,        { temperature: 0.1, maxRetries: 1, fallbackModel: groqDefault })
-    const budgetVision = ProviderFactory.createChatModel(AI_PROVIDERS.BUDGET_VISION, AI_MODELS.BUDGET_VISION, { temperature: 0.1, maxRetries: 2, fallbackModel: groqFast    })
+    const visionModel  = ProviderFactory.createChatModel(AI_PROVIDERS.VISION,        AI_MODELS.VISION,        { temperature: 0.1, maxRetries: 1, fallbackModel: groqVision })
+    const budgetVision = ProviderFactory.createChatModel(AI_PROVIDERS.BUDGET_VISION, AI_MODELS.BUDGET_VISION, { temperature: 0.1, maxRetries: 2, fallbackModel: groqVision })
 
     this.orchestratorService    = new OrchestratorService(fastModel)
     this.synthesizerAgent       = new SynthesizerAgent(fastModel)
