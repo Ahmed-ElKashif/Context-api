@@ -1,4 +1,4 @@
-﻿import { AI_MODELS, AI_PROVIDERS } from './providers.config'
+import { AI_MODELS, AI_PROVIDERS } from './providers.config'
 import { ProviderFactory } from './provider.factory'
 import { CohereClient } from 'cohere-ai'
 import { OrchestratorService } from '../features/ai/agents/orchestrator.service'
@@ -56,8 +56,10 @@ export class ModelRegistry {
     this.visualCortexService    = new VisualCortexService(visionModel, budgetVision)
     this.deepThinkerService     = new DeepThinkerService(powerModel, defaultModel, fastModel)
 
+    const geminiEmbeddings = ProviderFactory.createEmbeddings('google-genai', 'gemini-embedding-001')
+    
     this.embeddingService       = new EmbeddingService(
-      ProviderFactory.createEmbeddings(AI_PROVIDERS.EMBEDDING, AI_MODELS.EMBEDDING),
+      ProviderFactory.createEmbeddings(AI_PROVIDERS.EMBEDDING, AI_MODELS.EMBEDDING, { fallbackEmbeddings: geminiEmbeddings }),
       new CohereClient({ token: process.env.COHERE_API_KEY })
     )
 

@@ -4,7 +4,7 @@ export interface IDocumentChunk extends Document {
   documentId: mongoose.Types.ObjectId // Links back to the parent PDF
   userId: mongoose.Types.ObjectId // For security (only search their own chunks)
   text: string // The actual paragraph of text
-  embedding: number[] // The 1024-dimensional vector for THIS paragraph (Amazon Nova Multimodal Embeddings)
+  embedding: number[] // The 3072-dimensional vector for THIS paragraph (Gemini Embedding)
 
   chunkIndex: number // Order of the text (e.g., Chunk 1, Chunk 2)
 }
