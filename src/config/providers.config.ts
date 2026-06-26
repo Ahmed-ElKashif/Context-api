@@ -50,5 +50,6 @@ export const AI_MODELS = {
   GROQ_FALLBACK_FAST:     process.env.GROQ_FALLBACK_FAST_MODEL     || 'llama-3.1-8b-instant',
   GROQ_FALLBACK_DEFAULT:  process.env.GROQ_FALLBACK_DEFAULT_MODEL  || 'llama-3.3-70b-versatile',
   GROQ_FALLBACK_POWERFUL: process.env.GROQ_FALLBACK_POWERFUL_MODEL || 'llama-3.3-70b-versatile',
+  GROQ_FALLBACK_VISION:   process.env.GROQ_FALLBACK_VISION_MODEL   || 'llama-3.2-11b-vision-preview',
 } as const
 
