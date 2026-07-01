@@ -103,10 +103,12 @@ router.post('/:id/reanalyze', checkTokenBudget, reanalyzeDocument)
 // 💬 RAG CHAT ROUTES (Scoped to Document ID)
 // ==========================================
 
+import { chatRateLimiter } from '../../core/middlewares/chat-rate-limit.middleware'
+
 // Route: GET /api/documents/:id/chat
 router.get('/:id/chat', getDocumentChatHistory)
 
 // Route: POST /api/documents/:id/chat
-router.post('/:id/chat', checkTokenBudget, chatWithDocument)
+router.post('/:id/chat', chatRateLimiter, checkTokenBudget, chatWithDocument)
 
 export default router

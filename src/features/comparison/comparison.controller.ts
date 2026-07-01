@@ -126,7 +126,9 @@ export const chatWithComparison = async (
     }
 
     // Security: Prompt Injection Guard
-    if (!PromptGuardService.isSafe(message)) {
+    const guardResult = PromptGuardService.isSafe(message)
+    if (!guardResult.safe) {
+      console.warn('[PromptGuard] Blocked:', { userId, reason: guardResult.reason, messageSnippet: message.slice(0, 50) })
       return next(new AppError('I cannot fulfill this request due to security policies.', 400))
     }
 
