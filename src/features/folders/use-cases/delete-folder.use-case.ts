@@ -28,9 +28,6 @@ export class DeleteFolderUseCase {
     const rootFolder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!rootFolder) return { error: 'Folder not found.' }
 
-    if (rootFolder.name.toLowerCase() === 'random files') {
-      return { error: 'Cannot delete the system Random files folder.' }
-    }
 
     const pathStr = rootFolder.path || rootFolder.name || '';
     const escapedPath = pathStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
