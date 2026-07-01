@@ -49,8 +49,10 @@ router.route('/history/:id')
 // 📜 Get Chat History for a specific document pair
 router.get('/:docIdA/:docIdB/chat', getComparisonChatHistory)
 
+import { chatRateLimiter } from '../../core/middlewares/chat-rate-limit.middleware'
+
 // 🤖 Chat with Comparison (Dual-Document RAG)
 // Note: We apply checkTokenBudget here because this triggers an LLM inference
-router.post('/:docIdA/:docIdB/chat', checkTokenBudget, chatWithComparison)
+router.post('/:docIdA/:docIdB/chat', chatRateLimiter, checkTokenBudget, chatWithComparison)
 
 export default router
