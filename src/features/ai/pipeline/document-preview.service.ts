@@ -199,6 +199,10 @@ export class DocumentPreviewService {
       preview += '\n\n'
     }
 
+    if (preview.length > maxChars) {
+      preview = preview.substring(0, maxChars) + '\n\n[... schema truncated due to token budget ...]'
+    }
+
     return preview.trim()
   }
 }

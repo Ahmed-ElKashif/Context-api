@@ -5,7 +5,6 @@ import { FolderRepository } from '../../folders/folder.repository'
 import { configureCloudinary } from '../../../config/cloudinary'
 import streamifier from 'streamifier'
 import { AIService } from '../../ai/ai.service'
-import { AIQueueService } from '../../../core/queue/ai-queue.service'
 import { TokenBudgetService } from '../../../core/services/token-budget.service'
 import crypto from 'crypto'
 import { AppError } from '../../../core/errors/AppError'
@@ -178,8 +177,8 @@ export class UploadService {
 
     // ── Fire-and-forget AI enrichment ─────────────────────────────────────
     if (hasBudget) {
-      AIQueueService.enqueueDocumentAnalysis([snippet._id.toString()]).catch((err) => {
-        console.error('[UploadService] Failed to enqueue TextSnippet to BullMQ:', err)
+      AIService.processPendingDocuments([snippet._id.toString()]).catch((err) => {
+        console.error('[UploadService] Failed to process TextSnippet:', err)
       })
     }
 
@@ -387,11 +386,11 @@ export class UploadService {
       )
     }
 
-    // ── Enqueue documents to BullMQ ───────────────────────────────────────
+    // ── Process documents in background ───────────────────────────────────────
     if (hasBudget && docsToInsert.length > 0) {
       const docIdsToAnalyze = createdDocs.map(doc => doc._id.toString())
-      AIQueueService.enqueueDocumentAnalysis(docIdsToAnalyze).catch(err => {
-        console.error('[UploadService] Failed to enqueue Physical Files to BullMQ:', err)
+      AIService.processPendingDocuments(docIdsToAnalyze).catch(err => {
+        console.error('[UploadService] Failed to process Physical Files:', err)
       })
     }
 

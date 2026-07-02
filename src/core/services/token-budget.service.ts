@@ -141,7 +141,7 @@ export class TokenBudgetService {
           $inc: { tokensUsed, requestCount: 1 },
           $set: { lastUpdated: new Date() }
         },
-        { upsert: true, returnDocument: 'after' }
+        { upsert: true, new: true }
       )
     } catch (error) {
       // Fail silently — recording a missed usage is better than crashing the app

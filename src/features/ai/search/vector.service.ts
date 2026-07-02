@@ -14,7 +14,8 @@ import { ChunkModel } from '../../documents/chunk.model'
 export class EmbeddingService {
   constructor(
     private readonly embeddings: Embeddings,
-    private readonly cohere: CohereClient
+    private readonly cohere: CohereClient,
+    private readonly rerankModel: string = 'rerank-v3.5' // injected from ModelRegistry
   ) {}
 
   /**
@@ -171,7 +172,7 @@ export class EmbeddingService {
 
     try {
       const response = await this.cohere.rerank({
-        model: 'rerank-v3.5',
+        model: this.rerankModel,
         query: query,
         documents: documents,
         topN: topK,

@@ -84,7 +84,7 @@ export const generateSemanticStructure = async (
     // Estimate tokens: document titles + summaries + system prompt overhead
     const inputText = JSON.stringify(documents)
     res.locals.aiMeta = {
-      model: AI_MODELS.FAST,
+      model: AI_MODELS.OPENAI_DEFAULT,
       tokensUsed: estimateTokens(inputText) + 800, // +800 system prompt overhead
       operation: 'organize-folder'
     }
@@ -142,6 +142,9 @@ export const searchDocuments = async (
     const userId = (req as any).user._id.toString()
     const query = req.query.q as string
 
+    // Prevent browser from caching old search results
+    res.setHeader('Cache-Control', 'no-store')
+
     if (!query) {
       res.status(400).json({
         success: false,
@@ -154,7 +157,7 @@ export const searchDocuments = async (
 
     // Semantic search uses embeddings — estimate query tokens
     res.locals.aiMeta = {
-      model: AI_MODELS.EMBEDDING,
+      model: AI_MODELS.OPENAI_EMBEDDING,
       tokensUsed: estimateTokens(query),
       operation: 'semantic-search'
     }
@@ -223,7 +226,7 @@ export const synthesizeDocuments = async (
     // Estimate: average summary ~200 chars × documentCount + system prompt
     const estimatedInputChars = documentIds.length * 800 // summary + tags per doc
     res.locals.aiMeta = {
-      model: AI_MODELS.FAST,
+      model: AI_MODELS.OPENAI_DEFAULT,
       tokensUsed: estimateTokens(String(estimatedInputChars)) + 600,
       operation: 'synthesize'
     }

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../../../core/errors/AppError'
 import { DocumentModel } from '../../document.model'
 import { ModelRegistry } from '../../../../config/models.registry'
+import { AI_MODELS } from '../../../../config/providers.config'
 import { estimateTokens } from '../../../../core/services/token-budget.service'
 import { PromptGuardService } from '../../../ai/security/prompt-guard.service'
 
@@ -16,9 +17,17 @@ export const chatWithDocument = async (req: Request, res: Response, next: NextFu
       return next(new AppError('Message is required', 400))
     }
 
+    // Layer 1 — Sync regex guard (instant, zero cost)
     const guardResult = PromptGuardService.isSafe(message)
     if (!guardResult.safe) {
       console.warn('[PromptGuard] Blocked:', { userId, reason: guardResult.reason, messageSnippet: message.slice(0, 50) })
+      return next(new AppError('I cannot fulfill this request due to security policies.', 400))
+    }
+
+    // Layer 2 — Async semantic guard (groqFast, ~200-400ms, fails open on error)
+    const semanticResult = await PromptGuardService.isSafeSemantically(message)
+    if (!semanticResult.safe) {
+      console.warn('[SemanticGuard] Blocked:', { userId, reason: semanticResult.reason, messageSnippet: message.slice(0, 50) })
       return next(new AppError('I cannot fulfill this request due to security policies.', 400))
     }
 
@@ -60,7 +69,7 @@ export const chatWithDocument = async (req: Request, res: Response, next: NextFu
       if (typeof (res as any).flush === 'function') (res as any).flush()
     } finally {
       res.locals.aiMeta = {
-        model: 'gpt-4o-mini',
+        model: AI_MODELS.OPENAI_DEFAULT,
         tokensUsed: estimateTokens(message + fullAiResponse) + 1200,
         operation: 'document-chat'
       }
