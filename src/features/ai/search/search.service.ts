@@ -26,8 +26,11 @@ export class SearchService {
   static async semanticSearch(userId: string, query: string) {
     console.log(`[Global Search] Scanning vector space for user ${userId}...`)
 
+    // Force all search queries to be completely case-insensitive
+    const normalizedQuery = query.toLowerCase()
+
     // 1. Over-fetch: k*10 inside hybridSearch ensures a rich pool for the reranker
-    const rawResults = await ModelRegistry.embeddingService.hybridSearch(query, userId, 15)
+    const rawResults = await ModelRegistry.embeddingService.hybridSearch(normalizedQuery, userId, 15)
 
     if (rawResults.length === 0) return []
 
@@ -69,21 +72,44 @@ export class SearchService {
       typeMap.set(id,  doc.fileType || '')
     }
 
-    // 5. Re-rank with structured document format + Cohere relevance score
-    const reRanked = await ModelRegistry.embeddingService.reRankChunks(
-      query,
-      uniqueResults,
-      5,
-      titleMap,
-      typeMap
-    )
+    // 5. Dynamic Query Routing (The "Notion" Approach)
+    const wordCount = normalizedQuery.trim().split(/\\s+/).length;
+    const isKeywordSearch = wordCount <= 3;
 
-    // 6. Map to the frontend response shape — use Cohere relevanceScore (0–1) as confidence
-    return reRanked.map((chunk) => {
+    let reRanked: LangDocument[];
+
+    if (isKeywordSearch) {
+      // Bypass reranker completely for short queries to guarantee exact keyword matches
+      reRanked = uniqueResults.slice(0, 5);
+    } else {
+      // Use Cohere to re-order the array for complex semantic questions
+      reRanked = await ModelRegistry.embeddingService.reRankChunks(
+        normalizedQuery,
+        uniqueResults,
+        5,
+        titleMap,
+        typeMap
+      );
+    }
+
+    // 6. Decouple Sorting from Display Score
+    // We take the top pure RRF scores and sort them descending to map them to the final array.
+    // Max RRF score is ~1/60 (0.0166). Multiplying by 6000 gives us a nice 99% scale.
+    const topRrfScores = uniqueResults
+      .slice(0, 5)
+      .map(c => c.metadata.score || 0)
+      .sort((a, b) => b - a);
+
+    return reRanked.map((chunk, index) => {
       const docId     = chunk.metadata.documentId.toString()
       const parentDoc = docLookup[docId]
-      // Cohere relevanceScore is 0–1; multiply by 100 for percentage display
-      const confidenceScore = Number(((chunk.metadata.relevanceScore ?? 0) * 100).toFixed(1))
+      
+      const rawRrfScore = topRrfScores[index] || 0;
+      let confidenceScore = Math.ceil(rawRrfScore * 6000);
+      
+      // Clamp to logical boundaries
+      if (confidenceScore > 99) confidenceScore = 99;
+      if (confidenceScore < 1) confidenceScore = 1;
 
       return {
         text: chunk.pageContent,

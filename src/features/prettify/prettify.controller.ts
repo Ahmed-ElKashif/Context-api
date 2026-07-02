@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express'
 import { PrettifyService } from './prettify.service'
 import { estimateTokens } from '../../core/services/token-budget.service'
+import { AI_MODELS } from '../../config/providers.config'
 
-const PRETTIFY_MODEL = 'gpt-4o-mini'
+const PRETTIFY_MODEL = AI_MODELS.OPENAI_DEFAULT
 const SYSTEM_PROMPT_TOKEN_OVERHEAD = 500
 
 export const prettifyDocument = async (

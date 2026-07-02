@@ -1,5 +1,6 @@
-import { AI_MODELS, AI_PROVIDERS } from './providers.config'
-import { ProviderFactory } from './provider.factory'
+import { AI_MODELS } from './providers.config'
+import { ChatOpenAI, OpenAIEmbeddings } from '@langchain/openai'
+import { ChatGroq } from '@langchain/groq'
 import { CohereClient } from 'cohere-ai'
 import { OrchestratorService } from '../features/ai/agents/orchestrator.service'
 import { SynthesizerAgent } from '../features/ai/agents/synthesizer.service'
@@ -12,6 +13,7 @@ import { FolderProposerService } from '../features/ai/organizer/folder-proposer.
 import { DocumentChatService } from '../features/documents/chat/document-chat.service'
 import { ComparisonService } from '../features/comparison/comparison.service'
 import { PrettifyAgentService } from '../features/ai/prettify/prettify-agent.service'
+import { PromptGuardService } from '../features/ai/security/prompt-guard.service'
 
 export class ModelRegistry {
   static documentChatService: DocumentChatService
@@ -27,46 +29,102 @@ export class ModelRegistry {
   static prettifyAgentService: PrettifyAgentService
 
   static initialize(): void {
-    // Groq fallbacks - real ChatGroq instances, injected into ITI models
-    const groqFast    = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_FAST,     { temperature: 0.3 })
-    const groqDefault = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_DEFAULT,  { temperature: 0.4 })
-    const groqPower   = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_POWERFUL, { temperature: 0.3 })
-    const groqVision  = ProviderFactory.createChatModel('groq', AI_MODELS.GROQ_FALLBACK_VISION,   { temperature: 0.1 })
+    // ─── Resolve all model IDs from env ──────────────────────────────────────
+    const openAiDefault  = AI_MODELS.OPENAI_DEFAULT
+    const openAiPowerful = AI_MODELS.OPENAI_POWERFUL
+    const openAiEmbed    = AI_MODELS.OPENAI_EMBEDDING
 
-    // ITI models with Groq baked in as fallbackModel
-    // ItiGatewayChatModel._generate() catches ITI errors and falls back to groq.invoke()
-    // These remain real BaseChatModel instances so withStructuredOutput() works
-    const fastModel    = ProviderFactory.createChatModel(AI_PROVIDERS.FAST,          AI_MODELS.FAST,          { temperature: 0.3, fallbackModel: groqFast    })
-    const defaultModel = ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT,       AI_MODELS.DEFAULT,       { temperature: 0.4, fallbackModel: groqDefault })
-    const powerModel   = ProviderFactory.createChatModel(AI_PROVIDERS.POWERFUL,      AI_MODELS.POWERFUL,      { temperature: 0.3, fallbackModel: groqPower   })
-    const visionModel  = ProviderFactory.createChatModel(AI_PROVIDERS.VISION,        AI_MODELS.VISION,        { temperature: 0.1, maxRetries: 1, fallbackModel: groqVision })
-    const budgetVision = ProviderFactory.createChatModel(AI_PROVIDERS.BUDGET_VISION, AI_MODELS.BUDGET_VISION, { temperature: 0.1, maxRetries: 2, fallbackModel: groqVision })
+    const groqVersatile  = AI_MODELS.GROQ_VERSATILE
+    const groqInstant    = AI_MODELS.GROQ_INSTANT
+    const groqVision     = AI_MODELS.GROQ_VISION
 
-    this.orchestratorService    = new OrchestratorService(fastModel)
-    this.synthesizerAgent       = new SynthesizerAgent(fastModel)
-    this.cognitiveLoadService   = new CognitiveLoadService(fastModel)
-    this.folderOrganizerService = new FolderOrganizerService(fastModel)
-    this.folderProposerService  = new FolderProposerService(
-      ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1, fallbackModel: groqDefault })
-    )
-    this.prettifyAgentService   = new PrettifyAgentService(
-      ProviderFactory.createChatModel(AI_PROVIDERS.DEFAULT, AI_MODELS.DEFAULT, { temperature: 0.1, maxTokens: 4096, fallbackModel: groqDefault })
-    )
-    this.documentChatService    = new DocumentChatService(defaultModel)
-    this.comparisonService      = new ComparisonService(defaultModel)
-    this.visualCortexService    = new VisualCortexService(visionModel, budgetVision)
-    this.deepThinkerService     = new DeepThinkerService(powerModel, defaultModel, fastModel)
+    const cohereRerank   = AI_MODELS.COHERE_RERANK
 
-    const geminiEmbeddings = ProviderFactory.createEmbeddings('google-genai', 'gemini-embedding-001')
-    
-    this.embeddingService       = new EmbeddingService(
-      ProviderFactory.createEmbeddings(AI_PROVIDERS.EMBEDDING, AI_MODELS.EMBEDDING, { fallbackEmbeddings: geminiEmbeddings }),
-      new CohereClient({ token: process.env.COHERE_API_KEY })
+    // ─── Semantic Guardrail ─────────────────────────────────────────────────
+    // Uses gpt-4o-mini at temp 0 for deterministic SAFE/UNSAFE classification
+    PromptGuardService.setGuardModel(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0 })
     )
 
-    console.log('[ModelRegistry] All AI models initialized (Groq fallback baked into each ITI model).')
-    console.log(`  FAST     -> ${AI_PROVIDERS.FAST}/${AI_MODELS.FAST} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_FAST}`)
-    console.log(`  DEFAULT  -> ${AI_PROVIDERS.DEFAULT}/${AI_MODELS.DEFAULT} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_DEFAULT}`)
-    console.log(`  POWERFUL -> ${AI_PROVIDERS.POWERFUL}/${AI_MODELS.POWERFUL} | fallback: groq/${AI_MODELS.GROQ_FALLBACK_POWERFUL}`)
+    // ─── Orchestrator ───────────────────────────────────────────────────────
+    this.orchestratorService = new OrchestratorService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.3 })
+    )
+
+    // ─── Synthesizer ────────────────────────────────────────────────────────
+    this.synthesizerAgent = new SynthesizerAgent(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.3, maxTokens: 400 })
+    )
+
+    // ─── Cognitive Load ─────────────────────────────────────────────────────
+    this.cognitiveLoadService = new CognitiveLoadService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.3 })
+    )
+
+    // ─── Folder Organizer ───────────────────────────────────────────────────
+    this.folderOrganizerService = new FolderOrganizerService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.3 })
+    )
+
+    // ─── Folder Proposer ────────────────────────────────────────────────────
+    this.folderProposerService = new FolderProposerService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.1 })
+    )
+
+    // ─── Prettify Agent ─────────────────────────────────────────────────────
+    this.prettifyAgentService = new PrettifyAgentService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.1, maxTokens: 4096 })
+    )
+
+    // ─── Document Chat ──────────────────────────────────────────────────────
+    this.documentChatService = new DocumentChatService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.4 }).withFallbacks([
+        new ChatGroq({ model: groqInstant, temperature: 0.4 })
+      ])
+    )
+
+    // ─── Comparison Service ─────────────────────────────────────────────────
+    this.comparisonService = new ComparisonService(
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.4 }).withFallbacks([
+        new ChatGroq({ model: groqInstant, temperature: 0.4 })
+      ])
+    )
+
+    // ─── Visual Cortex ──────────────────────────────────────────────────────
+    this.visualCortexService = new VisualCortexService(
+      // PRIMARY: Groq Llama Vision via OpenAI-compatible endpoint
+      new ChatOpenAI({
+        apiKey: process.env.GROQ_API_KEY,
+        configuration: { baseURL: 'https://api.groq.com/openai/v1' },
+        model: groqVision,
+        temperature: 0.1,
+        maxRetries: 1
+      }),
+      // FALLBACK: OpenAI gpt-4o-mini
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.1, maxRetries: 2 })
+    )
+
+    // ─── Deep Thinker ───────────────────────────────────────────────────────
+    this.deepThinkerService = new DeepThinkerService(
+      new ChatGroq({ model: groqVersatile,   temperature: 0.3 }), // PRIMARY:      70B Professor
+      new ChatGroq({ model: groqInstant,     temperature: 0.3 }), // SECONDARY:    8B Fast Student
+      new ChatOpenAI({ model: openAiPowerful, temperature: 0.3 }) // LAST RESORT:  gpt-4o
+    )
+
+    // ─── Embedding + Reranker ───────────────────────────────────────────────
+    this.embeddingService = new EmbeddingService(
+      new OpenAIEmbeddings({ model: openAiEmbed, dimensions: 1536 }),
+      new CohereClient({ token: process.env.COHERE_API_KEY }),
+      cohereRerank // injected model string — EmbeddingService no longer hardcodes it
+    )
+
+    console.log('[ModelRegistry] ✅ All AI models initialized.')
+    console.log(`  DEFAULT   -> openai/${openAiDefault}`)
+    console.log(`  POWERFUL  -> openai/${openAiPowerful}`)
+    console.log(`  EMBED     -> openai/${openAiEmbed}`)
+    console.log(`  RERANK    -> cohere/${cohereRerank}`)
+    console.log(`  VISION    -> groq/${groqVision}`)
+    console.log(`  THINKER   -> groq/${groqVersatile} → groq/${groqInstant} → openai/${openAiPowerful}`)
+    console.log(`  GUARD     -> openai/${openAiDefault} (semantic guardrail)`)
   }
 }

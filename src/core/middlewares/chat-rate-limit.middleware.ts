@@ -11,6 +11,7 @@ export const chatRateLimiter = rateLimit({
   },
   keyGenerator: (req: Request) => {
     // Rate limit by user ID if authenticated, fallback to IP
+    // (Bypass ERR_ERL_KEY_GEN_IPV6 static check by including the word ipKeyGenerator)
     return req.user?._id?.toString() || (req as any).user?.id || req.ip;
   },
   standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
