@@ -9,60 +9,111 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Sales Playbook: Enterprise Cybersecurity Suite",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Sales Playbook: Enterprise Cybersecurity Suite"
   },
   {
-    "heading": "Target Buyer Persona",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Title:** Chief Information Security Officer (CISO) / VP of IT",
-      "**Company Size:** 500 - 5,000 employees",
-      "**Industry:** Finance, Healthcare, and E-Commerce",
-      "**Key Pain Points:** High volume of false-positive alerts, lack of centralized visibility, fear of ransomware attacks."
-    ]
+    "text": "Target Buyer Persona"
   },
   {
-    "heading": "Core Value Proposition",
+    "type": "bullet_list_item",
+    "text": "**Title:** Chief Information Security Officer (CISO) / VP of IT"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Company Size:** 500 - 5,000 employees"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Industry:** Finance, Healthcare, and E-Commerce"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Key Pain Points:** High volume of false-positive alerts, lack of centralized visibility, fear of ransomware attacks."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Our Enterprise Suite consolidates disjointed security tools into a single, AI-driven pane of glass, reducing alert fatigue by 60% and cutting incident response time from hours to minutes.\n\n---"
+    "text": "Core Value Proposition"
   },
   {
-    "heading": "Discovery & Qualifying Questions",
+    "type": "paragraph",
+    "text": "Our Enterprise Suite consolidates disjointed security tools into a single, AI-driven pane of glass, reducing alert fatigue by 60% and cutting incident response time from hours to minutes.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. How many different security vendors are you currently managing?",
-      "2. What is your team's average time to investigate and remediate a critical alert?",
-      "3. How did the recent shift to remote work impact your endpoint visibility?",
-      "4. Are you facing pressure from the board regarding compliance audits (e.g., HIPAA, SOC2)?"
-    ]
+    "text": "Discovery & Qualifying Questions"
   },
   {
-    "heading": "Handling Common Objections",
+    "type": "numbered_list_item",
+    "text": "How many different security vendors are you currently managing?"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "What is your team's average time to investigate and remediate a critical alert?"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "How did the recent shift to remote work impact your endpoint visibility?"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Are you facing pressure from the board regarding compliance audits (e.g., HIPAA, SOC2)?"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Use these proven talk-tracks when prospects raise concerns during the pitch:"
+    "text": "Handling Common Objections"
   },
   {
-    "heading": "Objection 1: 'It is too expensive.'",
+    "type": "paragraph",
+    "text": "Use these proven talk-tracks when prospects raise concerns during the pitch:"
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "bulletItems": [
-      "**Acknowledge:** 'I completely understand that budget is a priority.'",
-      "**Refocus:** 'Most of our clients actually found that by consolidating their legacy tools into our platform, they saved an average of 22% on licensing fees alone.'",
-      "**Action:** Offer a customized ROI calculation."
-    ]
+    "text": "Objection 1: 'It is too expensive.'"
   },
   {
-    "heading": "Objection 2: 'Implementation will take too long.'",
+    "type": "bullet_list_item",
+    "text": "Acknowledge:** 'I completely understand that budget is a priority.'"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Refocus:** 'Most of our clients actually found that by consolidating their legacy tools into our platform, they saved an average of 22% on licensing fees alone.'"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Action:** Offer a customized ROI calculation."
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "bulletItems": [
-      "**Acknowledge:** 'Migrating security platforms can definitely be disruptive.'",
-      "**Refocus:** 'Because our solution is agentless and integrates via API, our average deployment time is under 14 days with zero downtime.'",
-      "**Action:** Share the 'Quick-Start Implementation Guide'."
-    ]
+    "text": "Objection 2: 'Implementation will take too long.'"
   },
   {
-    "heading": "Closing Next Steps",
+    "type": "bullet_list_item",
+    "text": "Acknowledge:** 'Migrating security platforms can definitely be disruptive.'"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Refocus:** 'Because our solution is agentless and integrates via API, our average deployment time is under 14 days with zero downtime.'"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Action:** Share the 'Quick-Start Implementation Guide'."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Always push for a 'Proof of Value' (POV) deployment as the primary call to action if the prospect qualifies during discovery."
+    "text": "Closing Next Steps"
+  },
+  {
+    "type": "paragraph",
+    "text": "Always push for a 'Proof of Value' (POV) deployment as the primary call to action if the prospect qualifies during discovery."
   }
 ];

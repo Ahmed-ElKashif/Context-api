@@ -9,22 +9,40 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "إعداد البرمجيات الوسيطة للمصادقة (Authentication Middleware)",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "إعداد برمجيات المصادقة الوسيطة (Authentication Middleware)"
   },
   {
-    "heading": "نظرة عامة",
+    "type": "heading",
     "level": 2,
-    "content": "ينفذ الكود التالي البرمجيات الوسيطة للتحقق من رمز JWT والمستخدمة عبر واجهة برمجة التطبيقات (API).\n\n---"
+    "text": "نظرة عامة"
   },
   {
-    "heading": "auth.middleware.ts",
-    "level": 2,
-    "content": "\`\`\`typescript\nimport jwt from 'jsonwebtoken';\nimport { Request, Response, NextFunction } from 'express';\n\nexport const protect = (req: Request, res: Response, next: NextFunction) => {\n  const token = req.headers.authorization?.split(' ')[1];\n  if (!token) return res.status(401).json({ error: 'Unauthorized' });\n\n  try {\n    const decoded = jwt.verify(token, process.env.JWT_SECRET!);\n    req.user = decoded;\n    next();\n  } catch (error) {\n    return res.status(401).json({ error: 'Invalid token' });\n  }\n};\n\`\`\`"
+    "type": "paragraph",
+    "text": "يقوم الكود التالي بتنفيذ وسيط التحقق من صحة JWT المستخدم عبر واجهة برمجة التطبيقات."
   },
   {
-    "heading": "سجلات أخطاء الخادم (Server Error Logs)",
+    "type": "divider"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "\`\`\`log\nERROR [2026-06-05 10:15:32]: Connection timeout at database layer.\nStack trace:\n  at Object.connect (/app/node_modules/mongoose/lib/connection.js:123)\n  at /app/src/db.ts:45:12\n\`\`\`"
+    "text": "auth.middleware.ts"
+  },
+  {
+    "type": "code",
+    "language": "typescript",
+    "text": "import jwt from 'jsonwebtoken';\nimport { Request, Response, NextFunction } from 'express';\n\nexport const protect = (req: Request, res: Response, next: NextFunction) => {\n  const token = req.headers.authorization?.split(' ')[1];\n  if (!token) return res.status(401).json({ error: 'Unauthorized' });\n\n  try {\n    const decoded = jwt.verify(token, process.env.JWT_SECRET!);\n    req.user = decoded;\n    next();\n  } catch (error) {\n    return res.status(401).json({ error: 'Invalid token' });\n  }\n};"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "سجلات أخطاء الخادم"
+  },
+  {
+    "type": "code",
+    "language": "log",
+    "text": "ERROR [2026-06-05 10:15:32]: Connection timeout at database layer.\nStack trace:\n  at Object.connect (/app/node_modules/mongoose/lib/connection.js:123)\n  at /app/src/db.ts:45:12"
   }
 ];

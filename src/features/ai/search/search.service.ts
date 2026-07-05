@@ -73,7 +73,7 @@ export class SearchService {
     }
 
     // 5. Dynamic Query Routing (The "Notion" Approach)
-    const wordCount = normalizedQuery.trim().split(/\\s+/).length;
+    const wordCount = normalizedQuery.trim().split(/\s+/).length;
     const isKeywordSearch = wordCount <= 3;
 
     let reRanked: LangDocument[];
@@ -92,24 +92,44 @@ export class SearchService {
       );
     }
 
-    // 6. Decouple Sorting from Display Score
-    // We take the top pure RRF scores and sort them descending to map them to the final array.
-    // Max RRF score is ~1/60 (0.0166). Multiplying by 6000 gives us a nice 99% scale.
-    const topRrfScores = uniqueResults
-      .slice(0, 5)
-      .map(c => c.metadata.score || 0)
-      .sort((a, b) => b - a);
+    // 6. Compute Meaningful Confidence Scores
+    // Keyword path: min-max normalize RRF scores within the result set
+    // Reranked path: use Cohere's calibrated relevanceScore directly
+    const rrfScores = reRanked.map(c => c.metadata.score || 0)
+    const maxRrf = Math.max(...rrfScores)
+    const minRrf = Math.min(...rrfScores)
+    const rrfRange = maxRrf - minRrf
 
-    return reRanked.map((chunk, index) => {
+    return reRanked.map((chunk) => {
       const docId     = chunk.metadata.documentId.toString()
       const parentDoc = docLookup[docId]
-      
-      const rawRrfScore = topRrfScores[index] || 0;
-      let confidenceScore = Math.ceil(rawRrfScore * 6000);
-      
+
+      let confidenceScore: number
+
+      if (!isKeywordSearch && chunk.metadata.relevanceScore != null) {
+        // ── Reranked path: Cohere relevanceScore is a calibrated 0–1 probability ──
+        confidenceScore = Math.round(chunk.metadata.relevanceScore * 100)
+      } else {
+        // ── Keyword path: Min-max normalized RRF + title-match boost ──
+        const rawScore = chunk.metadata.score || 0
+        const normalized = rrfRange > 0 ? (rawScore - minRrf) / rrfRange : 1
+
+        // Title-match boost: if the query is a substring of the document title
+        const docTitle = titleMap.get(docId)?.toLowerCase() || ''
+        const isTitleMatch = normalizedQuery.trim().length > 0
+          && docTitle.includes(normalizedQuery.trim())
+
+        if (isTitleMatch) {
+          // Exact title matches get a 95–99 score floor
+          confidenceScore = Math.round(95 + normalized * 4)
+        } else {
+          // Non-title matches spread across 40–90 based on relative RRF position
+          confidenceScore = Math.round(40 + normalized * 50)
+        }
+      }
+
       // Clamp to logical boundaries
-      if (confidenceScore > 99) confidenceScore = 99;
-      if (confidenceScore < 1) confidenceScore = 1;
+      confidenceScore = Math.max(1, Math.min(99, confidenceScore))
 
       return {
         text: chunk.pageContent,

@@ -9,50 +9,87 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Tokyo Vacation Itinerary",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Tokyo Vacation Itinerary"
   },
   {
-    "heading": "Day 1: Arrival & Check-In (Oct 10)",
-    "level": 2
-  },
-  {
-    "heading": "Flight: ANA Flight 105",
-    "level": 3,
-    "bulletItems": [
-      "**Departure:** SFO at 11:30 AM",
-      "**Arrival:** NRT at 2:00 PM (+1 day)",
-      "**Confirmation:** XYZ987",
-      "**Seat:** 14A"
-    ]
-  },
-  {
-    "heading": "Hotel Check-In",
-    "level": 3,
-    "bulletItems": [
-      "**Hotel:** Shinjuku Granbell Hotel",
-      "**Address:** 2-14-5 Kabukicho, Shinjuku City",
-      "**Check-In Time:** 4:00 PM"
-    ]
-  },
-  {
-    "heading": "Day 2: Exploring Shibuya & Harajuku (Oct 11)",
+    "type": "heading",
     "level": 2,
-    "content": "---\n"
+    "text": "Day 1: Arrival & Check-In (Oct 10)"
   },
   {
-    "heading": "Morning Activity",
+    "type": "heading",
     "level": 3,
-    "content": "Visit the **Meiji Shrine** and walk through **Yoyogi Park**."
+    "text": "Flight: ANA Flight 105"
   },
   {
-    "heading": "Lunch Reservation",
+    "type": "bullet_list_item",
+    "text": "Departure:** SFO at 11:30 AM"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Arrival:** NRT at 2:00 PM (+1 day)"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Confirmation:** XYZ987"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Seat:** 14A"
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "bulletItems": [
-      "**Restaurant:** Ichiran Ramen Shibuya",
-      "**Time:** 1:00 PM",
-      "**Note:** Expect a line, no formal reservations taken."
-    ]
+    "text": "Hotel Check-In"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Hotel:** Shinjuku Granbell Hotel"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Address:** 2-14-5 Kabukicho, Shinjuku City"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Check-In Time:** 4:00 PM"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Day 2: Exploring Shibuya & Harajuku (Oct 11)"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Morning Activity"
+  },
+  {
+    "type": "paragraph",
+    "text": "Visit the **Meiji Shrine** and walk through **Yoyogi Park**."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Lunch Reservation"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Restaurant:** Ichiran Ramen Shibuya"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Time:** 1:00 PM"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Note:** Expect a line, no formal reservations taken."
   }
 ];
 

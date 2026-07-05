@@ -8,40 +8,72 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Weekend To-Do List: Spring Cleaning",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Weekend To-Do List: Spring Cleaning"
   },
   {
-    "heading": "High Priority (Saturday Morning)",
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. [ ] Drop off donations at the local thrift store.",
-      "2. [x] Buy heavy-duty trash bags and cleaning supplies from Home Depot.",
-      "3. [ ] Clean out the refrigerator and discard expired items.",
-      "4. [ ] Vacuum the living room and hallway carpets."
-    ]
+    "text": "High Priority (Saturday Morning)"
   },
   {
-    "heading": "Medium Priority (Saturday Afternoon)",
-    "level": 2,
-    "numberedItems": [
-      "1. [ ] Organize the garage workbench.",
-      "2. [ ] Sweep the driveway and front porch.",
-      "3. [ ] Wash the exterior windows on the first floor."
-    ]
+    "type": "numbered_list_item",
+    "text": "[ ] Drop off donations at the local thrift store."
   },
   {
-    "heading": "Low Priority (Sunday)",
-    "level": 2,
-    "numberedItems": [
-      "1. [ ] Sort through winter clothes and pack them in storage bins.",
-      "2. [ ] Meal prep lunches for the upcoming work week.",
-      "3. [ ] Water the indoor plants."
-    ]
+    "type": "numbered_list_item",
+    "text": "[x] Buy heavy-duty trash bags and cleaning supplies from Home Depot."
   },
   {
-    "heading": "Reminders",
+    "type": "numbered_list_item",
+    "text": "[ ] Clean out the refrigerator and discard expired items."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Vacuum the living room and hallway carpets."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "> Do not forget to call the HVAC technician to schedule the annual AC maintenance before summer begins."
+    "text": "Medium Priority (Saturday Afternoon)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Organize the garage workbench."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Sweep the driveway and front porch."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Wash the exterior windows on the first floor."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Low Priority (Sunday)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Sort through winter clothes and pack them in storage bins."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Meal prep lunches for the upcoming work week."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Water the indoor plants."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Reminders"
+  },
+  {
+    "type": "quote",
+    "text": "Do not forget to call the HVAC technician to schedule the annual AC maintenance before summer begins."
   }
 ];

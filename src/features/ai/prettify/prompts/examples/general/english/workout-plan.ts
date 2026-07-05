@@ -8,38 +8,69 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "4-Day Upper/Lower Split Routine",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "4-Day Upper/Lower Split Routine"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "This plan is designed for hypertrophy, alternating between upper body and lower body focus. Rest times should be 60-90 seconds between sets.\n\n---"
+    "text": "Overview"
   },
   {
-    "heading": "Monday: Upper Body Push/Pull",
-    "level": 2,
-    "numberedItems": [
-      "1. **Barbell Bench Press:** 4 x 8-10 - Focus on slow eccentric motion.",
-      "2. **Lat Pulldown:** 3 x 10-12 - Keep chest up and pull to the upper chest.",
-      "3. **Overhead Dumbbell Press:** 3 x 8-10",
-      "4. **Cable Rows:** 3 x 12 - Squeeze shoulder blades together."
-    ]
+    "type": "paragraph",
+    "text": "This plan is designed for hypertrophy, alternating between upper body and lower body focus. Rest times should be 60-90 seconds between sets.\n\n---"
   },
   {
-    "heading": "Tuesday: Lower Body Strength",
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. **Barbell Back Squat:** 4 x 5-8 - Heavy compound movement.",
-      "2. **Romanian Deadlifts (RDL):** 3 x 10",
-      "3. **Leg Press:** 3 x 12",
-      "4. **Calf Raises:** 4 x 15-20"
-    ]
+    "text": "Monday: Upper Body Push/Pull"
   },
   {
-    "heading": "Wednesday: Active Recovery",
+    "type": "numbered_list_item",
+    "text": "**Barbell Bench Press:** 4 x 8-10 - Focus on slow eccentric motion."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Lat Pulldown:** 3 x 10-12 - Keep chest up and pull to the upper chest."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Overhead Dumbbell Press:** 3 x 8-10"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Cable Rows:** 3 x 12 - Squeeze shoulder blades together."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Light cardio for 30 minutes or mobility work/stretching."
+    "text": "Tuesday: Lower Body Strength"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Barbell Back Squat:** 4 x 5-8 - Heavy compound movement."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Romanian Deadlifts (RDL):** 3 x 10"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Leg Press:** 3 x 12"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Calf Raises:** 4 x 15-20"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Wednesday: Active Recovery"
+  },
+  {
+    "type": "paragraph",
+    "text": "Light cardio for 30 minutes or mobility work/stretching."
   }
 ];
 

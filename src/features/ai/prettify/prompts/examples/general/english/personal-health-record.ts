@@ -9,49 +9,106 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Personal Health Record: Michael Chang",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Personal Health Record: Michael Chang"
   },
   {
-    "heading": "Demographics",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Date of Birth:** September 14, 1985",
-      "**Blood Type:** O-Negative",
-      "**Primary Care Physician:** Dr. Sarah Jenkins (555-0199)"
+    "text": "Demographics"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Date of Birth:** September 14, 1985"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Blood Type:** O-Negative"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Primary Care Physician:** Dr. Sarah Jenkins (555-0199)"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Emergency Contacts"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Primary:** Emily Chang (Wife) - 555-0123"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Secondary:** Robert Chang (Brother) - 555-0124"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Known Allergies"
+  },
+  {
+    "type": "quote",
+    "text": "**SEVERE PENICILLIN ALLERGY:** Causes anaphylaxis. EpiPen is carried at all times."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Latex (Mild skin irritation)."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Pollen / Seasonal allergies."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Current Medications"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Medication",
+      "Dosage",
+      "Frequency",
+      "Reason"
+    ],
+    "rows": [
+      [
+        "Lisinopril",
+        "10mg",
+        "Once daily (Morning)",
+        "Hypertension"
+      ],
+      [
+        "Cetirizine (Zyrtec)",
+        "10mg",
+        "As needed",
+        "Seasonal Allergies"
+      ],
+      [
+        "Multivitamin",
+        "1 tablet",
+        "Once daily",
+        "General health"
+      ]
     ]
   },
   {
-    "heading": "Emergency Contacts",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Primary:** Emily Chang (Wife) - 555-0123",
-      "**Secondary:** Robert Chang (Brother) - 555-0124"
-    ]
+    "text": "Medical History & Major Procedures"
   },
   {
-    "heading": "Known Allergies",
-    "level": 2,
-    "content": "> **SEVERE PENICILLIN ALLERGY:** Causes anaphylaxis. EpiPen is carried at all times."
+    "type": "bullet_list_item",
+    "text": "**2020:** Diagnosed with mild essential hypertension."
   },
   {
-    "bulletItems": [
-      "Latex (Mild skin irritation).",
-      "Pollen / Seasonal allergies."
-    ]
+    "type": "bullet_list_item",
+    "text": "**2015:** Appendectomy (Uncomplicated)."
   },
   {
-    "heading": "Current Medications",
-    "level": 2,
-    "content": "| Medication | Dosage | Frequency | Reason |\n| --- | --- | --- | --- |\n| Lisinopril | 10mg | Once daily (Morning) | Hypertension |\n| Cetirizine (Zyrtec) | 10mg | As needed | Seasonal Allergies |\n| Multivitamin | 1 tablet | Once daily | General health |"
-  },
-  {
-    "heading": "Medical History & Major Procedures",
-    "level": 2,
-    "bulletItems": [
-      "**2020:** Diagnosed with mild essential hypertension.",
-      "**2015:** Appendectomy (Uncomplicated).",
-      "**2008:** Fractured left radius (Snowboarding accident, fully healed)."
-    ]
+    "type": "bullet_list_item",
+    "text": "**2008:** Fractured left radius (Snowboarding accident, fully healed)."
   }
 ];

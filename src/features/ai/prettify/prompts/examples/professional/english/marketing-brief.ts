@@ -9,45 +9,99 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Summer 2027 'Stay Cool' Campaign",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Summer 2027 'Stay Cool' Campaign"
   },
   {
-    "heading": "Executive Summary",
+    "type": "heading",
     "level": 2,
-    "content": "This campaign aims to boost sales of our portable air conditioning units during the peak summer months by targeting young professionals living in urban heat islands.\n\n---"
+    "text": "Executive Summary"
   },
   {
-    "heading": "Target Audience",
+    "type": "paragraph",
+    "text": "This campaign aims to boost sales of our portable air conditioning units during the peak summer months by targeting young professionals living in urban heat islands.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Demographic:** Millennials and Gen Z (Ages 22-35).",
-      "**Geography:** Major metropolitan areas (NYC, LA, Chicago).",
-      "**Psychographics:** Value convenience, smart-home integration, and energy efficiency."
+    "text": "Target Audience"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Demographic:** Millennials and Gen Z (Ages 22-35)."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Geography:** Major metropolitan areas (NYC, LA, Chicago)."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Psychographics:** Value convenience, smart-home integration, and energy efficiency."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Key Messaging"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Beat the heat without breaking the bank."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Smart cooling you can control from your commute."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Whisper-quiet operation for small apartments."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Channels"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Instagram/TikTok:** Influencer partnerships focused on apartment makeovers."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Spotify:** Targeted audio ads during podcasts about urban living."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Google Ads:** Search intent for 'best portable AC 2027'."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Budget Allocation"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Category",
+      "Allocation"
+    ],
+    "rows": [
+      [
+        "Social Media",
+        "$150,000"
+      ],
+      [
+        "Influencer Fees",
+        "$50,000"
+      ],
+      [
+        "Search Ads",
+        "$100,000"
+      ],
+      [
+        "**Total Estimated**",
+        "**$300,000**"
+      ]
     ]
-  },
-  {
-    "heading": "Key Messaging",
-    "level": 2,
-    "bulletItems": [
-      "Beat the heat without breaking the bank.",
-      "Smart cooling you can control from your commute.",
-      "Whisper-quiet operation for small apartments."
-    ]
-  },
-  {
-    "heading": "Channels",
-    "level": 2,
-    "bulletItems": [
-      "**Instagram/TikTok:** Influencer partnerships focused on apartment makeovers.",
-      "**Spotify:** Targeted audio ads during podcasts about urban living.",
-      "**Google Ads:** Search intent for 'best portable AC 2027'."
-    ]
-  },
-  {
-    "heading": "Budget Allocation",
-    "level": 2,
-    "content": "| Category | Allocation |\n| --- | --- |\n| Social Media | $150,000 |\n| Influencer Fees | $50,000 |\n| Search Ads | $100,000 |\n| **Total Estimated** | **$300,000** |"
   }
 ];
 

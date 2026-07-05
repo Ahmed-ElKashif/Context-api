@@ -9,38 +9,69 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "E-Commerce Database Schema",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "E-Commerce Database Schema"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "This schema defines the core tables required for user management and order processing.\n\n---"
+    "text": "Overview"
   },
   {
-    "heading": "Users Table",
-    "level": 2,
-    "bulletItems": [
-      "**id** (\`UUID\`): Primary Key. Unique identifier for the user.",
-      "**email** (\`VARCHAR 255\`): Unique. User's email address.",
-      "**password_hash** (\`VARCHAR 255\`): Bcrypt hashed password.",
-      "**created_at** (\`TIMESTAMP\`): Default \`CURRENT_TIMESTAMP\`."
-    ]
+    "type": "paragraph",
+    "text": "This schema defines the core tables required for user management and order processing.\n\n---"
   },
   {
-    "heading": "Orders Table",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**id** (\`UUID\`): Primary Key.",
-      "**user_id** (\`UUID\`): Foreign Key referencing \`Users.id\`.",
-      "**total_amount** (\`DECIMAL 10,2\`): The total cost of the order.",
-      "**status** (\`ENUM\`): 'PENDING', 'SHIPPED', 'DELIVERED', or 'CANCELLED'."
-    ]
+    "text": "Users Table"
   },
   {
-    "heading": "Relationships",
+    "type": "bullet_list_item",
+    "text": "**id** (`UUID`): Primary Key. Unique identifier for the user."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Email** (`VARCHAR 255`): Unique. User's email address."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**password_hash** (`VARCHAR 255`): Bcrypt hashed password."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Created_at** (`TIMESTAMP`): Default `CURRENT_TIMESTAMP`."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "> **Note:** A User can have many Orders (One-to-Many). An Order belongs to exactly one User."
+    "text": "Orders Table"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**id** (`UUID`): Primary Key."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**user_id** (`UUID`): Foreign Key referencing `Users.id`."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**total_amount** (`DECIMAL 10,2`): The total cost of the order."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**status** (`ENUM`): 'PENDING', 'SHIPPED', 'DELIVERED', or 'CANCELLED'."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Relationships"
+  },
+  {
+    "type": "quote",
+    "text": "**Note:** A User can have many Orders (One-to-Many). An Order belongs to exactly one User."
   }
 ];
 

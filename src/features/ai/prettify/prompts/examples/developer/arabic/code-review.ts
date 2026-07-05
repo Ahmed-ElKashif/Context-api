@@ -7,9 +7,45 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "مراجعة كود: إضافة معالج Webhook الخاص بـ Stripe (#304)", "level": 1 },
-  { "heading": "ملاحظات عامة", "level": 2, "content": "بشكل عام، يبدو المنطق سليماً وتغطية الاختبار ممتازة. ومع ذلك، هناك بعض المشكلات الأمنية الحرجة فيما يتعلق بكيفية التحقق من صحة توقيع الـ webhook والتي يجب معالجتها قبل الدمج." },
-  { "heading": "ملف: src/webhooks/stripe.controller.ts", "level": 2, "content": "> `const event = JSON.parse(req.body);`\n\n**مشكلة رئيسية:** لا يمكنك تحليل (Parse) الجسم قبل التحقق من التوقيع. يتطلب Stripe المخزن المؤقت (Buffer) الأولي غير المحلل لحساب HMAC. إذا قمت بتحليله أولاً، يتغير التنسيق وسيفشل التحقق من التوقيع باستمرار في الإنتاج." },
-  { "heading": "ملف: src/services/subscription.service.ts", "level": 2, "content": "> `await this.db.query(`UPDATE users SET status = '${status}' WHERE id = ${userId}`);`\n\n**خلل أمني:** هذا عرضة لحقن SQL (SQL Injection). يرجى إعادة هيكلة هذا لاستخدام الاستعلامات ذات المعلمات (Parameterized Queries) بدلاً من استيفاء السلسلة النصية." },
-  { "heading": "الحكم النهائي", "level": 2, "content": "**الحالة:** تم طلب تغييرات. يرجى إخطاري بمجرد إصلاح مشكلة المخزن المؤقت الأولي." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "مراجعة كود: إضافة معالج Webhook الخاص بـ Stripe (#304)"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "ملاحظات عامة"
+  },
+  {
+    "type": "paragraph",
+    "text": "بشكل عام، يبدو المنطق سليماً وتغطية الاختبار ممتازة. ومع ذلك، هناك بعض المشكلات الأمنية الحرجة فيما يتعلق بكيفية التحقق من صحة توقيع الـ webhook والتي يجب معالجتها قبل الدمج."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "ملف: src/webhooks/stripe.controller.ts"
+  },
+  {
+    "type": "quote",
+    "text": "`const event = JSON.parse(req.body);`\n\n**مشكلة رئيسية:** لا يمكنك تحليل (Parse) الجسم قبل التحقق من التوقيع. يتطلب Stripe المخزن المؤقت (Buffer) الأولي غير المحلل لحساب HMAC. إذا قمت بتحليله أولاً، يتغير التنسيق وسيفشل التحقق من التوقيع باستمرار في الإنتاج."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "ملف: src/services/subscription.service.ts"
+  },
+  {
+    "type": "quote",
+    "text": "`await this.db.query(`UPDATE users SET status = '${status}' WHERE id = ${userId}`);`\n\n**خلل أمني:** هذا عرضة لحقن SQL (SQL Injection). يرجى إعادة هيكلة هذا لاستخدام الاستعلامات ذات المعلمات (Parameterized Queries) بدلاً من استيفاء السلسلة النصية."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "الحكم النهائي"
+  },
+  {
+    "type": "paragraph",
+    "text": "**الحالة:** تم طلب تغييرات. يرجى إخطاري بمجرد إصلاح مشكلة المخزن المؤقت الأولي."
+  }
 ];

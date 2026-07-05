@@ -9,62 +9,122 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Senior Full-Stack Engineer",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Senior Full-Stack Engineer"
   },
   {
-    "heading": "Position Details",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Department:** Product Development",
-      "**Location:** Remote (US/Canada)",
-      "**Reporting To:** Director of Engineering",
-      "**Employment Type:** Full-Time",
-      "**Salary Range:** $130,000 - $160,000 USD + Equity"
-    ]
+    "text": "Position Details"
   },
   {
-    "heading": "Role Overview",
-    "level": 2,
-    "content": "We are seeking a highly experienced Senior Full-Stack Engineer to lead the architectural design and implementation of our next-generation cloud logistics platform. You will play a critical role in scaling our microservices and mentoring junior developers.\n\n---"
+    "type": "bullet_list_item",
+    "text": "Department:** Product Development"
   },
   {
-    "heading": "Key Responsibilities",
-    "level": 2,
-    "bulletItems": [
-      "Design, build, and maintain scalable, high-performance Node.js backend services and React frontend applications.",
-      "Lead technical code reviews and establish engineering best practices for the team.",
-      "Collaborate with Product Managers and UI/UX designers to translate requirements into technical specifications.",
-      "Optimize database queries (PostgreSQL/MongoDB) to reduce API latency by 30%."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Location:** Remote (US/Canada)"
   },
   {
-    "heading": "Required Qualifications",
-    "level": 2,
-    "bulletItems": [
-      "**Experience:** 5+ years of professional software development experience.",
-      "**Core Stack:** Deep expertise in TypeScript, React, Node.js, and Express.",
-      "**Infrastructure:** Proven experience with AWS (EC2, S3, RDS) and Docker containerization.",
-      "**Soft Skills:** Excellent written and verbal communication skills; ability to explain complex technical concepts to non-technical stakeholders."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Reporting To:** Director of Engineering"
   },
   {
-    "heading": "Nice to Have",
-    "level": 2,
-    "bulletItems": [
-      "Familiarity with GraphQL and Apollo Server.",
-      "Prior experience working in the logistics or supply-chain industry.",
-      "Contributions to open-source projects."
-    ]
+    "type": "bullet_list_item",
+    "text": "Employment Type:** Full-Time"
   },
   {
-    "heading": "Benefits & Perks",
+    "type": "bullet_list_item",
+    "text": "**Salary Range:** $130,000 - $160,000 USD + Equity"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "100% employer-paid health, dental, and vision insurance.",
-      "Unlimited Paid Time Off (PTO) with a mandatory minimum of 15 days.",
-      "$1,500 annual home-office stipend.",
-      "401(k) matching up to 5%."
-    ]
+    "text": "Role Overview"
+  },
+  {
+    "type": "paragraph",
+    "text": "We are seeking a highly experienced Senior Full-Stack Engineer to lead the architectural design and implementation of our next-generation cloud logistics platform. You will play a critical role in scaling our microservices and mentoring junior developers.\n\n---"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Key Responsibilities"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Design, build, and maintain scalable, high-performance Node.js backend services and React frontend applications."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Lead technical code reviews and establish engineering best practices for the team."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Collaborate with Product Managers and UI/UX designers to translate requirements into technical specifications."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Optimize database queries (PostgreSQL/MongoDB) to reduce API latency by 30%."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Required Qualifications"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Experience:** 5+ years of professional software development experience."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Core Stack:** Deep expertise in TypeScript, React, Node.js, and Express."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Infrastructure:** Proven experience with AWS (EC2, S3, RDS) and Docker containerization."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Soft Skills:** Excellent written and verbal communication skills; ability to explain complex technical concepts to non-technical stakeholders."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Nice to Have"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Familiarity with GraphQL and Apollo Server."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Prior experience working in the logistics or supply-chain industry."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Contributions to open-source projects."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Benefits & Perks"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "100% employer-paid health, dental, and vision insurance."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Unlimited Paid Time Off (PTO) with a mandatory minimum of 15 days."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "$1,500 annual home-office stipend."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "401(k) matching up to 5%."
   }
 ];
