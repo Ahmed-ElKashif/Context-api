@@ -273,7 +273,7 @@ export const updateComparisonRecord = async (
     const record = await ComparisonRecordModel.findOneAndUpdate(
       { _id: req.params.id, user: userId },
       { customTitle },
-      { new: true }
+      { returnDocument: 'after' }
     )
 
     if (!record) return next(new AppError('Comparison record not found', 404))

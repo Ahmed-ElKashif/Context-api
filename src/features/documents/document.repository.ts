@@ -42,7 +42,7 @@ export class DocumentRepository {
   }
 
   static async updateById(docId: string, updateData: any): Promise<IDocument | null> {
-    return DocumentModel.findByIdAndUpdate(docId, updateData, { new: true })
+    return DocumentModel.findByIdAndUpdate(docId, updateData, { returnDocument: 'after' })
   }
 
   static async deleteById(docId: string): Promise<void> {
@@ -50,7 +50,7 @@ export class DocumentRepository {
   }
 
   static async updateByIdAndUser(docId: string, userId: string, updateData: any): Promise<IDocument | null> {
-    return DocumentModel.findOneAndUpdate({ _id: docId, user: userId }, updateData, { new: true })
+    return DocumentModel.findOneAndUpdate({ _id: docId, user: userId }, updateData, { returnDocument: 'after' })
   }
 
   static async deleteByIdAndUser(docId: string, userId: string): Promise<any> {
