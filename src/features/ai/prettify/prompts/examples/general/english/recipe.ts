@@ -7,58 +7,147 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Classic Spaghetti Carbonara",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Classic Spaghetti Carbonara"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "| Detail | Duration/Amount |\n| --- | --- |\n| **Prep Time** | 15 mins |\n| **Cook Time** | 15 mins |\n| **Total Time** | 30 mins |\n| **Servings** | 4 |\n| **Difficulty** | Easy |"
+    "text": "Overview"
   },
   {
-    "heading": "Equipment Needed",
-    "level": 2,
-    "bulletItems": [
-      "Large pasta pot",
-      "Large skillet or frying pan",
-      "Mixing bowl",
-      "Whisk"
+    "type": "table",
+    "headers": [
+      "Detail",
+      "Duration/Amount"
+    ],
+    "rows": [
+      [
+        "**Prep Time**",
+        "15 mins"
+      ],
+      [
+        "**Cook Time**",
+        "15 mins"
+      ],
+      [
+        "**Total Time**",
+        "30 mins"
+      ],
+      [
+        "**Servings**",
+        "4"
+      ],
+      [
+        "**Difficulty**",
+        "Easy"
+      ]
     ]
   },
   {
-    "heading": "Ingredients",
+    "type": "heading",
     "level": 2,
-    "content": "---\n",
-    "bulletItems": [
-      "400g spaghetti",
-      "200g guanciale or thick-cut pancetta, diced",
-      "4 large fresh eggs",
-      "100g Pecorino Romano, freshly grated",
-      "50g Parmigiano-Reggiano, freshly grated",
-      "Freshly ground black pepper, to taste",
-      "Salt for pasta water"
-    ]
+    "text": "Equipment Needed"
   },
   {
-    "heading": "Instructions",
-    "level": 2,
-    "content": "---\n",
-    "numberedItems": [
-      "1. **Boil Pasta:** Bring a large pot of heavily salted water to a rolling boil. Add pasta and cook until al dente.",
-      "2. **Fry Meat:** While pasta cooks, heat a large skillet over medium heat. Fry the guanciale until crispy and the fat has rendered out (about 5-7 minutes). Remove from heat.",
-      "3. **Prep Sauce:** In a medium bowl, whisk together the eggs, grated cheeses, and a generous amount of black pepper until it forms a thick paste.",
-      "4. **Drain:** Drain the pasta, reserving at least 1 cup of the starchy pasta water.",
-      "5. **Combine:** Immediately toss the hot pasta into the skillet with the guanciale. Stir well to coat the pasta in the fat.",
-      "6. **Emulsify:** Pour the egg and cheese mixture over the pasta. Toss vigorously and continuously, adding small splashes of the reserved pasta water until a creamy, silky sauce forms. *> Note: Do NOT do this over direct heat, or the eggs will scramble.*"
-    ]
+    "type": "bullet_list_item",
+    "text": "Large pasta pot"
   },
   {
-    "heading": "Chef's Tips",
+    "type": "bullet_list_item",
+    "text": "Large skillet or frying pan"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Mixing bowl"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Whisk"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Cream:** Never add cream. Traditional Carbonara gets its creaminess entirely from the emulsion of starchy water, egg, and cheese.",
-      "**Substitutes:** If you cannot find guanciale, thick-cut bacon is an acceptable substitute, though less traditional."
-    ]
+    "text": "Ingredients"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "400g spaghetti"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "200g guanciale or thick-cut pancetta, diced"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "4 large fresh eggs"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "100g Pecorino Romano, freshly grated"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "50g Parmigiano-Reggiano, freshly grated"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Freshly ground black pepper, to taste"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Salt for pasta water"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Instructions"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Boil Pasta:** Bring a large pot of heavily salted water to a rolling boil. Add pasta and cook until al dente."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Fry Meat:** While pasta cooks, heat a large skillet over medium heat. Fry the guanciale until crispy and the fat has rendered out (about 5-7 minutes). Remove from heat."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Prep Sauce:** In a medium bowl, whisk together the eggs, grated cheeses, and a generous amount of black pepper until it forms a thick paste."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Drain:** Drain the pasta, reserving at least 1 cup of the starchy pasta water."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Combine:** Immediately toss the hot pasta into the skillet with the guanciale. Stir well to coat the pasta in the fat."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Emulsify:** Pour the egg and cheese mixture over the pasta. Toss vigorously and continuously, adding small splashes of the reserved pasta water until a creamy, silky sauce forms. *> Note: Do NOT do this over direct heat, or the eggs will scramble.*"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Chef's Tips"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Cream:** Never add cream. Traditional Carbonara gets its creaminess entirely from the emulsion of starchy water, egg, and cheese."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Substitutes:** If you cannot find guanciale, thick-cut bacon is an acceptable substitute, though less traditional."
   }
 ];
 

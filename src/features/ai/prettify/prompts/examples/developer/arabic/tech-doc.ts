@@ -8,56 +8,120 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "وثائق وحدة واجهة برمجة تطبيقات المستخدم (User API)",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "وثائق وحدة واجهة برمجة تطبيقات المستخدم (User API)"
   },
   {
-    "heading": "نظرة عامة",
+    "type": "heading",
     "level": 2,
-    "content": "تتعامل هذه الوحدة مع جميع العمليات المتعلقة بالمستخدمين، بما في ذلك المصادقة، إدارة الملف الشخصي، وتعيين الأدوار. وتستخدم JWT للمصادقة.\n\n---"
+    "text": "نظرة عامة"
   },
   {
-    "heading": "التثبيت",
+    "type": "paragraph",
+    "text": "تتعامل هذه الوحدة مع جميع العمليات المتعلقة بالمستخدمين، بما في ذلك المصادقة، إدارة الملف الشخصي، وتعيين الأدوار. وتستخدم JWT للمصادقة.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. **الاستنساخ:** استنسخ المستودع من GitHub.",
-      "2. **التثبيت:** قم بتشغيل \`npm install\` لجلب التبعيات.",
-      "3. **التكوين:** قم بتعيين \`JWT_SECRET\` في ملف \`.env\` الخاص بك.",
-      "4. **التشغيل:** قم بتشغيل \`npm run dev\` لبدء الخادم المحلي."
+    "text": "التثبيت"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**الاستنساخ:** استنسخ المستودع من GitHub."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**التثبيت:** قم بتشغيل `npm install` لجلب التبعيات."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**التكوين:** قم بتعيين `JWT_SECRET` في ملف `.env` الخاص بك."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**التشغيل:** قم بتشغيل `npm run dev` لبدء الخادم المحلي."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "نقاط نهاية واجهة برمجة التطبيقات (API Endpoints)"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "GET /api/users"
+  },
+  {
+    "type": "paragraph",
+    "text": "يجلب قائمة بجميع المستخدمين النشطين في النظام.\n\n> **ملاحظة:** يتطلب صلاحيات المسؤول (Admin)."
+  },
+  {
+    "type": "heading",
+    "level": 4,
+    "text": "معلمات الاستعلام (Query Parameters)"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "المعلمة",
+      "مطلوب",
+      "الافتراضي",
+      "الوصف"
+    ],
+    "rows": [
+      [
+        "**limit**",
+        "لا",
+        "50",
+        "الحد الأقصى لعدد السجلات المراد إرجاعها."
+      ],
+      [
+        "**offset**",
+        "لا",
+        "0",
+        "إزاحة ترقيم الصفحات (Pagination offset)."
+      ]
     ]
   },
   {
-    "heading": "نقاط نهاية واجهة برمجة التطبيقات (API Endpoints)",
-    "level": 2,
-    "content": "---\n"
-  },
-  {
-    "heading": "GET /api/users",
-    "level": 3,
-    "content": "يجلب قائمة بجميع المستخدمين النشطين في النظام.\n\n> **ملاحظة:** يتطلب صلاحيات المسؤول (Admin)."
-  },
-  {
-    "heading": "معلمات الاستعلام (Query Parameters)",
+    "type": "heading",
     "level": 4,
-    "content": "| المعلمة | مطلوب | الافتراضي | الوصف |\n| --- | --- | --- | --- |\n| **limit** | لا | 50 | الحد الأقصى لعدد السجلات المراد إرجاعها. |\n| **offset** | لا | 0 | إزاحة ترقيم الصفحات (Pagination offset). |"
+    "text": "مثال على الاستجابة"
   },
   {
-    "heading": "مثال على الاستجابة",
-    "level": 4,
-    "content": "تُرجع \`200 OK\` مع مصفوفة JSON تحتوي على كائنات المستخدمين."
+    "type": "paragraph",
+    "text": "تُرجع `200 OK` مع مصفوفة JSON تحتوي على كائنات المستخدمين."
   },
   {
-    "heading": "مقتطف كود",
+    "type": "heading",
     "level": 3,
-    "content": "\`\`\`javascript\nfunction fetchUsers(req, res) {\n  const limit = req.query.limit || 50;\n  const offset = req.query.offset || 0;\n  return db.query('SELECT * FROM users LIMIT ? OFFSET ?', [limit, offset]);\n}\n\`\`\`"
+    "text": "مقتطف كود"
   },
   {
-    "heading": "رموز الأخطاء",
+    "type": "code",
+    "language": "javascript",
+    "text": "function fetchUsers(req, res) {\n  const limit = req.query.limit || 50;\n  const offset = req.query.offset || 0;\n  return db.query('SELECT * FROM users LIMIT ? OFFSET ?', [limit, offset]);\n}"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**401 غير مصرح به (Unauthorized):** رمز JWT مفقود أو غير صالح.",
-      "**403 محظور (Forbidden):** المستخدم ليس لديه صلاحيات المسؤول.",
-      "**500 خطأ خادم داخلي (Internal Server Error):** فشل الاتصال بقاعدة البيانات."
-    ]
+    "text": "رموز الأخطاء"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**401 غير مصرح به (Unauthorized):** رمز JWT مفقود أو غير صالح."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**403 محظور (Forbidden):** المستخدم ليس لديه صلاحيات المسؤول."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**500 خطأ خادم داخلي (Internal Server Error):** فشل الاتصال بقاعدة البيانات."
   }
 ];

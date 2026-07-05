@@ -8,33 +8,109 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Q3 Financial Statement",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Q3 Financial Statement"
   },
   {
-    "heading": "Income Statement",
+    "type": "heading",
     "level": 2,
-    "content": "---\n"
+    "text": "Income Statement"
   },
   {
-    "heading": "Revenue",
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "content": "| Source | Amount |\n| --- | --- |\n| Software Sales | $150,000 |\n| Consulting Services | $45,000 |\n| **Total Revenue** | **$195,000** |"
+    "text": "Revenue"
   },
   {
-    "heading": "Operating Expenses",
+    "type": "table",
+    "headers": [
+      "Source",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Software Sales",
+        "$150,000"
+      ],
+      [
+        "Consulting Services",
+        "$45,000"
+      ],
+      [
+        "**Total Revenue**",
+        "**$195,000**"
+      ]
+    ]
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "content": "| Category | Amount |\n| --- | --- |\n| Marketing & Advertising | $30,000 |\n| Research & Development | $50,000 |\n| General & Administrative | $20,000 |\n| **Total Operating Expenses** | **$100,000** |"
+    "text": "Operating Expenses"
   },
   {
-    "heading": "Profitability",
-    "level": 2,
-    "content": "> *Note: Net income increased by 15% quarter-over-quarter.*\n\n| Metric | Amount |\n| --- | --- |\n| **Gross Profit** | **$195,000** |\n| **Net Income** | **$95,000** |"
+    "type": "table",
+    "headers": [
+      "Category",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Marketing & Advertising",
+        "$30,000"
+      ],
+      [
+        "Research & Development",
+        "$50,000"
+      ],
+      [
+        "General & Administrative",
+        "$20,000"
+      ],
+      [
+        "**Total Operating Expenses**",
+        "**$100,000**"
+      ]
+    ]
   },
   {
-    "heading": "Cash Flow Summary",
+    "type": "heading",
     "level": 2,
-    "content": "| Item | Amount |\n| --- | --- |\n| Cash from Operations | $110,000 |\n| Cash from Investing | -$20,000 |\n| **Net Increase in Cash** | **$90,000** |"
+    "text": "Profitability"
+  },
+  {
+    "type": "quote",
+    "text": "*Note: Net income increased by 15% quarter-over-quarter.*\n\n| Metric | Amount |\n| --- | --- |\n| **Gross Profit** | **$195,000** |\n| **Net Income** | **$95,000** |"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Cash Flow Summary"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Item",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Cash from Operations",
+        "$110,000"
+      ],
+      [
+        "Cash from Investing",
+        "-$20,000"
+      ],
+      [
+        "**Net Increase in Cash**",
+        "**$90,000**"
+      ]
+    ]
   }
 ];
 

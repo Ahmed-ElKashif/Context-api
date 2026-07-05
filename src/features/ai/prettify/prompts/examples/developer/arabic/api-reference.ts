@@ -7,10 +7,60 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "مرجع واجهة برمجة التطبيقات: إنشاء مساحة عمل جديدة", "level": 1 },
-  { "heading": "نقطة النهاية (Endpoint)", "level": 2, "content": "**POST** `/api/v2/workspaces`" },
-  { "heading": "الوصف", "level": 2, "content": "يُنشئ مساحة عمل معزولة جديدة للفريق. سيتم تعيين المستخدم الذي يقدم الطلب تلقائياً لدور `OWNER` لمساحة العمل الجديدة." },
-  { "heading": "رؤوس الطلب (Request Headers)", "level": 2, "bulletItems": ["**Authorization:** Bearer <token> (مطلوب)", "**Content-Type:** application/json (مطلوب)"] },
-  { "heading": "جسم الطلب (Request Body)", "level": 2, "content": "\`\`\`json\n{\n  \"name\": \"صندوق رمل الهندسة\",\n  \"plan_tier\": \"enterprise\",\n  \"allow_guests\": false\n}\n\`\`\`" },
-  { "heading": "الاستجابة (201 Created)", "level": 2, "content": "\`\`\`json\n{\n  \"id\": \"ws_9a8b7c6d\",\n  \"name\": \"صندوق رمل الهندسة\",\n  \"created_at\": \"2026-10-15T14:30:00Z\"\n}\n\`\`\`" }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "مرجع واجهة برمجة التطبيقات: إنشاء مساحة عمل جديدة"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "نقطة النهاية (Endpoint)"
+  },
+  {
+    "type": "paragraph",
+    "text": "**POST** `/api/v2/workspaces`"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "الوصف"
+  },
+  {
+    "type": "paragraph",
+    "text": "يُنشئ مساحة عمل معزولة جديدة للفريق. سيتم تعيين المستخدم الذي يقدم الطلب تلقائياً لدور `OWNER` لمساحة العمل الجديدة."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "رؤوس الطلب (Request Headers)"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Authorization:** Bearer <token> (مطلوب)"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Content-Type:** application/json (مطلوب)"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "جسم الطلب (Request Body)"
+  },
+  {
+    "type": "code",
+    "language": "json",
+    "text": "{\n  \"name\": \"صندوق رمل الهندسة\",\n  \"plan_tier\": \"enterprise\",\n  \"allow_guests\": false\n}"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "الاستجابة (201 Created)"
+  },
+  {
+    "type": "code",
+    "language": "json",
+    "text": "{\n  \"id\": \"ws_9a8b7c6d\",\n  \"name\": \"صندوق رمل الهندسة\",\n  \"created_at\": \"2026-10-15T14:30:00Z\"\n}"
+  }
 ];

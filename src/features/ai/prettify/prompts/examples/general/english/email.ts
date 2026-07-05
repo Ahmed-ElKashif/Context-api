@@ -8,34 +8,56 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Thread: Urgent - Q3 Product Launch Delay",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Thread: Urgent - Q3 Product Launch Delay"
   },
   {
-    "heading": "From: Alice Smith (June 4, 2026, 10:00 AM)",
+    "type": "heading",
     "level": 2,
-    "content": "**Message:**\n\nHi team, I just reviewed the latest QA report. We have 3 critical P0 bugs blocking the launch. We need to delay the release by at least one week to ensure platform stability.\n\n---",
-    "bulletItems": [
-      "**To:** Engineering Team; Product Team",
-      "**Attachments:** QA_Report_v2.pdf"
-    ]
+    "text": "From: Alice Smith (June 4, 2026, 10:00 AM)"
   },
   {
-    "heading": "From: Bob Jones (June 4, 2026, 10:15 AM)",
-    "level": 2,
-    "content": "I agree with Alice. My team is currently investigating the database deadlock issue that caused the staging environment to crash. I'll have an update by EOD.\n\n---",
-    "bulletItems": [
-      "**To:** Alice Smith; Engineering Team"
-    ]
+    "type": "paragraph",
+    "text": "**Message:**\n\nHi team, I just reviewed the latest QA report. We have 3 critical P0 bugs blocking the launch. We need to delay the release by at least one week to ensure platform stability.\n\n---"
   },
   {
-    "heading": "From: Charlie Davis (June 4, 2026, 10:45 AM)",
+    "type": "bullet_list_item",
+    "text": "**To:** Engineering Team; Product Team"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Attachments:** QA_Report_v2.pdf"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Thanks Alice. Let's communicate this to the stakeholders immediately. Bob, please let me know if you need DevOps to provision more resources for the investigation.",
-    "bulletItems": [
-      "**To:** Alice Smith; Bob Jones",
-      "**CC:** Executive Board"
-    ]
+    "text": "From: Bob Jones (June 4, 2026, 10:15 AM)"
+  },
+  {
+    "type": "paragraph",
+    "text": "I agree with Alice. My team is currently investigating the database deadlock issue that caused the staging environment to crash. I'll have an update by EOD.\n\n---"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**To:** Alice Smith; Engineering Team"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "From: Charlie Davis (June 4, 2026, 10:45 AM)"
+  },
+  {
+    "type": "paragraph",
+    "text": "Thanks Alice. Let's communicate this to the stakeholders immediately. Bob, please let me know if you need DevOps to provision more resources for the investigation."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**To:** Alice Smith; Bob Jones"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "CC:** Executive Board"
   }
 ];
 

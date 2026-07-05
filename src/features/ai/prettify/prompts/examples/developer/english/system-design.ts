@@ -6,9 +6,66 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "RFC: Event-Driven Architecture for Notifications", "level": 1 },
-  { "heading": "Background", "level": 2, "content": "Currently, our monolithic backend handles email and push notifications synchronously during API requests. This leads to high latency during bulk operations and occasional dropped notifications if the third-party provider experiences downtime." },
-  { "heading": "Proposed Architecture", "level": 2, "content": "We propose migrating to an event-driven model using **Apache Kafka**. The core API will simply publish generic `NotificationRequested` events to a Kafka topic. A separate, horizontally scalable microservice will consume these events and handle the actual delivery via SendGrid and Firebase." },
-  { "heading": "Data Flow", "level": 2, "numberedItems": ["1. Client triggers an action (e.g., 'Mention User').", "2. Core API commits the change to Postgres and publishes to Kafka topic `user.events`.", "3. API returns 200 OK to the client immediately (< 50ms).", "4. Notification Service consumes the event, formats the template, and dispatches it.", "5. Failures are routed to a Dead Letter Queue (DLQ) for retry."] },
-  { "heading": "Alternatives Considered", "level": 2, "bulletItems": ["**RabbitMQ:** Rejected due to our requirement for high throughput and long-term event retention/replayability.", "**AWS SQS:** Rejected to avoid vendor lock-in, as we operate in a multi-cloud environment."] }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "RFC: Event-Driven Architecture for Notifications"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Background"
+  },
+  {
+    "type": "paragraph",
+    "text": "Currently, our monolithic backend handles email and push notifications synchronously during API requests. This leads to high latency during bulk operations and occasional dropped notifications if the third-party provider experiences downtime."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Proposed Architecture"
+  },
+  {
+    "type": "paragraph",
+    "text": "We propose migrating to an event-driven model using **Apache Kafka**. The core API will simply publish generic `NotificationRequested` events to a Kafka topic. A separate, horizontally scalable microservice will consume these events and handle the actual delivery via SendGrid and Firebase."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Data Flow"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Client triggers an action (e.g., 'Mention User')."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Core API commits the change to Postgres and publishes to Kafka topic `user.events`."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "API returns 200 OK to the client immediately (< 50ms)."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Notification Service consumes the event, formats the template, and dispatches it."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Failures are routed to a Dead Letter Queue (DLQ) for retry."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Alternatives Considered"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**RabbitMQ:** Rejected due to our requirement for high throughput and long-term event retention/replayability."
+  },
+  {
+    "type": "mcq_option",
+    "letter": "A",
+    "text": "WS SQS:** Rejected to avoid vendor lock-in, as we operate in a multi-cloud environment."
+  }
 ];

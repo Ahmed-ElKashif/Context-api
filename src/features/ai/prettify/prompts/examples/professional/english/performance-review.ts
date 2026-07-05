@@ -9,53 +9,94 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Annual Performance Review",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Annual Performance Review"
   },
   {
-    "heading": "Employee Information",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Employee Name:** David Chen",
-      "**Job Title:** Senior Marketing Specialist",
-      "**Review Period:** January 1, 2025 - December 31, 2025",
-      "**Manager:** Elena Rodriguez"
-    ]
+    "text": "Employee Information"
   },
   {
-    "heading": "Core Competencies",
-    "level": 2,
-    "content": "Overall rating for core competencies is 'Exceeds Expectations'. David consistently demonstrates high proficiency in digital campaign management and cross-functional collaboration.\n\n---"
+    "type": "bullet_list_item",
+    "text": "Employee Name:** David Chen"
   },
   {
-    "heading": "Key Achievements",
-    "level": 2,
-    "bulletItems": [
-      "Spearheaded the Q2 social media campaign, resulting in a 45% increase in brand engagement across all platforms.",
-      "Successfully negotiated new terms with three major advertising vendors, saving the department $12,000 annually.",
-      "Mentored two junior marketing associates, significantly reducing their onboarding time."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Job Title:** Senior Marketing Specialist"
   },
   {
-    "heading": "Areas for Improvement",
-    "level": 2,
-    "bulletItems": [
-      "While creative output is exceptional, analytical reporting could be more detailed. Expanding proficiency in advanced Google Analytics features would be highly beneficial.",
-      "Occasionally misses internal deadlines for submitting weekly budget updates; improving time-management on administrative tasks is needed."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Review Period:** January 1, 2025 - December 31, 2025"
   },
   {
-    "heading": "Goals for Next Review Period",
-    "level": 2,
-    "bulletItems": [
-      "Complete the Advanced Data Analytics certification by Q3 2026.",
-      "Lead the upcoming re-branding initiative for the flagship product line.",
-      "Maintain a 100% on-time submission rate for all internal financial reports."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Manager:** Elena Rodriguez"
   },
   {
-    "heading": "Final Comments & Signatures",
+    "type": "heading",
     "level": 2,
-    "content": "David is a highly valued member of the marketing team, and his contributions have directly impacted our growth this year. \n\n**Manager Signature:** ____________________  **Date:** _________\n**Employee Signature:** ____________________  **Date:** _________"
+    "text": "Core Competencies"
+  },
+  {
+    "type": "paragraph",
+    "text": "Overall rating for core competencies is 'Exceeds Expectations'. David consistently demonstrates high proficiency in digital campaign management and cross-functional collaboration.\n\n---"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Key Achievements"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Spearheaded the Q2 social media campaign, resulting in a 45% increase in brand engagement across all platforms."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Successfully negotiated new terms with three major advertising vendors, saving the department $12,000 annually."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Mentored two junior marketing associates, significantly reducing their onboarding time."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Areas for Improvement"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "While creative output is exceptional, analytical reporting could be more detailed. Expanding proficiency in advanced Google Analytics features would be highly beneficial."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Occasionally misses internal deadlines for submitting weekly budget updates; improving time-management on administrative tasks is needed."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Goals for Next Review Period"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Complete the Advanced Data Analytics certification by Q3 2026."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Lead the upcoming re-branding initiative for the flagship product line."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Maintain a 100% on-time submission rate for all internal financial reports."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Final Comments & Signatures"
+  },
+  {
+    "type": "paragraph",
+    "text": "David is a highly valued member of the marketing team, and his contributions have directly impacted our growth this year. \n\n**Manager Signature:** ____________________  **Date:** _________\n**Employee Signature:** ____________________  **Date:** _________"
   }
 ];

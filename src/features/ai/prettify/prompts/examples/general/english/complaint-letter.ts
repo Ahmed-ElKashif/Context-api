@@ -10,49 +10,77 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Formal Complaint: Defective Merchandise and Poor Customer Service",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Formal Complaint: Defective Merchandise and Poor Customer Service"
   },
   {
-    "heading": "Contact Details",
+    "type": "heading",
     "level": 2,
-    "content": "**From:** Robert Evans (robert.evans@email.com | 555-0192)\n**To:** Customer Service Management, Apex Electronics\n**Date:** August 22, 2026\n**Order Number:** #AE-9876543\n\n---"
+    "text": "Contact Details"
   },
   {
-    "heading": "To Whom It May Concern,",
+    "type": "paragraph",
+    "text": "**From:** Robert Evans (robert.evans@email.com | 555-0192)\n**To:** Customer Service Management, Apex Electronics\n**Date:** August 22, 2026\n**Order Number:** #AE-9876543\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "I am writing to formally lodge a complaint regarding a recent purchase and my subsequent experience with your customer service department."
+    "text": "To Whom It May Concern,"
   },
   {
-    "heading": "The Issue",
+    "type": "paragraph",
+    "text": "I am writing to formally lodge a complaint regarding a recent purchase and my subsequent experience with your customer service department."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "On August 10th, I purchased a ProVision 4K Monitor from your online store. The item was delivered on August 14th. Upon opening the package, I discovered several significant issues:"
+    "text": "The Issue"
   },
   {
-    "bulletItems": [
-      "The screen had a severe crack extending from the bottom left corner.",
-      "The included HDMI cable was missing entirely.",
-      "The factory seal on the inner box appeared to have been broken prior to shipping."
-    ]
+    "type": "paragraph",
+    "text": "On August 10th, I purchased a ProVision 4K Monitor from your online store. The item was delivered on August 14th. Upon opening the package, I discovered several significant issues:"
   },
   {
-    "heading": "Customer Service Experience",
+    "type": "bullet_list_item",
+    "text": "The screen had a severe crack extending from the bottom left corner."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "The included HDMI cable was missing entirely."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "The factory seal on the inner box appeared to have been broken prior to shipping."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "I immediately contacted your support hotline on August 15th. The representative I spoke with, \"Daniel\", was dismissive and stated that physical damage is not covered, despite my insistence that it arrived in this condition. He disconnected the call abruptly before I could request a supervisor."
+    "text": "Customer Service Experience"
   },
   {
-    "heading": "Resolution Requested",
+    "type": "paragraph",
+    "text": "I immediately contacted your support hotline on August 15th. The representative I spoke with, \"Daniel\", was dismissive and stated that physical damage is not covered, despite my insistence that it arrived in this condition. He disconnected the call abruptly before I could request a supervisor."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "I have been a loyal customer of Apex Electronics for over five years. I expect a prompt resolution to this matter. Specifically, I am requesting:"
+    "text": "Resolution Requested"
   },
   {
-    "numberedItems": [
-      "1. A prepaid return shipping label for the defective monitor.",
-      "2. A full refund to my original payment method, OR a brand-new replacement unit shipped expedited."
-    ]
+    "type": "paragraph",
+    "text": "I have been a loyal customer of Apex Electronics for over five years. I expect a prompt resolution to this matter. Specifically, I am requesting:"
   },
   {
-    "level": 2,
-    "content": "I have attached photographs of the damaged unit and the unsealed box. I expect to hear from a management representative within three business days.\n\nSincerely,\n\n**Robert Evans**"
+    "type": "numbered_list_item",
+    "text": "A prepaid return shipping label for the defective monitor."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "A full refund to my original payment method, OR a brand-new replacement unit shipped expedited."
+  },
+  {
+    "type": "paragraph",
+    "text": "I have attached photographs of the damaged unit and the unsealed box. I expect to hear from a management representative within three business days.\n\nSincerely,\n\n**Robert Evans**"
   }
 ];

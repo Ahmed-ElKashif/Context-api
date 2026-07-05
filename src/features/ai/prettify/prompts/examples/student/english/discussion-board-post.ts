@@ -7,7 +7,27 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "Discussion Week 3: Ethics of Gene Editing", "level": 1 },
-  { "heading": "Original Post (by Sarah M.)", "level": 2, "content": "I believe that CRISPR technology should be heavily regulated globally. While curing genetic diseases is a noble goal, the potential for 'designer babies' creates a massive ethical slippery slope. If only the wealthy can afford genetic enhancements, we will create an irreversible biological class divide." },
-  { "heading": "Reply (by John D.)", "level": 2, "content": "> _\"If only the wealthy can afford genetic enhancements, we will create an irreversible biological class divide.\"_\n\nHi Sarah, I completely agree with your concern about the class divide. However, who gets to decide the regulations? If one country bans it, research will simply move to countries with looser laws, making it harder to control globally. A blanket ban might push the science underground." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "Discussion Week 3: Ethics of Gene Editing"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Original Post (by Sarah M.)"
+  },
+  {
+    "type": "paragraph",
+    "text": "I believe that CRISPR technology should be heavily regulated globally. While curing genetic diseases is a noble goal, the potential for 'designer babies' creates a massive ethical slippery slope. If only the wealthy can afford genetic enhancements, we will create an irreversible biological class divide."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Reply (by John D.)"
+  },
+  {
+    "type": "quote",
+    "text": "_\"If only the wealthy can afford genetic enhancements, we will create an irreversible biological class divide.\"_\n\nHi Sarah, I completely agree with your concern about the class divide. However, who gets to decide the regulations? If one country bans it, research will simply move to countries with looser laws, making it harder to control globally. A blanket ban might push the science underground."
+  }
 ];

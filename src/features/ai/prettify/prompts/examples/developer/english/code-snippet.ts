@@ -9,23 +9,41 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Authentication Middleware Setup",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Authentication Middleware Setup"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "The following code implements the JWT verification middleware used across the API.\n\n---"
+    "text": "Overview"
   },
   {
-    "heading": "auth.middleware.ts",
-    "level": 2,
-    "content": "\`\`\`typescript\nimport jwt from 'jsonwebtoken';\nimport { Request, Response, NextFunction } from 'express';\n\nexport const protect = (req: Request, res: Response, next: NextFunction) => {\n  const token = req.headers.authorization?.split(' ')[1];\n  if (!token) return res.status(401).json({ error: 'Unauthorized' });\n\n  try {\n    const decoded = jwt.verify(token, process.env.JWT_SECRET!);\n    req.user = decoded;\n    next();\n  } catch (error) {\n    return res.status(401).json({ error: 'Invalid token' });\n  }\n};\n\`\`\`"
+    "type": "paragraph",
+    "text": "The following code implements the JWT verification middleware used across the API."
   },
   {
-    "heading": "Server Error Logs",
+    "type": "divider"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "\`\`\`log\nERROR [2026-06-05 10:15:32]: Connection timeout at database layer.\nStack trace:\n  at Object.connect (/app/node_modules/mongoose/lib/connection.js:123)\n  at /app/src/db.ts:45:12\n\`\`\`"
+    "text": "auth.middleware.ts"
+  },
+  {
+    "type": "code",
+    "language": "typescript",
+    "text": "import jwt from 'jsonwebtoken';\nimport { Request, Response, NextFunction } from 'express';\n\nexport const protect = (req: Request, res: Response, next: NextFunction) => {\n  const token = req.headers.authorization?.split(' ')[1];\n  if (!token) return res.status(401).json({ error: 'Unauthorized' });\n\n  try {\n    const decoded = jwt.verify(token, process.env.JWT_SECRET!);\n    req.user = decoded;\n    next();\n  } catch (error) {\n    return res.status(401).json({ error: 'Invalid token' });\n  }\n};"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Server Error Logs"
+  },
+  {
+    "type": "code",
+    "language": "log",
+    "text": "ERROR [2026-06-05 10:15:32]: Connection timeout at database layer.\nStack trace:\n  at Object.connect (/app/node_modules/mongoose/lib/connection.js:123)\n  at /app/src/db.ts:45:12"
   }
 ];
 

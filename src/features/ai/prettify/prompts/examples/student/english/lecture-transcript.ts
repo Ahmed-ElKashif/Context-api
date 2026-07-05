@@ -10,40 +10,69 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Lecture Transcript: Machine Learning Basics",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Lecture Transcript: Machine Learning Basics"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "This lecture introduced the foundational concepts of supervised learning, distinguishing between regression and classification tasks.\n\n> **Announcement:** The midterm will cover everything up to this lecture."
+    "text": "Overview"
   },
   {
-    "heading": "Key Takeaways",
-    "level": 2,
-    "bulletItems": [
-      "Supervised learning requires labeled training data.",
-      "Regression predicts continuous values, whereas classification predicts discrete categories.",
-      "Overfitting occurs when a model learns the training data too well, failing to generalize."
-    ]
+    "type": "paragraph",
+    "text": "This lecture introduced the foundational concepts of supervised learning, distinguishing between regression and classification tasks.\n\n> **Announcement:** The midterm will cover everything up to this lecture."
   },
   {
-    "heading": "Definitions",
+    "type": "heading",
     "level": 2,
-    "content": "---\n",
-    "bulletItems": [
-      "**Features:** The independent variables or input data used by the model to make predictions.",
-      "**Labels:** The dependent variable or output data the model is trying to predict."
-    ]
+    "text": "Key Takeaways"
   },
   {
-    "heading": "Homework / Action Items",
+    "type": "bullet_list_item",
+    "text": "Supervised learning requires labeled training data."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Regression predicts continuous values, whereas classification predicts discrete categories."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Overfitting occurs when a model learns the training data too well, failing to generalize."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. Read Chapter 2 of the textbook before Thursday's lab.",
-      "2. Install the `scikit-learn` library in your Python environment.",
-      "3. Complete the linear regression exercise on the course portal."
-    ]
+    "text": "Definitions"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Features:** The independent variables or input data used by the model to make predictions."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Labels:** The dependent variable or output data the model is trying to predict."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Homework / Action Items"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Read Chapter 2 of the textbook before Thursday's lab."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Install the `scikit-learn` library in your Python environment."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Complete the linear regression exercise on the course portal."
   }
 ];
 

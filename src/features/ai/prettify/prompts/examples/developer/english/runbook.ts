@@ -8,9 +8,71 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "Runbook: Manual Database Failover Procedure", "level": 1 },
-  { "heading": "Prerequisites", "level": 2, "bulletItems": ["AWS CLI configured with `Production-Admin` permissions.", "SSH access to the bastion host.", "Approval from the Engineering Manager."] },
-  { "heading": "Execution Steps", "level": 2, "numberedItems": ["1. Announce the maintenance window in the **#incidents-prod** Slack channel.", "2. Put the application in maintenance mode by setting **MAINTENANCE_MODE=true** in Parameter Store.", "3. Trigger the failover command via the AWS CLI.", "4. Verify the new Writer instance is accepting connections via the health check endpoint.", "5. Disable maintenance mode."] },
-  { "heading": "AWS CLI Command", "level": 3, "content": "\`\`\`bash\naws rds failover-db-cluster --db-cluster-identifier prod-cluster-main\n\`\`\`" },
-  { "heading": "Rollback Procedure", "level": 2, "content": "> **WARNING:** If the new Writer node fails to accept connections within 5 minutes, immediately trigger a reverse failover using the exact same CLI command and escalate to the Database Reliability Engineering team." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "Runbook: Manual Database Failover Procedure"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Prerequisites"
+  },
+  {
+    "type": "mcq_option",
+    "letter": "A",
+    "text": "WS CLI configured with `Production-Admin` permissions."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "SSH access to the bastion host."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Approval from the Engineering Manager."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Execution Steps"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Announce the maintenance window in the **#incidents-prod** Slack channel."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Put the application in maintenance mode by setting **MAINTENANCE_MODE=true** in Parameter Store."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Trigger the failover command via the AWS CLI."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Verify the new Writer instance is accepting connections via the health check endpoint."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Disable maintenance mode."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "AWS CLI Command"
+  },
+  {
+    "type": "code",
+    "language": "bash",
+    "text": "aws rds failover-db-cluster --db-cluster-identifier prod-cluster-main"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Rollback Procedure"
+  },
+  {
+    "type": "quote",
+    "text": "**WARNING:** If the new Writer node fails to accept connections within 5 minutes, immediately trigger a reverse failover using the exact same CLI command and escalate to the Database Reliability Engineering team."
+  }
 ];

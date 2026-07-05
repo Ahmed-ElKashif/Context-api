@@ -9,57 +9,113 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "New Hire Onboarding Checklist",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "New Hire Onboarding Checklist"
   },
   {
-    "heading": "Employee Details",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Name:** Jane Doe",
-      "**Role:** UX Researcher",
-      "**Start Date:** November 12, 2025",
-      "**Manager:** Tom Harris"
-    ]
+    "text": "Employee Details"
   },
   {
-    "heading": "Pre-Arrival (HR & IT)",
-    "level": 2,
-    "numberedItems": [
-      "1. [ ] Send the welcome email with Day 1 instructions.",
-      "2. [ ] Provision the MacBook Pro and ship it to the remote address.",
-      "3. [ ] Create the corporate email account and single sign-on (SSO) credentials.",
-      "4. [ ] Add the employee to the 'Product Design' Slack channels and email lists."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Name:** Jane Doe"
   },
   {
-    "heading": "Day One (Orientation)",
-    "level": 2,
-    "numberedItems": [
-      "1. [ ] Attend the 9:00 AM HR Orientation via Zoom.",
-      "2. [ ] Complete I-9 verification and direct deposit forms in Workday.",
-      "3. [ ] 11:00 AM: 1-on-1 welcome meeting with Manager (Tom Harris).",
-      "4. [ ] 1:00 PM: Introduction to the assigned team 'Buddy' for informal Q&A.",
-      "5. [ ] Read the Employee Handbook and sign the digital acknowledgment."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Role:** UX Researcher"
   },
   {
-    "heading": "First Week (Integration)",
-    "level": 2,
-    "numberedItems": [
-      "1. [ ] Complete the Cybersecurity Awareness Training module.",
-      "2. [ ] Setup local development environment and Figma access.",
-      "3. [ ] Shadow a senior researcher on one active user interview session.",
-      "4. [ ] Schedule 15-minute 'meet and greet' calls with key stakeholders."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Start Date:** November 12, 2025"
   },
   {
-    "heading": "First 30 Days (Performance Focus)",
+    "type": "bullet_list_item",
+    "text": "**Manager:** Tom Harris"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. [ ] Complete the first independent user research report.",
-      "2. [ ] Present findings to the core product team.",
-      "3. [ ] Schedule the 30-Day Check-In with Manager to discuss progress and blockers."
-    ]
+    "text": "Pre-Arrival (HR & IT)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Send the welcome email with Day 1 instructions."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Provision the MacBook Pro and ship it to the remote address."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Create the corporate email account and single sign-on (SSO) credentials."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Add the employee to the 'Product Design' Slack channels and email lists."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Day One (Orientation)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Attend the 9:00 AM HR Orientation via Zoom."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Complete I-9 verification and direct deposit forms in Workday."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] 11:00 AM: 1-on-1 welcome meeting with Manager (Tom Harris)."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] 1:00 PM: Introduction to the assigned team 'Buddy' for informal Q&A."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Read the Employee Handbook and sign the digital acknowledgment."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "First Week (Integration)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Complete the Cybersecurity Awareness Training module."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Setup local development environment and Figma access."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Shadow a senior researcher on one active user interview session."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Schedule 15-minute 'meet and greet' calls with key stakeholders."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "First 30 Days (Performance Focus)"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Complete the first independent user research report."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Present findings to the core product team."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "[ ] Schedule the 30-Day Check-In with Manager to discuss progress and blockers."
   }
 ];

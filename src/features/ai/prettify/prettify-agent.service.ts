@@ -47,15 +47,15 @@ export class PrettifyAgentService {
   }
 
   private _validateResult(result: PrettifyResult, rawText: string) {
-    if (result.type === 'document' && (!result.sections || result.sections.length === 0)) {
-      throw new Error('AI returned 0 sections for the document.')
+    if (result.type === 'document' && (!result.blocks || result.blocks.length === 0)) {
+      throw new Error('AI returned 0 blocks for the document.')
     }
     if (result.type === 'spreadsheet' && (!result.sheets || result.sheets.length === 0)) {
       throw new Error('AI returned 0 sheets for the spreadsheet.')
     }
   }
 
-  private static readonly TIMEOUT_MS = 90000
+  private static readonly TIMEOUT_MS = 300000
 
   private async _invokeModel(text: string, schema: z.ZodType<PrettifyResult>, metadata?: DocumentMetadata): Promise<PrettifyResult> {
     const controller = new AbortController()
@@ -73,8 +73,8 @@ export class PrettifyAgentService {
 This document is classified as ${metadata.detectedType}.
 ${module.instructions}
 
-🔴 CRITICAL: You MUST use the following JSON structure as your template:
---- JSON EXAMPLE ---
+🔴 CRITICAL: You MUST use the following JSON structure as the template for your "blocks" array:
+--- JSON EXAMPLE OF "blocks" ARRAY ---
 ${JSON.stringify(module.example, null, 2)}
 --- END EXAMPLE ---
 `

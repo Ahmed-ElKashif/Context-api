@@ -9,49 +9,83 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Interview Feedback: John Doe (Senior Frontend Engineer)",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Interview Feedback: John Doe (Senior Frontend Engineer)"
   },
   {
-    "heading": "Candidate Info",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Interviewer:** Alice (Engineering Manager)",
-      "**Date:** June 5, 2026",
-      "**Stage:** Final System Design Round"
-    ]
+    "text": "Candidate Info"
   },
   {
-    "heading": "Technical Assessment",
-    "level": 2,
-    "content": "John demonstrated a deep understanding of React's rendering lifecycle and efficiently designed a highly scalable frontend architecture for the mock e-commerce scenario.\n\n---"
+    "type": "bullet_list_item",
+    "text": "**Interviewer:** Alice (Engineering Manager)"
   },
   {
-    "heading": "Strengths",
-    "level": 2,
-    "bulletItems": [
-      "Excellent communication skills; explained complex concepts clearly.",
-      "Strong grasp of state management tradeoffs (Redux vs Context API).",
-      "Proactive in addressing accessibility (a11y) concerns without prompting."
-    ]
+    "type": "bullet_list_item",
+    "text": "Date:** June 5, 2026"
   },
   {
-    "heading": "Areas for Improvement",
-    "level": 2,
-    "bulletItems": [
-      "Less experienced with Next.js App Router specifically.",
-      "Struggled slightly when estimating cloud infrastructure costs for SSR."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Stage:** Final System Design Round"
   },
   {
-    "heading": "Cultural Fit",
+    "type": "heading",
     "level": 2,
-    "content": "John aligns well with our core value of 'Egoless Engineering'. He was highly receptive to feedback during the pair programming session."
+    "text": "Technical Assessment"
   },
   {
-    "heading": "Final Verdict",
+    "type": "paragraph",
+    "text": "John demonstrated a deep understanding of React's rendering lifecycle and efficiently designed a highly scalable frontend architecture for the mock e-commerce scenario.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "> **STRONG HIRE.** John brings the exact mix of technical depth and mentorship ability we need for the growing frontend team."
+    "text": "Strengths"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Excellent communication skills; explained complex concepts clearly."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Strong grasp of state management tradeoffs (Redux vs Context API)."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Proactive in addressing accessibility (a11y) concerns without prompting."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Areas for Improvement"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Less experienced with Next.js App Router specifically."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Struggled slightly when estimating cloud infrastructure costs for SSR."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Cultural Fit"
+  },
+  {
+    "type": "paragraph",
+    "text": "John aligns well with our core value of 'Egoless Engineering'. He was highly receptive to feedback during the pair programming session."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Final Verdict"
+  },
+  {
+    "type": "quote",
+    "text": "**STRONG HIRE.** John brings the exact mix of technical depth and mentorship ability we need for the growing frontend team."
   }
 ];
 

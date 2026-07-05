@@ -73,7 +73,7 @@ export class ModelRegistry {
 
     // ─── Prettify Agent ─────────────────────────────────────────────────────
     this.prettifyAgentService = new PrettifyAgentService(
-      new ChatOpenAI({ model: openAiDefault, temperature: 0.1, maxTokens: 4096 })
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.1 })
     )
 
     // ─── Document Chat ──────────────────────────────────────────────────────

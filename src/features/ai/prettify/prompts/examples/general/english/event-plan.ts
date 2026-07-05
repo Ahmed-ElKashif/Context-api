@@ -9,50 +9,103 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Annual Corporate Summer Gala",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Annual Corporate Summer Gala"
   },
   {
-    "heading": "Event Details",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Date:** August 15, 2026",
-      "**Time:** 6:00 PM - 11:00 PM",
-      "**Venue:** Grand Plaza Hotel, Downtown",
-      "**Dress Code:** Black Tie Optional",
-      "**Estimated Headcount:** 250"
-    ]
+    "text": "Event Details"
   },
   {
-    "heading": "Run of Show (Timeline)",
-    "level": 2,
-    "content": "---\n",
-    "numberedItems": [
-      "1. **6:00 PM:** Doors open, cocktail hour begins.",
-      "2. **7:15 PM:** Guests are seated in the main ballroom.",
-      "3. **7:30 PM:** Welcome speech by the CEO.",
-      "4. **7:45 PM:** Dinner service commences.",
-      "5. **9:00 PM:** Live band starts, dance floor opens.",
-      "6. **11:00 PM:** Event concludes."
-    ]
+    "type": "bullet_list_item",
+    "text": "Date:** August 15, 2026"
   },
   {
-    "heading": "Catering & Menu",
-    "level": 2,
-    "bulletItems": [
-      "**Appetizers:** Mini crab cakes, bruschetta, vegan spring rolls.",
-      "**Main Course:** Choice of Filet Mignon, Seared Salmon, or Mushroom Risotto.",
-      "**Bar:** Open bar until 10:00 PM, premium spirits included."
-    ]
+    "type": "bullet_list_item",
+    "text": "**Time:** 6:00 PM - 11:00 PM"
   },
   {
-    "heading": "Vendor Tasks",
+    "type": "bullet_list_item",
+    "text": "**Venue:** Grand Plaza Hotel, Downtown"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Dress Code:** Black Tie Optional"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Estimated Headcount:** 250"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Florist:** Deliver 25 centerpieces by 3:00 PM.",
-      "**AV Team:** Mic check for the CEO at 4:30 PM.",
-      "**DJ/Band:** Load-in through the service elevator at 5:00 PM."
-    ]
+    "text": "Run of Show (Timeline)"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**6:00 PM:** Doors open, cocktail hour begins."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**7:15 PM:** Guests are seated in the main ballroom."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**7:30 PM:** Welcome speech by the CEO."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**7:45 PM:** Dinner service commences."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**9:00 PM:** Live band starts, dance floor opens."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**11:00 PM:** Event concludes."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Catering & Menu"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Appetizers:** Mini crab cakes, bruschetta, vegan spring rolls."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Main Course:** Choice of Filet Mignon, Seared Salmon, or Mushroom Risotto."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Bar:** Open bar until 10:00 PM, premium spirits included."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Vendor Tasks"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Florist:** Deliver 25 centerpieces by 3:00 PM."
+  },
+  {
+    "type": "mcq_option",
+    "letter": "A",
+    "text": "V Team:** Mic check for the CEO at 4:30 PM."
+  },
+  {
+    "type": "mcq_option",
+    "letter": "D",
+    "text": "J/Band:** Load-in through the service elevator at 5:00 PM."
   }
 ];
 

@@ -8,10 +8,78 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "Research Proposal: Microplastics in Local Waterways", "level": 1 },
-  { "heading": "Project Details", "level": 2, "bulletItems": ["**Principal Investigator:** Emma Watson", "**Department:** Environmental Science", "**Requested Funding:** $2,500"] },
-  { "heading": "Background & Rationale", "level": 2, "content": "Microplastics have become a pervasive environmental contaminant. While oceanic microplastics are heavily researched, local freshwater systems, specifically the XYZ River, have not been adequately tested." },
-  { "heading": "Research Objectives", "level": 2, "bulletItems": ["Quantify microplastic concentration across 5 sites along the XYZ River.", "Identify the primary polymer types using **FTIR spectroscopy**.", "Determine the correlation between proximity to wastewater treatment plants and plastic density."] },
-  { "heading": "Proposed Methodology", "level": 2, "content": "Water samples will be collected using a neuston net. In the lab, samples will undergo wet peroxide oxidation to remove organic matter, followed by vacuum filtration." },
-  { "heading": "Project Timeline", "level": 2, "numberedItems": ["1. **September:** Site selection and sample collection.", "2. **October-November:** Laboratory processing and **FTIR** analysis.", "3. **December:** Data synthesis using **RStudio** and final report drafting."] }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "Research Proposal: Microplastics in Local Waterways"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Project Details"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Principal Investigator:** Emma Watson"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Department:** Environmental Science"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Requested Funding:** $2,500"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Background & Rationale"
+  },
+  {
+    "type": "paragraph",
+    "text": "Microplastics have become a pervasive environmental contaminant. While oceanic microplastics are heavily researched, local freshwater systems, specifically the XYZ River, have not been adequately tested."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Research Objectives"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Quantify microplastic concentration across 5 sites along the XYZ River."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Identify the primary polymer types using **FTIR spectroscopy**."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Determine the correlation between proximity to wastewater treatment plants and plastic density."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Proposed Methodology"
+  },
+  {
+    "type": "paragraph",
+    "text": "Water samples will be collected using a neuston net. In the lab, samples will undergo wet peroxide oxidation to remove organic matter, followed by vacuum filtration."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Project Timeline"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**September:** Site selection and sample collection."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**October-November:** Laboratory processing and **FTIR** analysis."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**December:** Data synthesis using **RStudio** and final report drafting."
+  }
 ];
