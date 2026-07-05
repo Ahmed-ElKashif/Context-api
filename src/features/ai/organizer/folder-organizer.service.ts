@@ -230,7 +230,7 @@ export class FolderOrganizerService {
               isAIGenerated: true
             }
           },
-          { upsert: true, new: true }
+          { upsert: true, returnDocument: 'after' }
         )) as any
 
         currentParentId = upsertedFolder._id.toString()

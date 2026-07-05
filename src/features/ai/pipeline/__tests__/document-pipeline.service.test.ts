@@ -86,7 +86,7 @@ describe('DocumentPipelineService', () => {
       expect(ModelRegistry.orchestratorService.analyzeDocumentMetadata).toHaveBeenCalledWith('doc1', 'Hello world', 'general', expect.any(String))
       expect(ModelRegistry.cognitiveLoadService.evaluateText).toHaveBeenCalledWith('Hello world', 'TextSnippet', expect.any(Object))
       expect(ModelRegistry.embeddingService.upsert).toHaveBeenCalledWith('Hello world', 'doc1', 'u1')
-      expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', expect.objectContaining({ aiStatus: 'Analyzed' }), { new: true })
+      expect(DocumentModel.findByIdAndUpdate).toHaveBeenCalledWith('doc1', expect.objectContaining({ aiStatus: 'Analyzed' }), { returnDocument: 'after' })
       expect(aiEvents.emit).toHaveBeenCalledWith('status-update', expect.objectContaining({ aiStatus: 'Analyzed' }))
       expect(TokenBudgetService.recordUsage).toHaveBeenCalled()
     })

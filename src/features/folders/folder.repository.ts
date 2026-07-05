@@ -38,7 +38,7 @@ export class FolderRepository {
   }
 
   static async updateById(folderId: string, updateData: any): Promise<IFolder | null> {
-    return Folder.findByIdAndUpdate(folderId, updateData, { new: true })
+    return Folder.findByIdAndUpdate(folderId, updateData, { returnDocument: 'after' })
   }
 
   static async deleteById(folderId: string): Promise<void> {

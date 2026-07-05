@@ -3,12 +3,12 @@ import { TokenBudgetModel } from '../../features/ai/models/token-budget.model'
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 /**
- * Daily token budget per user. Configurable via env var.
- * Default: 50,000 tokens (~37,500 words of input context).
- * Industry standard for dev/team environments to control costs.
+ * 8-hour block token budget per user. Configurable via env var.
+ * Default: 50,000 tokens (gives them a healthy allowance every 8 hours).
+ * This forms a 'Habit Builder' loop where users return to the app when their tokens reset.
  */
-export const DAILY_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '50000', 10)
-export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET || (DAILY_TOKEN_BUDGET * 30).toString(), 10)
+export const BLOCK_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '50000', 10)
+export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET || (BLOCK_TOKEN_BUDGET * 3 * 30).toString(), 10)
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -99,10 +99,10 @@ export class TokenBudgetService {
       const monthlyAllowed = monthlyUsage.tokensUsed < monthlyLimit
 
       return {
-        allowed: tokensUsed < DAILY_TOKEN_BUDGET && monthlyAllowed,
+        allowed: tokensUsed < BLOCK_TOKEN_BUDGET && monthlyAllowed,
         tokensUsed,
-        limit: DAILY_TOKEN_BUDGET,
-        remaining: Math.max(0, DAILY_TOKEN_BUDGET - tokensUsed),
+        limit: BLOCK_TOKEN_BUDGET,
+        remaining: Math.max(0, BLOCK_TOKEN_BUDGET - tokensUsed),
         resetAt,
         monthlyUsed: monthlyUsage.tokensUsed,
         monthlyLimit,
@@ -114,8 +114,8 @@ export class TokenBudgetService {
       return {
         allowed: true,
         tokensUsed: 0,
-        limit: DAILY_TOKEN_BUDGET,
-        remaining: DAILY_TOKEN_BUDGET,
+        limit: BLOCK_TOKEN_BUDGET,
+        remaining: BLOCK_TOKEN_BUDGET,
         resetAt,
         monthlyUsed: 0,
         monthlyLimit,
@@ -141,7 +141,7 @@ export class TokenBudgetService {
           $inc: { tokensUsed, requestCount: 1 },
           $set: { lastUpdated: new Date() }
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       )
     } catch (error) {
       // Fail silently — recording a missed usage is better than crashing the app

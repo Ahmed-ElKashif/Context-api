@@ -207,7 +207,7 @@ export class DocumentPipelineService {
             cognitiveReason: loadMetrics.reason,
             contentType: metadata.type
           },
-          { new: true }
+          { returnDocument: 'after' }
         ).select('-extractedText')
 
         aiEvents.emit('status-update', {
