@@ -4,15 +4,20 @@ import { ModelRegistry } from '../../../config/models.registry'
 import { detectDocumentLanguage } from '../../../core/utils/language-detector'
 
 /**
- * Helper: compute Jaccard similarity between two tag arrays.
+ * Helper: compute Cosine similarity between two vectors.
  */
-function jaccardSimilarity(tagsA: string[] = [], tagsB: string[] = []): number {
-  if (!tagsA.length && !tagsB.length) return 0
-  const setA = new Set(tagsA.map(t => t.toLowerCase().trim()))
-  const setB = new Set(tagsB.map(t => t.toLowerCase().trim()))
-  const intersection = new Set([...setA].filter(x => setB.has(x)))
-  const union = new Set([...setA, ...setB])
-  return intersection.size / union.size
+function cosineSimilarity(vecA: number[], vecB: number[]): number {
+  if (vecA.length !== vecB.length || vecA.length === 0) return 0
+  let dotProduct = 0
+  let normA = 0
+  let normB = 0
+  for (let i = 0; i < vecA.length; i++) {
+    dotProduct += vecA[i] * vecB[i]
+    normA += vecA[i] * vecA[i]
+    normB += vecB[i] * vecB[i]
+  }
+  if (normA === 0 || normB === 0) return 0
+  return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB))
 }
 
 /**
@@ -71,26 +76,34 @@ export class SynthesisService {
     }
 
     // --- Relevance Guard ---
-    let docsToSynthesize = documents
-    let warningMsg = ''
+    const docsToSynthesize = documents
+    const warningMsg = ''
 
     if (documents.length > 1) {
+      // 1. Generate semantic representations for each document
+      const metadataStrings = documents.map(
+        doc => `Tags: ${doc.tags?.join(', ') || 'None'}. Category: ${doc.contentType || 'Unknown'}. Title: ${doc.title}`
+      )
+
+      // 2. Embed all documents in a single batched API call
+      const embeddings = await ModelRegistry.embeddingService.getEmbeddingsModel().embedDocuments(metadataStrings)
+
       const similarities = new Map<string, number>()
-      for (const doc of documents) {
+      for (let i = 0; i < documents.length; i++) {
         let totalSim = 0
-        for (const otherDoc of documents) {
-          if (doc._id.toString() !== otherDoc._id.toString()) {
-            totalSim += jaccardSimilarity(doc.tags, otherDoc.tags)
+        for (let j = 0; j < documents.length; j++) {
+          if (i !== j) {
+            totalSim += cosineSimilarity(embeddings[i], embeddings[j])
           }
         }
-        similarities.set(doc._id.toString(), totalSim / (documents.length - 1))
+        similarities.set(documents[i]._id.toString(), totalSim / (documents.length - 1))
       }
 
       const avgSimilarity = Array.from(similarities.values()).reduce((a, b) => a + b, 0) / documents.length
 
-      // Thresholds for relevance
-      const RELEVANCE_THRESHOLD = 0.08
-      const OUTLIER_THRESHOLD = 0.02
+      // Semantic Thresholds for relevance
+      const RELEVANCE_THRESHOLD = 0.35 // Minimum average batch coherence
+      const OUTLIER_THRESHOLD = 0.25   // Minimum individual document coherence
 
       if (avgSimilarity < RELEVANCE_THRESHOLD) {
         throw new AppError(
@@ -99,15 +112,14 @@ export class SynthesisService {
         )
       }
 
-      // Filter outliers
-      docsToSynthesize = documents.filter(doc => (similarities.get(doc._id.toString()) || 0) >= OUTLIER_THRESHOLD)
+      // 3. Enforce All-or-Nothing Strict Batch Integrity
+      const outliers = documents.filter(doc => (similarities.get(doc._id.toString()) || 0) < OUTLIER_THRESHOLD)
 
-      if (docsToSynthesize.length < documents.length) {
-        warningMsg = `(Excluded ${documents.length - docsToSynthesize.length} outlier document(s) from synthesis.)\n\n`
-      }
-
-      if (docsToSynthesize.length === 1) {
-        return warningMsg + (docsToSynthesize[0].summary || 'No summary available for this document.')
+      if (outliers.length > 0) {
+        throw new AppError(
+          `The document "${outliers[0].title}" appears unrelated to the rest of your selection. Please select a cohesive group of related documents to synthesize.`,
+          400
+        )
       }
     }
 
