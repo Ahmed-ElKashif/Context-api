@@ -53,7 +53,7 @@ export class ModelRegistry {
 
     // ─── Synthesizer ────────────────────────────────────────────────────────
     this.synthesizerAgent = new SynthesizerAgent(
-      new ChatOpenAI({ model: openAiDefault, temperature: 0.3, maxTokens: 400 })
+      new ChatOpenAI({ model: openAiPowerful, temperature: 0.3, maxTokens: 2000 })
     )
 
     // ─── Cognitive Load ─────────────────────────────────────────────────────

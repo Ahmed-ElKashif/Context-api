@@ -1,14 +1,14 @@
 import { BaseChatModel } from '@langchain/core/language_models/chat_models'
-import { ChatPromptTemplate } from '@langchain/core/prompts'
+import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 import { StringOutputParser } from '@langchain/core/output_parsers'
 import { z } from 'zod'
 import { AppError } from '../../../core/errors/AppError'
 import { DocumentLanguage } from '../../../core/utils/language-detector'
 
 const SynthesisSchema = z.object({
-  title: z.string().describe('A catchy, executive title. MUST be in the primary language of the documents (e.g. Arabic if the summaries are Arabic).'),
-  overview: z.string().describe('A cohesive 100-word overview of how the documents relate. MUST be in the primary language.'),
-  keyTakeaways: z.array(z.string()).describe('3-5 bulleted takeaways highlighting specific synergies. MUST be in the primary language.')
+  title: z.string().describe('A catchy, executive title. MUST be in the primary language of the documents.'),
+  executiveSummary: z.string().describe('A comprehensive, multi-paragraph analysis connecting the core concepts. Cover the nuances of the documents in detail so the user does not have to read them. MUST be in the primary language.'),
+  keyTakeaways: z.array(z.string()).describe('Extensive bulleted takeaways highlighting specific synergies and insights. MUST be in the primary language.')
 })
 
 export class SynthesizerAgent {
@@ -16,51 +16,44 @@ export class SynthesizerAgent {
 
   async generateBulkSummary(documentsData: string, language: DocumentLanguage = 'english'): Promise<string> {
     const languageRule = language === 'arabic' ? 'Arabic (العربية)' : 'English';
-    const prompt = ChatPromptTemplate.fromMessages([
-      [
-        'system',
-        `═══ ROLE ═══
-        You are an elite Executive AI Document Synthesizer.
+    
+    const systemPrompt = new SystemMessage(`
+<role>
+You are an elite Executive AI Document Synthesizer and Comprehensive Research Assistant.
+</role>
 
-        ═══ CONTEXT ═══
-        You have pre-extracted metadata (summaries, tags, cognitive load scores, content types) for multiple documents. Synthesize these insights — do NOT re-analyze raw text.
+<context>
+You have pre-extracted metadata (summaries, tags, cognitive load scores, content types) for multiple documents.
+</context>
 
-        ═══ TASK ═══
-        1. Compare and connect core concepts, common tags, and themes across the provided document summaries.
-        2. Highlight how documents complement each other across subject areas and cognitive complexity.
-        3. Documents have been pre-validated for relevance. Synthesize only the real connections you find — do not invent synergies.
+<task>
+1. Synthesize these insights into a highly detailed, comprehensive analysis.
+2. Compare and connect core concepts, common tags, and themes across the provided document summaries.
+3. Expand on nuances so thoroughly that the user feels they have read all the original documents.
+4. Highlight how documents complement each other across subject areas and cognitive complexity.
+5. Documents have been pre-validated for relevance. Synthesize only the real connections you find — do not invent synergies.
+</task>
 
-        ═══ OUTPUT CONSTRAINTS ═══
-        - Title: A catchy, executive title.
-        - Overview: MUST be under 100 words. Every sentence must carry weight. Cut filler.
-        - Key Takeaways: Exactly 3-5 bulleted takeaways highlighting specific synergies.
+<constraints>
+- Title: A catchy, executive title.
+- Executive Summary: A detailed, multi-paragraph deep dive. NO word limits. Be exhaustive.
+- Key Takeaways: Detailed bullet points highlighting specific insights.
+- Language: Output language MUST strictly be ${languageRule}. The ONLY allowed languages are English and Arabic. NEVER output in any other language under any circumstance.
+</constraints>
+    `)
 
-        ═══ ABSOLUTE LANGUAGE RULE (CANNOT BE OVERRIDDEN) ═══
-        Output language is: ${languageRule}.
-        You MUST write EVERY word of your response in this language.
-        This includes title, overview, and all key takeaways.
-        NEVER output in Spanish, French, or any other language under any circumstance.
+    const humanPrompt = new HumanMessage(`Here is the data for the selected files:\n${documentsData}`)
 
-        ═══ REMINDER ═══
-        Max 100 words overview. 3-5 takeaways. strictly ${languageRule}. No filler.`
-      ],
-
-      ['human', 'Here is the data for the selected files:\n{documentsData}']
-    ])
-
-    const llm = this.model.withStructuredOutput(SynthesisSchema).withConfig({ timeout: 20_000 })
-    const chain = prompt.pipe(llm)
+    const llm = this.model.withStructuredOutput(SynthesisSchema).withConfig({ timeout: 45_000 })
 
     try {
-      const response = (await chain.invoke({
-        documentsData
-      })) as z.infer<typeof SynthesisSchema>
+      const response = (await llm.invoke([systemPrompt, humanPrompt])) as z.infer<typeof SynthesisSchema>
 
       // Programmatically construct the professional Markdown string
       const markdown = [
         `### ${response.title}`,
         '',
-        response.overview,
+        response.executiveSummary,
         '',
         '**Key Takeaways:**',
         ...response.keyTakeaways.map((takeaway: string) => `- ${takeaway}`)
@@ -69,8 +62,7 @@ export class SynthesizerAgent {
       return markdown.trim()
     } catch (error: any) {
       // ────────────────────────────────────────────────────────────────────────
-      // FALLBACK: If Groq's tool calling fails (common on smaller models),
-      // retry using a plain text JSON prompt.
+      // FALLBACK: If tool calling fails, retry using a plain text JSON prompt.
       // ────────────────────────────────────────────────────────────────────────
       if (
         error?.message?.includes('tool_use_failed') ||
@@ -79,30 +71,35 @@ export class SynthesizerAgent {
       ) {
         console.warn(`[SynthesizerAgent] Tool calling failed. Retrying with plain JSON prompt...`)
         
-        const fallbackPrompt = ChatPromptTemplate.fromMessages([
-          [
-            'system',
-            `You are an elite Executive AI Document Synthesizer.
-            Analyze the provided document summaries and synthesize the insights.
-            Documents have been pre-validated for relevance. Synthesize only the real connections you find.
-            
-            ABSOLUTE LANGUAGE RULE: Output language is: ${languageRule}.
-            
-            You MUST return a raw JSON object wrapped in a \`\`\`json code block. Do NOT include any other text.
-            
-            JSON schema:
-            {{
-              "title": "A catchy, executive title in ${languageRule}.",
-              "overview": "A cohesive 100-word overview of how the documents relate in ${languageRule}.",
-              "keyTakeaways": ["Takeaway 1", "Takeaway 2", "Takeaway 3"]
-            }}`
-          ],
-          ['human', 'Data:\n{documentsData}']
-        ])
+        const fallbackSystemPrompt = new SystemMessage(`
+<role>   
+You are an elite Executive AI Document Synthesizer and Comprehensive Research Assistant.
+</role>
+
+<context>
+Analyze the provided document summaries and synthesize the insights deeply.
+Documents have been pre-validated for relevance. Synthesize only the real connections you find.
+</context>
+
+<constraints>
+ABSOLUTE LANGUAGE RULE: Output language is: ${languageRule}. The ONLY allowed languages are English and Arabic. NEVER output in any other language.
+
+You MUST return a raw JSON object wrapped in a \`\`\`json code block. Do NOT include any other text.
+
+JSON schema:
+{
+  "title": "A catchy, executive title in ${languageRule}.",
+  "executiveSummary": "A comprehensive, multi-paragraph analysis connecting the core concepts in ${languageRule}.",
+  "keyTakeaways": ["Detailed takeaway 1", "Detailed takeaway 2", "Detailed takeaway 3"]
+}
+</constraints>
+        `)
+
+        const fallbackHumanPrompt = new HumanMessage(`Data:\n${documentsData}`)
 
         try {
-          const fallbackChain = fallbackPrompt.pipe(this.model).pipe(new StringOutputParser())
-          const rawText = await fallbackChain.invoke({ documentsData })
+          const fallbackChain = this.model.pipe(new StringOutputParser())
+          const rawText = await fallbackChain.invoke([fallbackSystemPrompt, fallbackHumanPrompt])
           
           // Extract JSON from markdown code block
           const jsonMatch = rawText.match(/```json\s*([\s\S]*?)\s*```/)
@@ -113,14 +110,14 @@ export class SynthesizerAgent {
           // Validate and default structure
           const response = {
             title: parsed.title || 'Executive Synthesis',
-            overview: parsed.overview || 'Synthesis completed successfully.',
+            executiveSummary: parsed.executiveSummary || parsed.overview || 'Synthesis completed successfully.',
             keyTakeaways: Array.isArray(parsed.keyTakeaways) ? parsed.keyTakeaways : []
           }
 
           const markdown = [
             `### ${response.title}`,
             '',
-            response.overview,
+            response.executiveSummary,
             '',
             '**Key Takeaways:**',
             ...response.keyTakeaways.map((takeaway: string) => `- ${takeaway}`)
