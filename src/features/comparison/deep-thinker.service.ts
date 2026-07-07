@@ -10,7 +10,7 @@ const ComparisonSchema = z.object({
   synthesis: z
     .string()
     .describe(
-      'A 2-3 sentence overarching summary of how the documents compare, highlighting the most critical shifts or themes.'
+      'A comprehensive executive summary (4-6 sentences) detailing how the documents compare, highlighting the most critical shifts, themes, and strategic implications.'
     ),
   similarityPercentage: z
     .number()
@@ -34,8 +34,8 @@ export type ComparisonResult = z.infer<typeof ComparisonSchema> & {
 
 // Per-document character budget for comparison.
 // Two documents share the same context window, so each gets half the orchestrator's
-// 80k default (40k each = 80k combined ≈ 20k tokens — safe across all three models).
-const MAX_COMPARISON_CHARS_PER_DOC = 40_000
+// 80k default (50k each = 100k combined ≈ 25k tokens — safe across all three models).
+const MAX_COMPARISON_CHARS_PER_DOC = 50_000
 
 export class DeepThinkerService {
   // ==========================================
@@ -61,7 +61,7 @@ export class DeepThinkerService {
     if (!docA || !docB) throw new Error('Documents not found or unauthorized.')
 
     // Build a token-safe preview of each document.
-    // Each document gets MAX_COMPARISON_CHARS_PER_DOC (40k chars) so that
+    // Each document gets MAX_COMPARISON_CHARS_PER_DOC (50k chars) so that
     // both together stay well within the 128k context limit of all three models.
     // The fileType drives the sampling strategy (windowed text vs. schema-first Excel).
     const previewA = DocumentPreviewService.buildPreview(
@@ -103,43 +103,52 @@ export class DeepThinkerService {
     `)
 
     const tier1SystemMessage = new SystemMessage(`
-      ═══ ROLE ═══
-      You are an expert document analyst specializing in comparative data extraction.
+      <ROLE>
+      You are a premier document analyst specializing in comparative data extraction and high-level strategic synthesis.
+      </ROLE>
 
-      ═══ CONTEXT ═══
+      <CONTEXT>
       Each document includes a PRE-ANALYZED metadata header with its summary, tags, and cognitive load from a prior AI analysis.
       Use this metadata to understand the big picture quickly, then focus your detailed analysis on the raw text.
+      </CONTEXT>
 
-      ═══ TASK ═══
-      Analyze Documents A and B. Identify similarities, differences, and unique attributes.
+      <TASK>
+      Produce a premier-tier comparative synthesis of Documents A and B. Identify critical similarities, differences, and unique attributes.
+      Provide high-value business/academic insights regarding the shifts between the two documents.
+      </TASK>
 
-      ═══ OUTPUT FORMAT ═══
+      <OUTPUT_FORMAT>
       Return ONLY a raw JSON object. No introductory text. No markdown. No code fences.
       {
-        "synthesis": "2-3 sentence summary of the biggest shift between the documents",
+        "synthesis": "A comprehensive 4-6 sentence executive summary of the critical shifts, themes, and strategic implications",
         "similarityPercentage": number (0-100),
         "similarities": ["..."],
         "differences": ["..."],
         "uniqueToA": ["..."],
         "uniqueToB": ["..."]
       }
+      </OUTPUT_FORMAT>
 
-      ═══ LANGUAGE ═══
+      <LANGUAGE>
       Detect the primary language of both documents. Write ALL JSON string values in that same language.
+      </LANGUAGE>
 
-      ═══ REMINDER ═══
+      <REMINDER>
       RAW JSON ONLY. No markdown. No code fences. No explanation. Match documents' language.
+      </REMINDER>
     `)
 
     const tier2SystemMessage = new SystemMessage(`
-      ═══ ROLE ═══
+      <ROLE>
       You are a precise document analyst.
+      </ROLE>
 
-      ═══ TASK ═══
+      <TASK>
       Compare Documents A and B. Each has a metadata header — use it to guide your analysis.
       Return ONLY raw JSON. No text, no markdown, no code blocks.
+      </TASK>
 
-      ═══ OUTPUT ═══
+      <OUTPUT_FORMAT>
       {
         "synthesis": "string",
         "similarityPercentage": number (0-100),
@@ -148,36 +157,39 @@ export class DeepThinkerService {
         "uniqueToA": ["..."],
         "uniqueToB": ["..."]
       }
+      </OUTPUT_FORMAT>
 
-      ═══ LANGUAGE ═══
+      <LANGUAGE>
       Match the documents' language for all JSON string values.
+      </LANGUAGE>
 
-      ═══ REMINDER ═══
+      <REMINDER>
       RAW JSON ONLY. No extra text.
+      </REMINDER>
     `)
 
     // ==========================================
-    // ATTEMPT 1: The 70B Professor
+    // ATTEMPT 1: GPT-4o Primary
     // ==========================================
     try {
-      console.log(`[DeepThinker] Attempt 1: Performing High-Reasoning Comparison with 70B...`)
+      console.log(`[DeepThinker] Attempt 1: Performing Premier-Tier Comparison with GPT-4o...`)
 
       const primaryChain = this.primaryLlm.pipe(parser)
       const primaryResult = await primaryChain.invoke([tier1SystemMessage, humanMessage])
 
       return ComparisonSchema.parse(primaryResult)
     } catch (primaryError) {
-      console.warn(`[DeepThinker] ⚠️ 70B Model failed or timed out. Triggering 8B Fallback...`)
+      console.warn(`[DeepThinker] ⚠️ GPT-4o Model failed or timed out. Triggering 70B Fallback...`)
       console.error(
         `[DeepThinker Error Details]:`,
         primaryError instanceof Error ? primaryError.message : 'Unknown Error'
       )
 
       // ==========================================
-      // ATTEMPT 2: The 8B Fallback
+      // ATTEMPT 2: The 70B Fallback
       // ==========================================
       try {
-        console.log(`[DeepThinker] Attempt 2: Fast-comparing with 8B model...`)
+        console.log(`[DeepThinker] Attempt 2: High-Reasoning Comparison with 70B model...`)
 
         const fallbackChain = this.fallbackLlm.pipe(parser)
         const fallbackResult = await fallbackChain.invoke([tier2SystemMessage, humanMessage])
@@ -188,20 +200,20 @@ export class DeepThinkerService {
             'Our primary AI engine was busy. Switched to backup — results may be slightly less detailed.'
         }
       } catch (fallbackError) {
-        console.warn(`[DeepThinker] ⚠️ 8B model also failed. Triggering GPT-4o-mini last resort...`)
+        console.warn(`[DeepThinker] ⚠️ 70B model also failed. Triggering 8B last resort...`)
         console.error(
           `[DeepThinker Error Details]:`,
           fallbackError instanceof Error ? fallbackError.message : 'Unknown Error'
         )
 
         // ==========================================
-        // ATTEMPT 3: GPT-4o-mini Last Resort
+        // ATTEMPT 3: 8B Fast Student Last Resort
         // ==========================================
         try {
-          console.log(`[DeepThinker] Attempt 3: Last resort — GPT-4o-mini...`)
+          console.log(`[DeepThinker] Attempt 3: Last resort — 8B model...`)
 
-          // ⏱️ 30s deadline: GPT-4o-mini is the final safety net, given a
-          // slightly longer window as it is the most reliable option.
+          // ⏱️ 30s deadline: 8B is the final safety net, given a
+          // slightly longer window to execute basic comparison.
           const lastResortChain = this.lastResortLlm.withConfig({ timeout: 30_000 }).pipe(parser)
           const lastResortResult = await lastResortChain.invoke([
             tier2SystemMessage,
@@ -214,7 +226,7 @@ export class DeepThinkerService {
               'Both primary AI engines were busy. Results were generated by the last-resort engine and may be less detailed.'
           }
         } catch (lastResortError) {
-          console.error(`[DeepThinker] 🚨 FATAL: All three models (70B, 8B, GPT-4o-mini) failed.`)
+          console.error(`[DeepThinker] 🚨 FATAL: All three models (GPT-4o, 70B, 8B) failed.`)
           throw new Error(
             'Our AI engines are currently experiencing high traffic. Please try comparing these documents again in a moment.'
           )

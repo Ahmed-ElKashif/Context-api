@@ -106,9 +106,9 @@ export class ModelRegistry {
 
     // ─── Deep Thinker ───────────────────────────────────────────────────────
     this.deepThinkerService = new DeepThinkerService(
-      new ChatGroq({ model: groqVersatile,   temperature: 0.3 }), // PRIMARY:      70B Professor
-      new ChatGroq({ model: groqInstant,     temperature: 0.3 }), // SECONDARY:    8B Fast Student
-      new ChatOpenAI({ model: openAiPowerful, temperature: 0.3 }) // LAST RESORT:  gpt-4o
+      new ChatOpenAI({ model: openAiPowerful, temperature: 0.3 }), // PRIMARY:      gpt-4o
+      new ChatGroq({ model: groqVersatile,   temperature: 0.3 }),  // SECONDARY:    70B Professor
+      new ChatGroq({ model: groqInstant,     temperature: 0.3 })   // LAST RESORT:  8B Fast Student
     )
 
     // ─── Embedding + Reranker ───────────────────────────────────────────────
@@ -124,7 +124,7 @@ export class ModelRegistry {
     console.log(`  EMBED     -> openai/${openAiEmbed}`)
     console.log(`  RERANK    -> cohere/${cohereRerank}`)
     console.log(`  VISION    -> groq/${groqVision}`)
-    console.log(`  THINKER   -> groq/${groqVersatile} → groq/${groqInstant} → openai/${openAiPowerful}`)
+    console.log(`  THINKER   -> openai/${openAiPowerful} → groq/${groqVersatile} → groq/${groqInstant}`)
     console.log(`  GUARD     -> openai/${openAiDefault} (semantic guardrail)`)
   }
 }
