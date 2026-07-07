@@ -1,4 +1,6 @@
 import { DocumentModel, CognitiveLoad } from '../document.model'
+import { NotificationService } from '../../../core/services/notification.service'
+import { User } from '../../users/user.model'
 
 // ─── Scoring constants ────────────────────────────────────────────────────────
 
@@ -60,9 +62,9 @@ export class SuggestedFocusService {
   }
 
   /**
-   * Queries the user's documents, ranks them by score, and returns the top-N.
-   * Only considers documents with aiStatus === 'Analyzed' so we surface
-   * documents that are fully processed and ready to engage with.
+   * Queries the user's documents, ranks them by lowest score first (easiest to read),
+   * and returns the top-N. Only considers documents with aiStatus === 'Analyzed' 
+   * so we surface documents that are fully processed and ready to engage with.
    */
   static async getTopFocusDocuments(userId: string): Promise<SuggestedFocusResult[]> {
     const docs = await DocumentModel
@@ -90,8 +92,46 @@ export class SuggestedFocusService {
       })
     }))
 
-    scored.sort((a, b) => b.score - a.score)
+    scored.sort((a, b) => a.score - b.score)
 
     return scored.slice(0, TOP_N)
+  }
+
+  /**
+   * Called after a document finishes analysis.
+   * Fetches the fresh Suggested Focus ranking (which now includes the just-analyzed doc)
+   * and sends the correct FCM notification:
+   *   - 🎯 "New Suggested Focus!" if this doc is now rank #1
+   *   - ✅ "Analysis Complete" otherwise
+   */
+  static async checkAndNotifyFocus(
+    userId: string,
+    analyzedDocId: string,
+    analyzedDocTitle: string
+  ): Promise<void> {
+    try {
+      const userDoc = await User.findById(userId).select('fcmToken').lean()
+      if (!userDoc?.fcmToken) return
+
+      // Re-query now that the doc is Analyzed — it will be included in the ranking
+      const topDocs = await SuggestedFocusService.getTopFocusDocuments(userId)
+      const isTopFocus = topDocs.length > 0 && topDocs[0]._id === analyzedDocId
+
+      if (isTopFocus) {
+        await NotificationService.sendToUser(userDoc.fcmToken, {
+          title: '🎯 New Suggested Focus!',
+          body: `"${analyzedDocTitle}" is now your top recommended read.`,
+          data: { type: 'SUGGESTED_FOCUS', screen: 'Home', documentId: analyzedDocId }
+        })
+      } else {
+        await NotificationService.sendToUser(userDoc.fcmToken, {
+          title: '✅ Analysis Complete',
+          body: `"${analyzedDocTitle}" has been analyzed and is ready to read.`,
+          data: { type: 'ANALYSIS_COMPLETE', screen: 'Home', documentId: analyzedDocId }
+        })
+      }
+    } catch (err) {
+      console.error('[FCM] checkAndNotifyFocus error:', err)
+    }
   }
 }

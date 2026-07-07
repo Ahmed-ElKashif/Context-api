@@ -11,6 +11,16 @@ ModelRegistry.initialize()
 
 // Initialize background workers
 import './core/queue/ai-worker'
+import { initFirebase } from './config/firebase.config'
+import { scheduleReEngagement } from './core/queue/notification.queue'
+
+// Initialize Firebase
+initFirebase()
+
+// Schedule Notifications (Cron Jobs)
+scheduleReEngagement().catch(err => {
+  console.error('Failed to schedule re-engagement:', err)
+})
 
 const PORT = process.env.PORT || 5000
 

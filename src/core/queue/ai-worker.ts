@@ -19,6 +19,8 @@ export const aiDocumentWorker = new Worker(
       try {
         await AIService.processPendingDocuments([documentId])
         console.log(`[AIWorker] Finished processing document ${documentId}`)
+        // Notifications are handled by SuggestedFocusService.checkAndNotifyFocus
+        // called inside DocumentPipelineService after DB update
       } catch (error) {
         console.error(`[AIWorker] Error processing document ${documentId}:`, error)
         throw error // Throw to let BullMQ handle retries

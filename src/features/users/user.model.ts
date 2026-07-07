@@ -29,6 +29,8 @@ export interface IUser extends Document {
   files?: IDocument[]
   planId?: 'sandbox' | 'startup' | 'growth' | 'embed'
   billingCycle?: 'monthly' | 'annual'
+  fcmToken?: string
+  lastWelcomeNotificationDate?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -95,11 +97,12 @@ const userSchema = new Schema<IUser>(
     },
     lastActiveDocumentId: { type: Schema.Types.Mixed, required: false }, // Can be ObjectId or string (for legacy data)
     lastActiveComparisonId: { type: Schema.Types.ObjectId, ref: 'ComparisonRecord', required: false },
-    resetPasswordToken: { type: String, required: false },
     resetPasswordExpires: { type: Date, required: false },
     isEmailVerified: { type: Boolean, default: false },
     emailVerificationToken: { type: String, required: false },
     emailVerificationExpires: { type: Date, required: false },
+    fcmToken: { type: String, required: false },
+    lastWelcomeNotificationDate: { type: Date, required: false },
   },
   {
     timestamps: true
