@@ -26,7 +26,7 @@ export const downloadBulkZip = async (
 
     const archive = archiver('zip', { zlib: { level: 9 } })
 
-    archive.on('warning', (err) => {
+    archive.on('warning', (err: any) => {
       if (err.code === 'ENOENT') {
         console.warn('[ZIP Warning]', err)
       } else {
@@ -34,7 +34,7 @@ export const downloadBulkZip = async (
       }
     })
 
-    archive.on('error', (err) => {
+    archive.on('error', (err: any) => {
       console.error('[ZIP Export Archiver Error]:', err)
       if (!res.headersSent) {
         next(err)
