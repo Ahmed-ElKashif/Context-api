@@ -29,12 +29,16 @@ export const aiDocumentWorker = new Worker(
   },
   { 
     connection,
-    concurrency: 5 // Process up to 5 documents concurrently
+    concurrency: 2 // Reduced to 2 to prevent OpenAI 429 Rate Limits and 30s timeouts
   }
 )
 
 aiDocumentWorker.on('failed', (job, err) => {
-  console.error(`[AIWorker] Job ${job?.id} failed:`, err.message)
+  if (job && job.attemptsMade < (job.opts.attempts ?? 1)) {
+    console.warn(`[AIWorker] Job ${job.id} attempt ${job.attemptsMade} failed (will retry): ${err.message}`)
+  } else {
+    console.error(`[AIWorker] Job ${job?.id} permanently failed after ${job?.attemptsMade} attempts:`, err.message)
+  }
 })
 
 aiDocumentWorker.on('error', (err) => {

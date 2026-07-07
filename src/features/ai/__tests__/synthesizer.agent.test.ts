@@ -2,26 +2,19 @@
  * SynthesizerAgent — unit tests
  */
 
-// ─── Module-level mock (hoisted by Jest before imports) ──────────────────────
-const mockChainInvoke = jest.fn()
-
-jest.mock('@langchain/core/prompts', () => ({
-  ChatPromptTemplate: {
-    fromMessages: jest.fn().mockImplementation(() => ({
-      pipe: jest.fn().mockReturnValue({
-        invoke: mockChainInvoke
-      })
-    }))
-  }
-}))
-
-// ─── Import AFTER mock declaration ───────────────────────────────────────────
 import { ModelRegistry } from '../../../config/models.registry'
 import { SynthesizerAgent } from '../agents/synthesizer.service'
+import { SystemMessage, HumanMessage } from '@langchain/core/messages'
 
-const mockWithConfig = jest.fn().mockReturnThis()
+const mockInvoke = jest.fn()
+const mockWithConfig = jest.fn().mockReturnValue({ invoke: mockInvoke })
 const mockWithStructuredOutput = jest.fn().mockReturnValue({ withConfig: mockWithConfig })
-const mockModel = { invoke: jest.fn(), pipe: jest.fn(), withStructuredOutput: mockWithStructuredOutput }
+
+const mockModel = { 
+  invoke: mockInvoke, 
+  pipe: jest.fn().mockReturnValue({ invoke: mockInvoke }), 
+  withStructuredOutput: mockWithStructuredOutput 
+}
 
 beforeEach(() => {
   ModelRegistry.synthesizerAgent = new SynthesizerAgent(mockModel as any)
@@ -33,31 +26,37 @@ beforeEach(() => {
 describe('SynthesizerAgent', () => {
   describe('generateBulkSummary()', () => {
     it('returns formatted markdown from structured model output', async () => {
-      mockChainInvoke.mockResolvedValueOnce({
+      mockInvoke.mockResolvedValueOnce({
         title: 'Machine Learning Overview',
-        overview: 'These documents share machine learning fundamentals.',
+        executiveSummary: 'These documents share machine learning fundamentals in deep detail.',
         keyTakeaways: ['Focus on neural networks', 'Optimization is key']
       })
       
       const result = await ModelRegistry.synthesizerAgent.generateBulkSummary('doc data payload')
       
       expect(result).toBe(
-        '### Machine Learning Overview\n\nThese documents share machine learning fundamentals.\n\n**Key Takeaways:**\n- Focus on neural networks\n- Optimization is key'
+        '### Machine Learning Overview\n\nThese documents share machine learning fundamentals in deep detail.\n\n**Key Takeaways:**\n- Focus on neural networks\n- Optimization is key'
       )
     })
 
-    it('passes documentsData to chain.invoke()', async () => {
-      mockChainInvoke.mockResolvedValueOnce({
+    it('passes SystemMessage and HumanMessage to model.invoke()', async () => {
+      mockInvoke.mockResolvedValueOnce({
         title: 'Title',
-        overview: 'Overview',
+        executiveSummary: 'Executive Summary',
         keyTakeaways: []
       })
       await ModelRegistry.synthesizerAgent.generateBulkSummary('MY_DOC_PAYLOAD')
-      expect(mockChainInvoke).toHaveBeenCalledWith({ documentsData: 'MY_DOC_PAYLOAD' })
+      
+      expect(mockInvoke).toHaveBeenCalled()
+      const callArgs = mockInvoke.mock.calls[0][0]
+      expect(callArgs).toHaveLength(2)
+      expect(callArgs[0]).toBeInstanceOf(SystemMessage)
+      expect(callArgs[1]).toBeInstanceOf(HumanMessage)
+      expect((callArgs[1] as HumanMessage).content).toContain('MY_DOC_PAYLOAD')
     })
 
-    it('propagates errors from the chain', async () => {
-      mockChainInvoke.mockRejectedValueOnce(new Error('API timeout'))
+    it('propagates errors from the model', async () => {
+      mockInvoke.mockRejectedValueOnce(new Error('API timeout'))
       await expect(ModelRegistry.synthesizerAgent.generateBulkSummary('data')).rejects.toThrow('AI synthesis failed. Please try again.')
     })
   })

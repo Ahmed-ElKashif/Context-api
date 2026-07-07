@@ -89,8 +89,8 @@ export class ResourceCopyService {
     const originalFolder = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!originalFolder) return { error: 'Folder not found.' }
 
-    if (originalFolder.isAIGenerated || originalFolder.name.toLowerCase() === 'random files') {
-      return { error: 'System and AI generated folders cannot be copied.' }
+    if (originalFolder.name.toLowerCase() === 'random files') {
+      return { error: 'The system "Random files" folder cannot be copied.' }
     }
 
     let targetParentPath = ''
@@ -124,6 +124,7 @@ export class ResourceCopyService {
       path: newRootPath,
       parentFolder: targetParentFolderId as any,
       user: userId as any,
+      isAIGenerated: false,
       color: originalFolder.color || 'yellow'
     })
 
@@ -157,6 +158,7 @@ export class ResourceCopyService {
           path: childNewPath,
           parentFolder: newParentId as any,
           user: userId as any,
+          isAIGenerated: false,
           color: descendant.color || 'yellow'
         })
         

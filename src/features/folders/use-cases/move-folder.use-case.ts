@@ -10,8 +10,9 @@ export class MoveFolderUseCase {
     const folderToMove = await FolderRepository.findByIdAndUser(folderId, userId)
     if (!folderToMove) return { error: 'Folder not found.' }
 
-    if (folderToMove.isAIGenerated || folderToMove.name.toLowerCase() === 'random files') {
-      return { error: 'System and AI generated folders cannot be moved.' }
+    // Prevent moving the system reserved folder
+    if (folderToMove.name.toLowerCase() === 'random files') {
+      return { error: 'The system "Random files" folder cannot be moved.' }
     }
 
     const currentParentId = folderToMove.parentFolder ? folderToMove.parentFolder.toString() : null
@@ -50,6 +51,7 @@ export class MoveFolderUseCase {
     const updatedFolder = await FolderRepository.updateById(folderId, {
       parentFolder: targetParentFolderId as any,
       path: newPath,
+      isAIGenerated: false,
       updatedAt: new Date()
     })
 

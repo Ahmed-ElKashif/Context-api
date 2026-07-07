@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import { ModelRegistry } from '../../../../config/models.registry'
+import { AI_MODELS } from '../../../../config/providers.config'
 import { estimateTokens } from '../../../../core/services/token-budget.service'
 import { AppError } from '../../../../core/errors/AppError'
 
@@ -32,7 +33,7 @@ export const proposeSemanticFolders = async (
     // Estimate tokens: each doc entry ~300 chars + system prompt overhead
     const estimatedInputTokens = documentCount * 300 + 800
     res.locals.aiMeta = {
-      model: 'gpt-4o-mini',
+      model: AI_MODELS.OPENAI_DEFAULT,
       tokensUsed: estimateTokens(String(estimatedInputTokens * 4)), // convert chars back
       operation: 'folder-propose'
     }

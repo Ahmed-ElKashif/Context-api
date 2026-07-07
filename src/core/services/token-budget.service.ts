@@ -3,12 +3,12 @@ import { TokenBudgetModel } from '../../features/ai/models/token-budget.model'
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 /**
- * Daily token budget per user. Configurable via env var.
- * Default: 50,000 tokens (~37,500 words of input context).
- * Industry standard for dev/team environments to control costs.
+ * 8-hour block token budget per user. Configurable via env var.
+ * Default: 50,000 tokens (gives them a healthy allowance every 8 hours).
+ * This forms a 'Habit Builder' loop where users return to the app when their tokens reset.
  */
-export const DAILY_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '50000', 10)
-export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET || (DAILY_TOKEN_BUDGET * 30).toString(), 10)
+export const BLOCK_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '50000', 10)
+export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET || (BLOCK_TOKEN_BUDGET * 3 * 30).toString(), 10)
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -67,6 +67,8 @@ export interface BudgetStatus {
   limit: number
   remaining: number
   resetAt: Date
+  dailyTotalUsed: number
+  dailyTotalLimit: number
   monthlyUsed: number
   monthlyLimit: number
   monthlyAllowed: boolean
@@ -98,12 +100,17 @@ export class TokenBudgetService {
       const monthlyUsage = await this.getMonthlyUsage(userId)
       const monthlyAllowed = monthlyUsage.tokensUsed < monthlyLimit
 
+      const dailyUsage = await this.getDailyUsage(userId)
+      const dailyTotalLimit = BLOCK_TOKEN_BUDGET * 3 // 3 blocks of 8 hours
+
       return {
-        allowed: tokensUsed < DAILY_TOKEN_BUDGET && monthlyAllowed,
+        allowed: tokensUsed < BLOCK_TOKEN_BUDGET && monthlyAllowed,
         tokensUsed,
-        limit: DAILY_TOKEN_BUDGET,
-        remaining: Math.max(0, DAILY_TOKEN_BUDGET - tokensUsed),
+        limit: BLOCK_TOKEN_BUDGET,
+        remaining: Math.max(0, BLOCK_TOKEN_BUDGET - tokensUsed),
         resetAt,
+        dailyTotalUsed: dailyUsage.tokensUsed,
+        dailyTotalLimit,
         monthlyUsed: monthlyUsage.tokensUsed,
         monthlyLimit,
         monthlyAllowed
@@ -114,9 +121,11 @@ export class TokenBudgetService {
       return {
         allowed: true,
         tokensUsed: 0,
-        limit: DAILY_TOKEN_BUDGET,
-        remaining: DAILY_TOKEN_BUDGET,
+        limit: BLOCK_TOKEN_BUDGET,
+        remaining: BLOCK_TOKEN_BUDGET,
         resetAt,
+        dailyTotalUsed: 0,
+        dailyTotalLimit: BLOCK_TOKEN_BUDGET * 3,
         monthlyUsed: 0,
         monthlyLimit,
         monthlyAllowed: true
@@ -146,6 +155,32 @@ export class TokenBudgetService {
     } catch (error) {
       // Fail silently — recording a missed usage is better than crashing the app
       console.error('[TokenBudget] Failed to record usage:', error)
+    }
+  }
+
+  /**
+   * Calculates the total token usage for the current user in the current calendar day (all 8-hour blocks combined).
+   */
+  static async getDailyUsage(userId: string): Promise<{ tokensUsed: number; requestCount: number }> {
+    try {
+      const currentDay = new Date().toISOString().split('T')[0] // 'YYYY-MM-DD'
+      const records = await TokenBudgetModel.find({
+        userId,
+        date: { $regex: new RegExp('^' + currentDay) }
+      })
+
+      let tokensUsed = 0
+      let requestCount = 0
+
+      for (const rec of records) {
+        tokensUsed += rec.tokensUsed
+        requestCount += rec.requestCount
+      }
+
+      return { tokensUsed, requestCount }
+    } catch (error) {
+      console.error('[TokenBudget] Failed to get daily usage:', error)
+      return { tokensUsed: 0, requestCount: 0 }
     }
   }
 

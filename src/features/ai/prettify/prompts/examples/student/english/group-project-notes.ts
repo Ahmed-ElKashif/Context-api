@@ -8,9 +8,61 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "Team Alpha: Marketing Capstone Hub", "level": 1 },
-  { "heading": "Meeting: October 12th, 2026", "level": 2, "bulletItems": ["**Location:** Library Study Room 4", "**Attendees:** Alex, Jamie, Taylor, Sam", "**Absent:** None"] },
-  { "heading": "Task Delegation", "level": 3, "bulletItems": ["**Alex**: Research competitor pricing strategies and compile a spreadsheet.", "**Jamie**: Design the slide deck template using Canva.", "**Taylor & Sam**: Draft the customer persona sections and interview 5 students."] },
-  { "heading": "Brainstorming Notes", "level": 3, "content": "We discussed targeting Gen Z through TikTok campaigns rather than traditional Instagram ads. Sam noted that engagement rates are 3x higher for our product category on TikTok based on recent HubSpot data." },
-  { "heading": "Next Meeting", "level": 3, "content": "> **Reminder:** Scheduled for October 19th via Zoom. Everyone must have their drafts uploaded to Google Drive by then." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "Team Alpha: Marketing Capstone Hub"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Meeting: October 12th, 2026"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Location:** Library Study Room 4"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Attendees:** Alex, Jamie, Taylor, Sam"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Absent:** None"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Task Delegation"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Alex**: Research competitor pricing strategies and compile a spreadsheet."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Jamie**: Design the slide deck template using Canva."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Taylor & Sam**: Draft the customer persona sections and interview 5 students."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Brainstorming Notes"
+  },
+  {
+    "type": "paragraph",
+    "text": "We discussed targeting Gen Z through TikTok campaigns rather than traditional Instagram ads. Sam noted that engagement rates are 3x higher for our product category on TikTok based on recent HubSpot data."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Next Meeting"
+  },
+  {
+    "type": "quote",
+    "text": "**Reminder:** Scheduled for October 19th via Zoom. Everyone must have their drafts uploaded to Google Drive by then."
+  }
 ];

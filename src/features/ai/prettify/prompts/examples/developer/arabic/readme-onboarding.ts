@@ -7,9 +7,65 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "مشروع ألفا: تطبيق العميل للواجهة الأمامية", "level": 1 },
-  { "heading": "نظرة عامة", "level": 2, "content": "يحتوي هذا المستودع على الواجهة الأمامية المستندة إلى React لمشروع ألفا. يستخدم Vite للتجميع السريع، TailwindCSS للتنسيق، و Zustand لإدارة الحالة." },
-  { "heading": "المتطلبات المسبقة", "level": 2, "bulletItems": ["Node.js الإصدار 20.x أو أعلى", "مدير الحزم Yarn", "Docker (لتشغيل نموذج الواجهة الخلفية المحلي)"] },
-  { "heading": "التثبيت المحلي", "level": 2, "numberedItems": ["1. انسخ (Clone) المستودع.", "2. قم بتشغيل `yarn install` لجلب التبعيات.", "3. انسخ ملف البيئة النموذجي: `cp .env.example .env.local`", "4. ابدأ خادم التطوير باستخدام `yarn dev`."] },
-  { "heading": "متغيرات البيئة", "level": 2, "content": "يجب تعيين المتغيرات التالية في ملف `.env.local` الخاص بك:\n\n- **`VITE_API_BASE_URL`**: عنوان URL لواجهة برمجة التطبيقات الخلفية (الافتراضي: `http://localhost:3000`).\n- **`VITE_STRIPE_PUBLIC_KEY`**: المفتاح العام لبيئة اختبار Stripe." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "مشروع ألفا: تطبيق العميل للواجهة الأمامية"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "نظرة عامة"
+  },
+  {
+    "type": "paragraph",
+    "text": "يحتوي هذا المستودع على الواجهة الأمامية المستندة إلى React لمشروع ألفا. يستخدم Vite للتجميع السريع، TailwindCSS للتنسيق، و Zustand لإدارة الحالة."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "المتطلبات المسبقة"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Node.js الإصدار 20.x أو أعلى"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "مدير الحزم Yarn"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Docker (لتشغيل نموذج الواجهة الخلفية المحلي)"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "التثبيت المحلي"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "انسخ (Clone) المستودع."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "قم بتشغيل `yarn install` لجلب التبعيات."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "انسخ ملف البيئة النموذجي: `cp .env.example .env.local`"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "ابدأ خادم التطوير باستخدام `yarn dev`."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "متغيرات البيئة"
+  },
+  {
+    "type": "paragraph",
+    "text": "يجب تعيين المتغيرات التالية في ملف `.env.local` الخاص بك:\n\n- **`VITE_API_BASE_URL`**: عنوان URL لواجهة برمجة التطبيقات الخلفية (الافتراضي: `http://localhost:3000`).\n- **`VITE_STRIPE_PUBLIC_KEY`**: المفتاح العام لبيئة اختبار Stripe."
+  }
 ];

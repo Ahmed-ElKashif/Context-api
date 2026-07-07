@@ -10,40 +10,69 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Biology 101: Final Exam Study Guide",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Biology 101: Final Exam Study Guide"
   },
   {
-    "heading": "Module 1: Cellular Biology",
+    "type": "heading",
     "level": 2,
-    "content": "This module covers the basic structure and function of cells, including the differences between plant and animal cells.\n\n---"
+    "text": "Module 1: Cellular Biology"
   },
   {
-    "heading": "Key Concepts & Terminology",
-    "level": 3,
-    "bulletItems": [
-      "**Mitochondria**: The powerhouse of the cell, responsible for ATP production.",
-      "**Nucleus**: Contains the cell's genetic material (DNA).",
-      "**Cell Membrane**: A semi-permeable membrane that regulates what enters and exits the cell."
-    ]
+    "type": "paragraph",
+    "text": "This module covers the basic structure and function of cells, including the differences between plant and animal cells.\n\n---"
   },
   {
-    "heading": "Cellular Respiration Stages",
+    "type": "heading",
     "level": 3,
-    "numberedItems": [
-      "1. Glycolysis",
-      "2. Krebs Cycle",
-      "3. Electron Transport Chain"
-    ]
+    "text": "Key Concepts & Terminology"
   },
   {
-    "heading": "Review Questions",
+    "type": "bullet_list_item",
+    "text": "**Mitochondria**: The powerhouse of the cell, responsible for ATP production."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Nucleus**: Contains the cell's genetic material (DNA)."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Cell Membrane**: A semi-permeable membrane that regulates what enters and exits the cell."
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "content": "> **Note:** Try answering these without looking at your notes.",
-    "numberedItems": [
-      "1. What are the main differences between prokaryotic and eukaryotic cells?",
-      "2. Explain the process of photosynthesis."
-    ]
+    "text": "Cellular Respiration Stages"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Glycolysis"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Krebs Cycle"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Electron Transport Chain"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Review Questions"
+  },
+  {
+    "type": "quote",
+    "text": "**Note:** Try answering these without looking at your notes."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "What are the main differences between prokaryotic and eukaryotic cells?"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Explain the process of photosynthesis."
   }
 ];
 

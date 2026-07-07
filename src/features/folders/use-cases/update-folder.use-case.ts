@@ -19,8 +19,8 @@ export class UpdateFolderUseCase {
       return { folder: updatedFolder || undefined }
     }
 
-    if (folder.isAIGenerated || folder.name.toLowerCase() === 'random files') {
-      return { error: 'System and AI generated folders cannot be renamed.' }
+    if (folder.name.toLowerCase() === 'random files') {
+      return { error: 'The system "Random files" folder cannot be renamed.' }
     }
 
     if (!updateData.name) {
@@ -57,6 +57,7 @@ export class UpdateFolderUseCase {
     const payload: any = {
       name: finalNewName,
       path: newPath,
+      isAIGenerated: false,
       updatedAt: new Date()
     }
     if (updateData.color) payload.color = updateData.color

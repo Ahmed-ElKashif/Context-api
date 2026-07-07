@@ -7,8 +7,48 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "TICKET-892: Two-Factor Authentication (2FA) via Authenticator App", "level": 1 },
-  { "heading": "User Story", "level": 2, "content": "> **As a** security-conscious user,\n> **I want to** enable Two-Factor Authentication using an app like Google Authenticator,\n> **So that** my account remains secure even if my password is compromised." },
-  { "heading": "Acceptance Criteria", "level": 2, "bulletItems": ["**Given** a user navigates to Security Settings, **When** they click 'Enable 2FA', **Then** they are presented with a QR code.", "**Given** the user scans the QR code, **When** they input the 6-digit TOTP, **Then** 2FA is marked as active in the database.", "**Given** an active 2FA user logs in, **When** they enter their password, **Then** they are redirected to a TOTP verification screen before gaining session access.", "**Given** the user loses their device, **When** they use a recovery code, **Then** they can bypass the TOTP prompt once."] },
-  { "heading": "Technical Notes", "level": 2, "content": "Use the `otplib` Node.js package to generate the TOTP secrets and verify tokens. Ensure the secret is encrypted at rest using the KMS key." }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "TICKET-892: Two-Factor Authentication (2FA) via Authenticator App"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "User Story"
+  },
+  {
+    "type": "quote",
+    "text": "**As a** security-conscious user,\n**I want to** enable Two-Factor Authentication using an app like Google Authenticator,\n**So that** my account remains secure even if my password is compromised."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Acceptance Criteria"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Given** a user navigates to Security Settings, **When** they click 'Enable 2FA', **Then** they are presented with a QR code."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Given** the user scans the QR code, **When** they input the 6-digit TOTP, **Then** 2FA is marked as active in the database."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Given** an active 2FA user logs in, **When** they enter their password, **Then** they are redirected to a TOTP verification screen before gaining session access."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Given** the user loses their device, **When** they use a recovery code, **Then** they can bypass the TOTP prompt once."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Technical Notes"
+  },
+  {
+    "type": "paragraph",
+    "text": "Use the `otplib` Node.js package to generate the TOTP secrets and verify tokens. Ensure the secret is encrypted at rest using the KMS key."
+  }
 ];

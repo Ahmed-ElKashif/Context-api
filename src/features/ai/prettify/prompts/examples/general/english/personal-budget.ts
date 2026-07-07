@@ -9,36 +9,128 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Monthly Budget: October 2026",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Monthly Budget: October 2026"
   },
   {
-    "heading": "Income",
+    "type": "heading",
     "level": 2,
-    "content": "| Source | Amount |\n| --- | --- |\n| Primary Salary (Net) | $4,500.00 |\n| Side Hustle (Freelance) | $350.00 |\n| **Total Income** | **$4,850.00** |"
+    "text": "Income"
   },
   {
-    "heading": "Fixed Expenses",
-    "level": 2,
-    "content": "| Item | Amount |\n| --- | --- |\n| Rent (Includes Water/Trash) | $1,800.00 |\n| Car Payment | $350.00 |\n| Car Insurance | $120.00 |\n| Internet | $80.00 |\n| **Total Fixed** | **$2,350.00** |"
-  },
-  {
-    "heading": "Variable Expenses (Estimated)",
-    "level": 2,
-    "content": "| Item | Amount |\n| --- | --- |\n| Groceries | $400.00 |\n| Dining Out / Entertainment | $250.00 |\n| Gas / Transportation | $150.00 |\n| Miscellaneous / Shopping | $200.00 |\n| **Total Variable** | **$1,000.00** |"
-  },
-  {
-    "heading": "Savings Goals",
-    "level": 2,
-    "bulletItems": [
-      "**Emergency Fund:** $500.00",
-      "**Vacation Fund:** $200.00",
-      "**Roth IRA Contribution:** $500.00"
+    "type": "table",
+    "headers": [
+      "Source",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Primary Salary (Net)",
+        "$4,500.00"
+      ],
+      [
+        "Side Hustle (Freelance)",
+        "$350.00"
+      ],
+      [
+        "**Total Income**",
+        "**$4,850.00**"
+      ]
     ]
   },
   {
-    "heading": "Summary",
+    "type": "heading",
     "level": 2,
-    "content": "> **Net Balance (Income - Expenses - Savings): $300.00**\n\nThe remaining $300.00 will be rolled over into next month's grocery budget to cover upcoming holiday hosting."
+    "text": "Fixed Expenses"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Item",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Rent (Includes Water/Trash)",
+        "$1,800.00"
+      ],
+      [
+        "Car Payment",
+        "$350.00"
+      ],
+      [
+        "Car Insurance",
+        "$120.00"
+      ],
+      [
+        "Internet",
+        "$80.00"
+      ],
+      [
+        "**Total Fixed**",
+        "**$2,350.00**"
+      ]
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Variable Expenses (Estimated)"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Item",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Groceries",
+        "$400.00"
+      ],
+      [
+        "Dining Out / Entertainment",
+        "$250.00"
+      ],
+      [
+        "Gas / Transportation",
+        "$150.00"
+      ],
+      [
+        "Miscellaneous / Shopping",
+        "$200.00"
+      ],
+      [
+        "**Total Variable**",
+        "**$1,000.00**"
+      ]
+    ]
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Savings Goals"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Emergency Fund:** $500.00"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Vacation Fund:** $200.00"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Roth IRA Contribution:** $500.00"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Summary"
+  },
+  {
+    "type": "quote",
+    "text": "**Net Balance (Income - Expenses - Savings): $300.00**\n\nThe remaining $300.00 will be rolled over into next month's grocery budget to cover upcoming holiday hosting."
   }
 ];

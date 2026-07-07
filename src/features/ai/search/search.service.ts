@@ -26,8 +26,11 @@ export class SearchService {
   static async semanticSearch(userId: string, query: string) {
     console.log(`[Global Search] Scanning vector space for user ${userId}...`)
 
+    // Force all search queries to be completely case-insensitive
+    const normalizedQuery = query.toLowerCase()
+
     // 1. Over-fetch: k*10 inside hybridSearch ensures a rich pool for the reranker
-    const rawResults = await ModelRegistry.embeddingService.hybridSearch(query, userId, 15)
+    const rawResults = await ModelRegistry.embeddingService.hybridSearch(normalizedQuery, userId, 15)
 
     if (rawResults.length === 0) return []
 
@@ -69,21 +72,64 @@ export class SearchService {
       typeMap.set(id,  doc.fileType || '')
     }
 
-    // 5. Re-rank with structured document format + Cohere relevance score
-    const reRanked = await ModelRegistry.embeddingService.reRankChunks(
-      query,
-      uniqueResults,
-      5,
-      titleMap,
-      typeMap
-    )
+    // 5. Dynamic Query Routing (The "Notion" Approach)
+    const wordCount = normalizedQuery.trim().split(/\s+/).length;
+    const isKeywordSearch = wordCount <= 3;
 
-    // 6. Map to the frontend response shape — use Cohere relevanceScore (0–1) as confidence
+    let reRanked: LangDocument[];
+
+    if (isKeywordSearch) {
+      // Bypass reranker completely for short queries to guarantee exact keyword matches
+      reRanked = uniqueResults.slice(0, 5);
+    } else {
+      // Use Cohere to re-order the array for complex semantic questions
+      reRanked = await ModelRegistry.embeddingService.reRankChunks(
+        normalizedQuery,
+        uniqueResults,
+        5,
+        titleMap,
+        typeMap
+      );
+    }
+
+    // 6. Compute Meaningful Confidence Scores
+    // Keyword path: min-max normalize RRF scores within the result set
+    // Reranked path: use Cohere's calibrated relevanceScore directly
+    const rrfScores = reRanked.map(c => c.metadata.score || 0)
+    const maxRrf = Math.max(...rrfScores)
+    const minRrf = Math.min(...rrfScores)
+    const rrfRange = maxRrf - minRrf
+
     return reRanked.map((chunk) => {
       const docId     = chunk.metadata.documentId.toString()
       const parentDoc = docLookup[docId]
-      // Cohere relevanceScore is 0–1; multiply by 100 for percentage display
-      const confidenceScore = Number(((chunk.metadata.relevanceScore ?? 0) * 100).toFixed(1))
+
+      let confidenceScore: number
+
+      if (!isKeywordSearch && chunk.metadata.relevanceScore != null) {
+        // ── Reranked path: Cohere relevanceScore is a calibrated 0–1 probability ──
+        confidenceScore = Math.round(chunk.metadata.relevanceScore * 100)
+      } else {
+        // ── Keyword path: Min-max normalized RRF + title-match boost ──
+        const rawScore = chunk.metadata.score || 0
+        const normalized = rrfRange > 0 ? (rawScore - minRrf) / rrfRange : 1
+
+        // Title-match boost: if the query is a substring of the document title
+        const docTitle = titleMap.get(docId)?.toLowerCase() || ''
+        const isTitleMatch = normalizedQuery.trim().length > 0
+          && docTitle.includes(normalizedQuery.trim())
+
+        if (isTitleMatch) {
+          // Exact title matches get a 95–99 score floor
+          confidenceScore = Math.round(95 + normalized * 4)
+        } else {
+          // Non-title matches spread across 40–90 based on relative RRF position
+          confidenceScore = Math.round(40 + normalized * 50)
+        }
+      }
+
+      // Clamp to logical boundaries
+      confidenceScore = Math.max(1, Math.min(99, confidenceScore))
 
       return {
         text: chunk.pageContent,

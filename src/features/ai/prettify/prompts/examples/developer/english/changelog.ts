@@ -9,38 +9,62 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Release v2.4.0 - June 5, 2026",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Release v2.4.0 - June 5, 2026"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "This release introduces the new AI Prettify feature and resolves several critical security vulnerabilities.\n\n---"
+    "text": "Overview"
   },
   {
-    "heading": "Features",
-    "level": 2,
-    "bulletItems": [
-      "**AI Prettify:** Added 10 new document templates for enhanced extraction.",
-      "**Export:** Added support for exporting documents directly to PDF format.",
-      "**Dark Mode:** Implemented a system-wide dark mode toggle in user settings."
-    ]
+    "type": "paragraph",
+    "text": "This release introduces the new AI Prettify feature and resolves several critical security vulnerabilities.\n\n---"
   },
   {
-    "heading": "Bug Fixes",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "Fixed an issue where ordered lists rendered with duplicate numbers on the frontend.",
-      "Resolved a memory leak in the Document Preview service caused by unclosed streams.",
-      "Patched a cross-site scripting (XSS) vulnerability in the user profile bio field."
-    ]
+    "text": "Features"
   },
   {
-    "heading": "Breaking Changes",
+    "type": "mcq_option",
+    "letter": "A",
+    "text": "I Prettify:** Added 10 new document templates for enhanced extraction."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Export:** Added support for exporting documents directly to PDF format."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Dark Mode:** Implemented a system-wide dark mode toggle in user settings."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "The \`/api/v1/documents\` endpoint has been deprecated and completely removed. Clients must migrate to \`/api/v2/documents\`."
-    ]
+    "text": "Bug Fixes"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Fixed an issue where ordered lists rendered with duplicate numbers on the frontend."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Resolved a memory leak in the Document Preview service caused by unclosed streams."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Patched a cross-site scripting (XSS) vulnerability in the user profile bio field."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Breaking Changes"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "The `/api/v1/documents` endpoint has been deprecated and completely removed. Clients must migrate to `/api/v2/documents`."
   }
 ];
 

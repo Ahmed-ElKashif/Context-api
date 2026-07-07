@@ -11,54 +11,95 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Standard Operating Procedure: Employee Onboarding",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Standard Operating Procedure: Employee Onboarding"
   },
   {
-    "heading": "1. Purpose",
+    "type": "heading",
     "level": 2,
-    "content": "The purpose of this procedure is to ensure a standardized, efficient, and welcoming onboarding experience for all new hires.\n\n---"
+    "text": "1. Purpose"
   },
   {
-    "heading": "2. Scope",
+    "type": "paragraph",
+    "text": "The purpose of this procedure is to ensure a standardized, efficient, and welcoming onboarding experience for all new hires.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "This SOP applies to the Human Resources department, IT department, and the hiring manager of the new employee."
+    "text": "2. Scope"
   },
   {
-    "heading": "3. Responsibilities",
+    "type": "paragraph",
+    "text": "This SOP applies to the Human Resources department, IT department, and the hiring manager of the new employee."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Human Resources:** Coordinate paperwork, benefits enrollment, and orientation scheduling.",
-      "**IT Department:** Provision hardware, software licenses, and system access credentials.",
-      "**Hiring Manager:** Assign a team buddy and prepare the initial 30-day training plan."
-    ]
+    "text": "3. Responsibilities"
   },
   {
-    "heading": "4. Procedure",
+    "type": "bullet_list_item",
+    "text": "**Human Resources:** Coordinate paperwork, benefits enrollment, and orientation scheduling."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**IT Department:** Provision hardware, software licenses, and system access credentials."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Hiring Manager:** Assign a team buddy and prepare the initial 30-day training plan."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Follow these steps sequentially upon the candidate accepting the final job offer:"
+    "text": "4. Procedure"
   },
   {
-    "heading": "Phase 1: Pre-Arrival",
+    "type": "paragraph",
+    "text": "Follow these steps sequentially upon the candidate accepting the final job offer:"
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "numberedItems": [
-      "1. HR sends the welcome email and digital contract via the HRIS portal.",
-      "2. IT receives the automated hardware request and provisions the laptop.",
-      "3. The Hiring Manager finalizes the first-week agenda and schedules introductory meetings."
-    ]
+    "text": "Phase 1: Pre-Arrival"
   },
   {
-    "heading": "Phase 2: Day One Orientation",
+    "type": "numbered_list_item",
+    "text": "HR sends the welcome email and digital contract via the HRIS portal."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "IT receives the automated hardware request and provisions the laptop."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "The Hiring Manager finalizes the first-week agenda and schedules introductory meetings."
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "numberedItems": [
-      "1. Conduct building tour and issue the physical security badge.",
-      "2. Complete I-9 verification and tax documentation.",
-      "3. IT conducts the 30-minute cybersecurity and hardware setup briefing."
-    ]
+    "text": "Phase 2: Day One Orientation"
   },
   {
-    "heading": "5. Document Control",
+    "type": "numbered_list_item",
+    "text": "Conduct building tour and issue the physical security badge."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Complete I-9 verification and tax documentation."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "IT conducts the 30-minute cybersecurity and hardware setup briefing."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "**Last Reviewed:** October 12, 2025\n**Approved By:** Director of Operations"
+    "text": "5. Document Control"
+  },
+  {
+    "type": "paragraph",
+    "text": "**Last Reviewed:** October 12, 2025\n**Approved By:** Director of Operations"
   }
 ];

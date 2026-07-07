@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import {
   TokenBudgetService,
-  DAILY_TOKEN_BUDGET,
+  BLOCK_TOKEN_BUDGET,
   getResetTime
 } from '../services/token-budget.service'
 
@@ -74,7 +74,7 @@ export const checkTokenBudget = async (
 
     res.set({
       'Retry-After': String(retryAfterSeconds),
-      'X-RateLimit-Limit': String(DAILY_TOKEN_BUDGET),
+      'X-RateLimit-Limit': String(BLOCK_TOKEN_BUDGET),
       'X-RateLimit-Remaining': '0',
       'X-RateLimit-Reset': resetAt.toISOString()
     })
@@ -82,7 +82,7 @@ export const checkTokenBudget = async (
     res.status(429).json({
       success: false,
       error: '8-hour AI token budget exceeded.',
-      message: `You have used all ${DAILY_TOKEN_BUDGET.toLocaleString()} tokens for this 8-hour period. Your budget will be refreshed in ${timeText}.`,
+      message: `You have used all ${BLOCK_TOKEN_BUDGET.toLocaleString()} tokens for this 8-hour period. Your budget will be refreshed in ${timeText}.`,
       tokensUsed: budget.tokensUsed,
       limit: budget.limit,
       resetAt: resetAt.toISOString(),

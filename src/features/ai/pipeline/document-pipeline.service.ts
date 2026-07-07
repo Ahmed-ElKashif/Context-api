@@ -3,12 +3,9 @@ import { detectDocumentLanguage } from '../../../core/utils/language-detector'
 import mammoth from 'mammoth'
 import * as xlsx from 'xlsx'
 import { DocumentModel } from '../../documents/document.model'
-import { EmbeddingService } from '../search/vector.service'
 import { aiEvents } from '../ai.events'
 import { ModelRegistry } from '../../../config/models.registry'
-import { CognitiveLoadService } from '../agents/cognitive-load.service'
 import { DocumentPreviewService } from './document-preview.service'
-import { VisualCortexService } from '../agents/visual-cortex.service'
 import {
   TokenBudgetService,
   estimateDocumentPipelineTokens
@@ -135,10 +132,11 @@ export class DocumentPipelineService {
 
         if (rawText.length > indexableText.length) {
           console.log(
-            `[AI Worker] Text capped for storage/indexing: ${rawText.length.toLocaleString()} → ${indexableText.length.toLocaleString()} chars (${doc.fileType} sampling)`
+            `[AI Worker] Text extracted: ${rawText.length.toLocaleString()} chars. Capped for AI/Indexing to ${indexableText.length.toLocaleString()} chars.`
           )
+        } else {
+          console.log(`[AI Worker] Text extracted: ${rawText.length.toLocaleString()} chars (Fits entirely within 80k AI budget)`)
         }
-
         // (extractedText is already saved as rawText above; we don't overwrite it with indexableText)
 
         // Check for partial orchestrator recovery
@@ -175,27 +173,28 @@ export class DocumentPipelineService {
           console.log(`[AI Worker] Orchestrator results saved (partial recovery checkpoint).`)
         }
 
-        // 2. Cognitive Load — receives full rawText (CognitiveLoadService samples beginning, middle, end)
-        console.log(`[AI Worker] Evaluating Cognitive Load...`)
-        const loadMetrics = await ModelRegistry.cognitiveLoadService.evaluateText(
-          rawText, 
-          doc.fileType as any,
-          { summary: metadata.summary, tags: metadata.tags, contentType: metadata.type }
-        )
-
-        // 🛠️ THE FIX: Race Condition Safety Check
-        // If the user deleted the document while the AI was processing, abort before upserting chunks
-        // to prevent permanently orphaned "ghost" chunks in the vector store.
+        // 🛠️ Race Condition Safety Check — moved BEFORE parallel work
+        // If the user deleted the document while the AI was processing, abort before
+        // spending API tokens on cognitive load + embedding for a ghost document.
         const stillExists = await DocumentModel.exists({ _id: id })
         if (!stillExists) {
-          console.warn(`[AI Worker] Document ${id} was deleted during analysis! Aborting upsert.`)
+          console.warn(`[AI Worker] Document ${id} was deleted during analysis! Aborting.`)
           continue
         }
 
-        // 3. Embed the indexable text into MongoDB Atlas Vector Search
-        //    Using indexableText (not rawText) keeps chunk count bounded.
-        console.log(`[AI Worker] Embedding chunks into Atlas...`)
-        await ModelRegistry.embeddingService.upsert(indexableText, id, (doc.user as any)._id.toString())
+        // 2. Cognitive Load + Embedding — run in parallel (zero data dependencies)
+        console.log(`[AI Worker] Evaluating Cognitive Load + Embedding chunks (parallel)...`)
+        const [loadMetrics] = await Promise.all([
+          // 2a. Cognitive Load — receives full rawText (CognitiveLoadService samples internally)
+          ModelRegistry.cognitiveLoadService.evaluateText(
+            rawText, 
+            doc.fileType as any,
+            { summary: metadata.summary, tags: metadata.tags, contentType: metadata.type }
+          ),
+          // 2b. Embed the indexable text into MongoDB Atlas Vector Search
+          //     Using indexableText (not rawText) keeps chunk count bounded.
+          ModelRegistry.embeddingService.upsert(indexableText, id, (doc.user as any)._id.toString())
+        ])
 
         // 4. Persist all results in a single DB write
         const updatedDoc = await DocumentModel.findByIdAndUpdate(
@@ -209,8 +208,8 @@ export class DocumentPipelineService {
             cognitiveReason: loadMetrics.reason,
             contentType: metadata.type
           },
-          { new: true }
-        )
+          { returnDocument: 'after' }
+        ).select('-extractedText')
 
         aiEvents.emit('status-update', {
           userId: (doc.user as any)._id.toString(),
@@ -265,9 +264,26 @@ export class DocumentPipelineService {
    * Downloads a file from a Cloudinary URL into a Node.js Buffer
    * so that the parsers (pdf-parse, mammoth, xlsx) can process it in memory.
    */
-  private static async downloadFromCloudinary(url: string): Promise<Buffer> {
-    const response = await fetch(url)
-    const arrayBuffer = await response.arrayBuffer()
-    return Buffer.from(arrayBuffer)
+  private static async downloadFromCloudinary(url: string, retries = 3): Promise<Buffer> {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 30_000) // 30s ceiling
+
+      try {
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`)
+        }
+        const arrayBuffer = await response.arrayBuffer()
+        return Buffer.from(arrayBuffer)
+      } catch (error: any) {
+        if (attempt === retries) throw error
+        console.warn(`[AI Worker] Cloudinary fetch failed (attempt ${attempt}/${retries}). Retrying in 2s...`, error.message)
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+      } finally {
+        clearTimeout(timeout)
+      }
+    }
+    throw new Error('Unreachable')
   }
 }

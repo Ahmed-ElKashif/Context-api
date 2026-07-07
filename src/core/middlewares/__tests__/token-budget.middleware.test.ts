@@ -1,12 +1,12 @@
 import { checkTokenBudget } from '../token-budget.middleware'
-import { TokenBudgetService, DAILY_TOKEN_BUDGET, getResetTime } from '../../services/token-budget.service'
+import { TokenBudgetService, BLOCK_TOKEN_BUDGET, getResetTime } from '../../services/token-budget.service'
 
 jest.mock('../../services/token-budget.service', () => ({
   TokenBudgetService: {
     checkBudget: jest.fn(),
     recordUsage: jest.fn()
   },
-  DAILY_TOKEN_BUDGET: 50000,
+  BLOCK_TOKEN_BUDGET: 50000,
   getResetTime: jest.fn()
 }))
 

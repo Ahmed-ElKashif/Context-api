@@ -2,7 +2,6 @@ import { IDocument } from './document.model'
 import { DocumentRepository } from './document.repository'
 import { FolderRepository } from '../folders/folder.repository'
 import { User } from '../users/user.model'
-import { AppError } from '../../core/errors/AppError'
 import { ResourceCleanupService } from '../../core/services/resource-cleanup.service'
 import { FolderCacheService } from '../../core/services/folder-cache.service'
 

@@ -9,7 +9,15 @@ const connection: any = process.env.REDIS_URL
       password: process.env.REDIS_PASSWORD || undefined
     }
 
-export const aiDocumentQueue = new Queue('AI_DOCUMENT_QUEUE', { connection })
+export const aiDocumentQueue = new Queue('AI_DOCUMENT_QUEUE', {
+  connection,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: { type: 'exponential', delay: 5000 }, // 5s → 10s → 20s
+    removeOnComplete: { count: 100 },  // Keep last 100 completed jobs for debugging
+    removeOnFail: { count: 200 }       // Keep last 200 failed jobs for post-mortem
+  }
+})
 
 aiDocumentQueue.on('error', (err) => {
   console.error(`[AIQueue] Redis connection error:`, err.message)

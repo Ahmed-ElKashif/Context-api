@@ -9,43 +9,74 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "The Weekly Developer Digest - Issue #42",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "The Weekly Developer Digest - Issue #42"
   },
   {
-    "heading": "Welcome Back!",
+    "type": "heading",
     "level": 2,
-    "content": "Hello everyone, and welcome back to the Digest! It has been a massive week in the frontend ecosystem. We have a lot of ground to cover, including a major framework update, some excellent community tutorials, and a deep dive into state machines.\n\n---"
+    "text": "Welcome Back!"
   },
   {
-    "heading": "Feature Article: The Rise of Signals",
+    "type": "paragraph",
+    "text": "Hello everyone, and welcome back to the Digest! It has been a massive week in the frontend ecosystem. We have a lot of ground to cover, including a major framework update, some excellent community tutorials, and a deep dive into state machines.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "If you have been on developer social media lately, you have probably heard the term 'Signals' thrown around. Frameworks are rapidly adopting this pattern for fine-grained reactivity. Unlike traditional virtual DOM diffing, Signals allow the framework to know exactly which component relies on which piece of state, triggering updates only where absolutely necessary."
+    "text": "Feature Article: The Rise of Signals"
   },
   {
-    "heading": "Quick Links & Tutorials",
+    "type": "paragraph",
+    "text": "If you have been on developer social media lately, you have probably heard the term 'Signals' thrown around. Frameworks are rapidly adopting this pattern for fine-grained reactivity. Unlike traditional virtual DOM diffing, Signals allow the framework to know exactly which component relies on which piece of state, triggering updates only where absolutely necessary."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Here is what caught our eye this week:"
+    "text": "Quick Links & Tutorials"
   },
   {
-    "bulletItems": [
-      "**CSS Container Queries in Production:** A fantastic guide on how to migrate away from media queries for truly modular components.",
-      "**Optimizing PostgreSQL for Read-Heavy Workloads:** Essential reading if your database is struggling under analytics queries.",
-      "**The 10x Developer Myth:** A thoughtful essay on why empathy and communication matter more than raw typing speed."
-    ]
+    "type": "paragraph",
+    "text": "Here is what caught our eye this week:"
   },
   {
-    "heading": "Upcoming Community Events",
+    "type": "mcq_option",
+    "letter": "C",
+    "text": "SS Container Queries in Production:** A fantastic guide on how to migrate away from media queries for truly modular components."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Optimizing PostgreSQL for Read-Heavy Workloads:** Essential reading if your database is struggling under analytics queries."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**The 10x Developer Myth:** A thoughtful essay on why empathy and communication matter more than raw typing speed."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**React Global Summit (Virtual):** November 12th - 14th.",
-      "**Local Hackathon - Seattle:** November 20th at the downtown library.",
-      "**Open Source Contributor Day:** December 1st (Online)."
-    ]
+    "text": "Upcoming Community Events"
   },
   {
-    "heading": "Housekeeping",
+    "type": "bullet_list_item",
+    "text": "**React Global Summit (Virtual):** November 12th - 14th."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Local Hackathon - Seattle:** November 20th at the downtown library."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Open Source Contributor Day:** December 1st (Online)."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "> Thank you for reading! If you enjoyed this issue, please consider forwarding it to a colleague. \n> \n> *To unsubscribe, click the link at the bottom of this email.*"
+    "text": "Housekeeping"
+  },
+  {
+    "type": "quote",
+    "text": "Thank you for reading! If you enjoyed this issue, please consider forwarding it to a colleague. \n\n*To unsubscribe, click the link at the bottom of this email.*"
   }
 ];

@@ -10,53 +10,91 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Series A Pitch Deck: Prettify AI",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Series A Pitch Deck: Prettify AI"
   },
   {
-    "heading": "Slide 1: Title & Hook",
+    "type": "heading",
     "level": 2,
-    "content": "**Prettify AI:** Turning unstructured chaos into business intelligence.\n\n---"
+    "text": "Slide 1: Title & Hook"
   },
   {
-    "heading": "Slide 2: The Problem",
-    "level": 2,
-    "bulletItems": [
-      "Knowledge workers spend 20% of their day formatting and searching through messy documents.",
-      "Legacy OCR tools extract raw text but fail to understand semantic structure.",
-      "Manual data entry costs enterprises billions annually."
-    ]
+    "type": "paragraph",
+    "text": "**Prettify AI:** Turning unstructured chaos into business intelligence.\n\n---"
   },
   {
-    "heading": "Slide 3: The Solution",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "An LLM-powered ingestion engine that automatically classifies document types.",
-      "Transforms raw text into pristine, highly structured JSON layouts instantly.",
-      "Integrates directly into existing enterprise workflows via API."
-    ]
+    "text": "Slide 2: The Problem"
   },
   {
-    "heading": "Slide 4: Market Size (TAM/SAM/SOM)",
-    "level": 2,
-    "bulletItems": [
-      "**TAM:** $50B Global Intelligent Document Processing Market.",
-      "**SAM:** $15B Cloud-native enterprise document APIs.",
-      "**SOM:** $50M target ARR by year 3 targeting mid-market tech firms."
-    ]
+    "type": "bullet_list_item",
+    "text": "Knowledge workers spend 20% of their day formatting and searching through messy documents."
   },
   {
-    "heading": "Slide 5: Competitive Advantage",
-    "level": 2,
-    "content": "> Unlike competitors who rely on rigid OCR templates, our dynamic LLM approach adapts to any formatting anomaly instantly."
+    "type": "bullet_list_item",
+    "text": "Legacy OCR tools extract raw text but fail to understand semantic structure."
   },
   {
-    "heading": "Slide 6: The Ask",
+    "type": "bullet_list_item",
+    "text": "Manual data entry costs enterprises billions annually."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "Raising $10M Series A.",
-      "Funds allocated to 60% R&D, 30% GTM strategy, 10% operational expansion."
-    ]
+    "text": "Slide 3: The Solution"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "An LLM-powered ingestion engine that automatically classifies document types."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Transforms raw text into pristine, highly structured JSON layouts instantly."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Integrates directly into existing enterprise workflows via API."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Slide 4: Market Size (TAM/SAM/SOM)"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**TAM:** $50B Global Intelligent Document Processing Market."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**SAM:** $15B Cloud-native enterprise document APIs."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**SOM:** $50M target ARR by year 3 targeting mid-market tech firms."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Slide 5: Competitive Advantage"
+  },
+  {
+    "type": "quote",
+    "text": "Unlike competitors who rely on rigid OCR templates, our dynamic LLM approach adapts to any formatting anomaly instantly."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Slide 6: The Ask"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Raising $10M Series A."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Funds allocated to 60% R&D, 30% GTM strategy, 10% operational expansion."
   }
 ];
 

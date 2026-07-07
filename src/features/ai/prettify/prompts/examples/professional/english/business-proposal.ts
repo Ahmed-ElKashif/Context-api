@@ -11,46 +11,100 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "Project Alpha: E-Commerce Platform Overhaul",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "Project Alpha: E-Commerce Platform Overhaul"
   },
   {
-    "heading": "Executive Summary",
+    "type": "heading",
     "level": 2,
-    "content": "This proposal outlines the strategy, timeline, and budget required to overhaul the existing e-commerce platform to improve conversion rates and mobile responsiveness.\n\n---"
+    "text": "Executive Summary"
   },
   {
-    "heading": "Project Objectives",
+    "type": "paragraph",
+    "text": "This proposal outlines the strategy, timeline, and budget required to overhaul the existing e-commerce platform to improve conversion rates and mobile responsiveness.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "Increase mobile conversion rate by 25%.",
-      "Decrease page load time to under 2 seconds.",
-      "Implement a unified checkout experience."
-    ]
+    "text": "Project Objectives"
   },
   {
-    "heading": "Scope of Work",
+    "type": "bullet_list_item",
+    "text": "Increase mobile conversion rate by 25%."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Decrease page load time to under 2 seconds."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Implement a unified checkout experience."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "The project will encompass frontend redesign, backend API optimization, and database migration."
+    "text": "Scope of Work"
   },
   {
-    "heading": "Phase 1: Design",
+    "type": "paragraph",
+    "text": "The project will encompass frontend redesign, backend API optimization, and database migration."
+  },
+  {
+    "type": "heading",
     "level": 3,
-    "content": "Creation of wireframes, UI/UX mockups, and interactive prototypes."
+    "text": "Phase 1: Design"
   },
   {
-    "heading": "Timeline & Milestones",
+    "type": "paragraph",
+    "text": "Creation of wireframes, UI/UX mockups, and interactive prototypes."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. Month 1: Requirements gathering and design approval.",
-      "2. Month 2-3: Frontend and backend development.",
-      "3. Month 4: Quality assurance, user acceptance testing, and launch."
+    "text": "Timeline & Milestones"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Month 1: Requirements gathering and design approval."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Month 2-3: Frontend and backend development."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "Month 4: Quality assurance, user acceptance testing, and launch."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Estimated Budget"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Item",
+      "Cost"
+    ],
+    "rows": [
+      [
+        "Design",
+        "$15,000"
+      ],
+      [
+        "Development",
+        "$45,000"
+      ],
+      [
+        "Testing & Deployment",
+        "$10,000"
+      ],
+      [
+        "**Total**",
+        "**$70,000**"
+      ]
     ]
-  },
-  {
-    "heading": "Estimated Budget",
-    "level": 2,
-    "content": "| Item | Cost |\n| --- | --- |\n| Design | $15,000 |\n| Development | $45,000 |\n| Testing & Deployment | $10,000 |\n| **Total** | **$70,000** |"
   }
 ];
 

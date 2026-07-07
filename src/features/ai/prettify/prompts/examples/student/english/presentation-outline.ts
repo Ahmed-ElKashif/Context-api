@@ -7,9 +7,57 @@ export const instructions = `
 `;
 
 export const example = [
-  { "heading": "Presentation: The Effects of Climate Change on Coral Reefs", "level": 1 },
-  { "heading": "Slide 1: Title & Introduction", "level": 2, "bulletItems": ["**Visual:** High-resolution before-and-after photo of the Great Barrier Reef bleaching.", "**Text:** Title, Presenter Names, Date."] },
-  { "heading": "Speaker Notes", "level": 3, "content": "> \"Welcome everyone. Today we are discussing a silent crisis happening beneath the waves. As you can see from this stark comparison, ocean acidification is rapidly accelerating coral bleaching.\"" },
-  { "heading": "Slide 2: What is Ocean Acidification?", "level": 2, "bulletItems": ["**Graphic:** Flowchart of CO2 entering the ocean and creating carbonic acid.", "**Bullet:** Lowers ocean pH.", "**Bullet:** Dissolves calcium carbonate."] },
-  { "heading": "Speaker Notes", "level": 3, "content": "> \"The chemistry is straightforward but devastating. When CO2 mixes with seawater, it creates carbonic acid. This literally dissolves the calcium carbonate structures that corals need to survive.\"" }
+  {
+    "type": "heading",
+    "level": 1,
+    "text": "Presentation: The Effects of Climate Change on Coral Reefs"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Slide 1: Title & Introduction"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Visual:** High-resolution before-and-after photo of the Great Barrier Reef bleaching."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Text:** Title, Presenter Names, Date."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Speaker Notes"
+  },
+  {
+    "type": "quote",
+    "text": "\"Welcome everyone. Today we are discussing a silent crisis happening beneath the waves. As you can see from this stark comparison, ocean acidification is rapidly accelerating coral bleaching.\""
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Slide 2: What is Ocean Acidification?"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Graphic:** Flowchart of CO2 entering the ocean and creating carbonic acid."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Bullet:** Lowers ocean pH."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Bullet:** Dissolves calcium carbonate."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Speaker Notes"
+  },
+  {
+    "type": "quote",
+    "text": "\"The chemistry is straightforward but devastating. When CO2 mixes with seawater, it creates carbonic acid. This literally dissolves the calcium carbonate structures that corals need to survive.\""
+  }
 ];

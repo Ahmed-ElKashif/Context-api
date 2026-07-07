@@ -7,33 +7,95 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "INVOICE #INV-2026-001",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "INVOICE #INV-2026-001"
   },
   {
-    "heading": "Billing Details",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Date of Issue:** June 4, 2026",
-      "**Due Date:** July 4, 2026",
-      "**Billed To:** John Smith, 123 Main St, New York, NY",
-      "**From:** Acme Web Studio, 456 Tech Park, CA"
+    "text": "Billing Details"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Date of Issue:** June 4, 2026"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Due Date:** July 4, 2026"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Billed To:** John Smith, 123 Main St, New York, NY"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "From:** Acme Web Studio, 456 Tech Park, CA"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Line Items"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Description",
+      "Details",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "1. Web Design Services",
+        "Complete redesign of the corporate landing page including mobile responsiveness.",
+        "$1,000.00"
+      ],
+      [
+        "2. Server Setup",
+        "Provisioning AWS infrastructure and CI/CD pipelines.",
+        "$500.00"
+      ],
+      [
+        "3. Maintenance Retainer",
+        "Monthly retainer for security updates (June).",
+        "$200.00"
+      ]
     ]
   },
   {
-    "heading": "Line Items",
+    "type": "heading",
     "level": 2,
-    "content": "| Description | Details | Amount |\n| --- | --- | --- |\n| 1. Web Design Services | Complete redesign of the corporate landing page including mobile responsiveness. | $1,000.00 |\n| 2. Server Setup | Provisioning AWS infrastructure and CI/CD pipelines. | $500.00 |\n| 3. Maintenance Retainer | Monthly retainer for security updates (June). | $200.00 |"
+    "text": "Invoice Totals"
   },
   {
-    "heading": "Invoice Totals",
-    "level": 2,
-    "content": "| Totals | Amount |\n| --- | --- |\n| Subtotal | $1,700.00 |\n| Tax (8%) | $136.00 |\n| **Total Due** | **$1,836.00** |"
+    "type": "table",
+    "headers": [
+      "Totals",
+      "Amount"
+    ],
+    "rows": [
+      [
+        "Subtotal",
+        "$1,700.00"
+      ],
+      [
+        "Tax (8%)",
+        "$136.00"
+      ],
+      [
+        "**Total Due**",
+        "**$1,836.00**"
+      ]
+    ]
   },
   {
-    "heading": "Payment Instructions",
+    "type": "heading",
     "level": 2,
-    "content": "> **Note:** Please remit payment via bank transfer to account #123456789 (Routing: 987654321). Thank you for your business!"
+    "text": "Payment Instructions"
+  },
+  {
+    "type": "quote",
+    "text": "**Note:** Please remit payment via bank transfer to account #123456789 (Routing: 987654321). Thank you for your business!"
   }
 ];
 

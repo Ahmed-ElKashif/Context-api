@@ -8,79 +8,159 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "FINAL EXAM: Web Development",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "FINAL EXAM: Web Development"
   },
   {
-    "heading": "Exam Information",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**Instructor:** Dr. Jane Smith",
-      "**Date:** June 4, 2026",
-      "**Time Limit:** 60 minutes"
+    "text": "Exam Information"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Instructor:** Dr. Jane Smith"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Date:** June 4, 2026"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**Time Limit:** 60 minutes"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Section 1 — Multiple Choice"
+  },
+  {
+    "type": "quote",
+    "text": "**Instructions:** Circle the correct answer for each question."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Question 1"
+  },
+  {
+    "type": "paragraph",
+    "text": "What is the primary purpose of the React library?"
+  },
+  {
+    "type": "mcq_option",
+    "letter": "A",
+    "text": "To manage relational databases"
+  },
+  {
+    "type": "mcq_option",
+    "letter": "B",
+    "text": "To build user interfaces using components"
+  },
+  {
+    "type": "mcq_option",
+    "letter": "C",
+    "text": "To compile C++ code into machine code"
+  },
+  {
+    "type": "mcq_option",
+    "letter": "D",
+    "text": "To style web pages with utility classes"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Section 2 — True or False"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Question 2"
+  },
+  {
+    "type": "paragraph",
+    "text": "**Statement:** React is primarily used for backend development. _(       )_"
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Section 3 — Code Analysis"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Code Snippet"
+  },
+  {
+    "type": "code",
+    "language": "javascript",
+    "text": "function App() {\n  return <h1>Hello World</h1>;\n}"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Question 3"
+  },
+  {
+    "type": "paragraph",
+    "text": "Explain what the code snippet above renders to the DOM."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Ensure you mention **JSX**."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Keep the answer under 50 words."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "Section 4 — Matching"
+  },
+  {
+    "type": "quote",
+    "text": "**Instructions:** Match the terms on the left with the correct definitions on the right."
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "Terms & Definitions"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Term",
+      "Definition"
+    ],
+    "rows": [
+      [
+        "1. State",
+        "**A)** Data passed down from a parent component."
+      ],
+      [
+        "2. Props",
+        "**B)** Internal data managed by the component itself."
+      ],
+      [
+        "3. Effect",
+        "**C)** A side-effect operation like fetching data."
+      ]
     ]
   },
   {
-    "heading": "Section 1 — Multiple Choice",
+    "type": "heading",
     "level": 2,
-    "content": "> **Instructions:** Circle the correct answer for each question."
+    "text": "Section 5 — Essay"
   },
   {
-    "heading": "Question 1",
+    "type": "heading",
     "level": 3,
-    "content": "What is the primary purpose of the React library?",
-    "bulletItems": [
-      "**A)** To manage relational databases",
-      "**B)** To build user interfaces using components",
-      "**C)** To compile C++ code into machine code",
-      "**D)** To style web pages with utility classes"
-    ]
+    "text": "Question 4"
   },
   {
-    "heading": "Section 2 — True or False",
-    "level": 2
-  },
-  {
-    "heading": "Question 2",
-    "level": 3,
-    "content": "**Statement:** React is primarily used for backend development. _(       )_"
-  },
-  {
-    "heading": "Section 3 — Code Analysis",
-    "level": 2
-  },
-  {
-    "heading": "Code Snippet",
-    "level": 3,
-    "content": "\`\`\`javascript\nfunction App() {\n  return <h1>Hello World</h1>;\n}\n\`\`\`"
-  },
-  {
-    "heading": "Question 3",
-    "level": 3,
-    "content": "Explain what the code snippet above renders to the DOM.",
-    "bulletItems": [
-      "Ensure you mention **JSX**.",
-      "Keep the answer under 50 words."
-    ]
-  },
-  {
-    "heading": "Section 4 — Matching",
-    "level": 2,
-    "content": "> **Instructions:** Match the terms on the left with the correct definitions on the right."
-  },
-  {
-    "heading": "Terms & Definitions",
-    "level": 3,
-    "content": "| Term | Definition |\n| --- | --- |\n| 1. State | **A)** Data passed down from a parent component. |\n| 2. Props | **B)** Internal data managed by the component itself. |\n| 3. Effect | **C)** A side-effect operation like fetching data. |"
-  },
-  {
-    "heading": "Section 5 — Essay",
-    "level": 2
-  },
-  {
-    "heading": "Question 4",
-    "level": 3,
-    "content": "Discuss the differences between **Server-Side Rendering (SSR)** and **Client-Side Rendering (CSR)**. Provide at least two pros and cons for each approach.\n\n---\n"
+    "type": "paragraph",
+    "text": "Discuss the differences between **Server-Side Rendering (SSR)** and **Client-Side Rendering (CSR)**. Provide at least two pros and cons for each approach.\n\n---"
   }
 ];
 

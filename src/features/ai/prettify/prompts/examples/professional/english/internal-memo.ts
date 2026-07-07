@@ -10,39 +10,68 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "INTERNAL MEMORANDUM",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "INTERNAL MEMORANDUM"
   },
   {
-    "heading": "Memo Details",
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**TO:** All Department Heads",
-      "**FROM:** Sarah Jenkins, Chief Operating Officer",
-      "**DATE:** November 4, 2025",
-      "**SUBJECT:** Implementation of the New Remote Work Policy"
-    ]
+    "text": "Memo Details"
   },
   {
-    "heading": "Background",
+    "type": "bullet_list_item",
+    "text": "**TO:** All Department Heads"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "FROM:** Sarah Jenkins, Chief Operating Officer"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "DATE:** November 4, 2025"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**SUBJECT:** Implementation of the New Remote Work Policy"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Following the Q3 employee satisfaction survey and consultation with the executive board, management has decided to update our current telecommuting framework to better support work-life balance.\n\n---"
+    "text": "Background"
   },
   {
-    "heading": "Discussion & Key Changes",
+    "type": "paragraph",
+    "text": "Following the Q3 employee satisfaction survey and consultation with the executive board, management has decided to update our current telecommuting framework to better support work-life balance.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "The updated policy provides greater flexibility while ensuring that core business hours and collaborative team meetings are not disrupted. The primary changes are as follows:"
+    "text": "Discussion & Key Changes"
   },
   {
-    "bulletItems": [
-      "Employees may now work remotely up to three (3) days per week, up from the previous two-day limit.",
-      "Tuesdays and Thursdays are designated as mandatory 'core in-office days' for all staff to facilitate cross-departmental collaboration.",
-      "Remote work hours must overlap with core business hours (10:00 AM to 3:00 PM EST) to ensure availability for ad-hoc communications."
-    ]
+    "type": "paragraph",
+    "text": "The updated policy provides greater flexibility while ensuring that core business hours and collaborative team meetings are not disrupted. The primary changes are as follows:"
   },
   {
-    "heading": "Action Required",
+    "type": "bullet_list_item",
+    "text": "Employees may now work remotely up to three (3) days per week, up from the previous two-day limit."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Tuesdays and Thursdays are designated as mandatory 'core in-office days' for all staff to facilitate cross-departmental collaboration."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "Remote work hours must overlap with core business hours (10:00 AM to 3:00 PM EST) to ensure availability for ad-hoc communications."
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "content": "Department heads must review the attached detailed policy document and discuss these changes with their respective teams by next Friday. Please submit any anticipated scheduling conflicts to Human Resources via the internal portal."
+    "text": "Action Required"
+  },
+  {
+    "type": "paragraph",
+    "text": "Department heads must review the attached detailed policy document and discuss these changes with their respective teams by next Friday. Please submit any anticipated scheduling conflicts to Human Resources via the internal portal."
   }
 ];

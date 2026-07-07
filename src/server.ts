@@ -2,6 +2,10 @@ import 'dotenv/config'
 import app from './app'
 import { connectDB } from './config/db'
 import { ModelRegistry } from './config/models.registry'
+// Initialize background workers
+import './core/queue/ai-worker'
+import { initFirebase } from './config/firebase.config'
+import { scheduleReEngagement } from './core/queue/notification.queue'
 
 // Connect to MongoDB
 connectDB()
@@ -9,10 +13,7 @@ connectDB()
 // Initialize all AI model instances (SRP: no model construction inside service methods)
 ModelRegistry.initialize()
 
-// Initialize background workers
-import './core/queue/ai-worker'
-import { initFirebase } from './config/firebase.config'
-import { scheduleReEngagement } from './core/queue/notification.queue'
+
 
 // Initialize Firebase
 initFirebase()
@@ -21,6 +22,8 @@ initFirebase()
 scheduleReEngagement().catch(err => {
   console.error('Failed to schedule re-engagement:', err)
 })
+// Background workers disabled for presentation (direct execution used instead)
+// import './core/queue/ai-worker'
 
 const PORT = process.env.PORT || 5000
 

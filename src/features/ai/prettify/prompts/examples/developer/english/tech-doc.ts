@@ -8,57 +8,121 @@ export const instructions = `
 
 export const example = [
   {
-    "heading": "User API Module Documentation",
-    "level": 1
+    "type": "heading",
+    "level": 1,
+    "text": "User API Module Documentation"
   },
   {
-    "heading": "Overview",
+    "type": "heading",
     "level": 2,
-    "content": "This module handles all user-related operations, including authentication, profile management, and role assignment. It uses JWT for authentication.\n\n---"
+    "text": "Overview"
   },
   {
-    "heading": "Installation",
+    "type": "paragraph",
+    "text": "This module handles all user-related operations, including authentication, profile management, and role assignment. It uses JWT for authentication.\n\n---"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "numberedItems": [
-      "1. **Clone:** Clone the repository from GitHub.",
-      "2. **Install:** Run \`npm install\` to fetch dependencies.",
-      "3. **Configure:** Set the \`JWT_SECRET\` in your \`.env\` file.",
-      "4. **Run:** Run \`npm run dev\` to start the local server."
+    "text": "Installation"
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Clone:** Clone the repository from GitHub."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Install:** Run `npm install` to fetch dependencies."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Configure:** Set the `JWT_SECRET` in your `.env` file."
+  },
+  {
+    "type": "numbered_list_item",
+    "text": "**Run:** Run `npm run dev` to start the local server."
+  },
+  {
+    "type": "heading",
+    "level": 2,
+    "text": "API Endpoints"
+  },
+  {
+    "type": "paragraph",
+    "text": "---"
+  },
+  {
+    "type": "heading",
+    "level": 3,
+    "text": "GET /api/users"
+  },
+  {
+    "type": "paragraph",
+    "text": "Fetches a list of all active users in the system.\n\n> **Note:** Requires Admin privileges."
+  },
+  {
+    "type": "heading",
+    "level": 4,
+    "text": "Query Parameters"
+  },
+  {
+    "type": "table",
+    "headers": [
+      "Parameter",
+      "Required",
+      "Default",
+      "Description"
+    ],
+    "rows": [
+      [
+        "**limit**",
+        "No",
+        "50",
+        "Maximum number of records to return."
+      ],
+      [
+        "**offset**",
+        "No",
+        "0",
+        "Pagination offset."
+      ]
     ]
   },
   {
-    "heading": "API Endpoints",
-    "level": 2,
-    "content": "---\n"
-  },
-  {
-    "heading": "GET /api/users",
-    "level": 3,
-    "content": "Fetches a list of all active users in the system.\n\n> **Note:** Requires Admin privileges."
-  },
-  {
-    "heading": "Query Parameters",
+    "type": "heading",
     "level": 4,
-    "content": "| Parameter | Required | Default | Description |\n| --- | --- | --- | --- |\n| **limit** | No | 50 | Maximum number of records to return. |\n| **offset** | No | 0 | Pagination offset. |"
+    "text": "Response Example"
   },
   {
-    "heading": "Response Example",
-    "level": 4,
-    "content": "Returns a \`200 OK\` with a JSON array of user objects."
+    "type": "paragraph",
+    "text": "Returns a `200 OK` with a JSON array of user objects."
   },
   {
-    "heading": "Code Snippet",
+    "type": "heading",
     "level": 3,
-    "content": "\`\`\`javascript\nfunction fetchUsers(req, res) {\n  const limit = req.query.limit || 50;\n  const offset = req.query.offset || 0;\n  return db.query('SELECT * FROM users LIMIT ? OFFSET ?', [limit, offset]);\n}\n\`\`\`"
+    "text": "Code Snippet"
   },
   {
-    "heading": "Error Codes",
+    "type": "code",
+    "language": "javascript",
+    "text": "function fetchUsers(req, res) {\n  const limit = req.query.limit || 50;\n  const offset = req.query.offset || 0;\n  return db.query('SELECT * FROM users LIMIT ? OFFSET ?', [limit, offset]);\n}"
+  },
+  {
+    "type": "heading",
     "level": 2,
-    "bulletItems": [
-      "**401 Unauthorized:** Missing or invalid JWT token.",
-      "**403 Forbidden:** User does not have Admin privileges.",
-      "**500 Internal Server Error:** Database connection failed."
-    ]
+    "text": "Error Codes"
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**401 Unauthorized:** Missing or invalid JWT token."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**403 Forbidden:** User does not have Admin privileges."
+  },
+  {
+    "type": "bullet_list_item",
+    "text": "**500 Internal Server Error:** Database connection failed."
   }
 ];
 
