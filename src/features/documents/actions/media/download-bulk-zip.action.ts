@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import { AppError } from '../../../../core/errors/AppError'
 import { ZipExportService } from '../../../export/zip-export.service'
-import archiver from 'archiver'
+const archiver = require('archiver')
 
-const { ZipArchive } = require('archiver') as { ZipArchive: new (opts?: object) => archiver.Archiver }
 
 // @route   POST /api/documents/download-bulk
 export const downloadBulkZip = async (
@@ -15,7 +14,8 @@ export const downloadBulkZip = async (
     const userId = req.user?._id?.toString()
     if (!userId) return next(new AppError('Unauthorized', 401))
 
-    const { documentIds = [], folderIds = [] } = req.body
+    const documentIds = req.body?.documentIds || [];
+    const folderIds = req.body?.folderIds || [];
 
     if (documentIds.length === 0 && folderIds.length === 0) {
       return next(new AppError('No documents or folders selected for download', 400))
@@ -24,9 +24,9 @@ export const downloadBulkZip = async (
     res.setHeader('Content-Type', 'application/zip')
     res.setHeader('Content-Disposition', `attachment; filename="context_bulk_export.zip"`)
 
-    const archive = new ZipArchive({ zlib: { level: 9 } })
+    const archive = archiver('zip', { zlib: { level: 9 } })
 
-    archive.on('warning', (err) => {
+    archive.on('warning', (err: any) => {
       if (err.code === 'ENOENT') {
         console.warn('[ZIP Warning]', err)
       } else {
@@ -34,7 +34,7 @@ export const downloadBulkZip = async (
       }
     })
 
-    archive.on('error', (err) => {
+    archive.on('error', (err: any) => {
       console.error('[ZIP Export Archiver Error]:', err)
       if (!res.headersSent) {
         next(err)

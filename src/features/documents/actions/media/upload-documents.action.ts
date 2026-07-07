@@ -4,6 +4,7 @@ import { uploadMemory } from '../../../../core/middlewares/upload.middleware'
 import { UploadService } from '../../upload/upload.service'
 import { AppError } from '../../../../core/errors/AppError'
 import { FolderCacheService } from '../../../../core/services/folder-cache.service'
+import { NotificationService } from '../../../../core/services/notification.service'
 
 const handleUpload = uploadMemory.array('files', 5)
 
@@ -34,6 +35,21 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
         FolderCacheService.invalidateUser(userId.toString())
         
         res.status(201).json({ success: true, count: 1, data: [docData], warning })
+
+        // 🔔 Send Push Notification
+        if ((req.user as any).fcmToken) {
+          setImmediate(async () => {
+            try {
+              await NotificationService.sendToUser((req.user as any).fcmToken, {
+                title: '✅ Upload Complete',
+                body: `Your file "${title || 'Document'}" has been saved successfully!`,
+                data: { type: 'UPLOAD_SUCCESS', screen: 'Home' }
+              })
+            } catch (err) {
+              console.error('FCM Upload Notification Error:', err);
+            }
+          })
+        }
         return
       }
 
@@ -74,6 +90,21 @@ export const uploadData = (req: Request, res: Response, next: NextFunction): voi
         skippedFiles,
         warning
       })
+
+      // 🔔 Send Push Notification
+      if ((req.user as any).fcmToken && createdDocs.length > 0) {
+        setImmediate(async () => {
+          try {
+            await NotificationService.sendToUser((req.user as any).fcmToken, {
+              title: '✅ Upload Complete',
+              body: `Successfully uploaded ${createdDocs.length} file(s). Analysis is starting...`,
+              data: { type: 'UPLOAD_SUCCESS', screen: 'Home' }
+            })
+          } catch (err) {
+            console.error('FCM Upload Notification Error 2:', err);
+          }
+        })
+      }
     } catch (error) {
       next(error)
     }

@@ -5,6 +5,8 @@ import { configureCloudinary } from '../../config/cloudinary'
 import { User } from './user.model'
 // NEW: Import the TokenBudgetService
 import { TokenBudgetService } from '../../core/services/token-budget.service'
+import { NotificationService } from '../../core/services/notification.service'
+import { SuggestedFocusService } from '../documents/analysis/suggested-focus.service'
 
 const extractCloudinaryPublicIdFromUrl = (url?: string): string | null => {
   if (!url) return null
@@ -196,6 +198,56 @@ export const getUserSettings = async (
         }
       }
     })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const saveFCMToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const userId = req.user?._id?.toString() || (req as any).user?.id
+    if (!userId) return next(new AppError('Unauthorized', 401))
+
+    const { fcmToken } = req.body
+    if (fcmToken === undefined) {
+      return next(new AppError('fcmToken must be provided (can be null to clear)', 400))
+    }
+
+    const updateQuery = fcmToken === null || fcmToken === '' 
+      ? { $unset: { fcmToken: 1 } } 
+      : { fcmToken }
+
+    const updatedUser = await User.findByIdAndUpdate(userId, updateQuery, { new: true })
+
+    // 🔥 Send Suggested Focus Notification on Login
+    if (updatedUser && fcmToken) {
+      SuggestedFocusService.getTopFocusDocuments(userId).then(docs => {
+        if (docs && docs.length > 0) {
+          const suggestedDoc = docs[0];
+          console.log(`[FCM] Sending Suggested Focus Notification on Login to ${fcmToken.substring(0, 10)} for document ${suggestedDoc._id}...`);
+          
+          NotificationService.sendToUser(fcmToken, {
+            title: '🎯 Suggested Focus Ready!',
+            body: `You have an unread focus session ready: "${suggestedDoc.title}".`,
+            data: { type: 'SUGGESTED_FOCUS', screen: 'Home', documentId: String(suggestedDoc._id) }
+          }).then(async () => {
+            console.log('[FCM] Login Notification sent successfully');
+          }).catch(err => {
+            console.error('[FCM] Failed to send login notification:', err)
+          });
+        } else {
+          console.log('[FCM] Skipping Login Notification (No analyzed documents found for Suggested Focus)');
+        }
+      }).catch(err => {
+        console.error('[FCM] Error fetching suggested focus documents on login:', err)
+      });
+    }
+    
+    res.status(200).json({ success: true, message: 'FCM Token saved successfully' })
   } catch (error) {
     next(error)
   }

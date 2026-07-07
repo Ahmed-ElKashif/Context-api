@@ -10,6 +10,7 @@ import {
   TokenBudgetService,
   estimateDocumentPipelineTokens
 } from '../../../core/services/token-budget.service'
+import { SuggestedFocusService } from '../../documents/analysis/suggested-focus.service'
 
 /**
  * @description Owns the background AI processing pipeline for uploaded documents.
@@ -216,6 +217,14 @@ export class DocumentPipelineService {
           aiStatus: 'Analyzed',
           document: updatedDoc
         })
+
+        // 🔔 Delegate FCM notification to SuggestedFocusService
+        // (runs AFTER the DB update, so the new doc is already Analyzed and included in rankings)
+        SuggestedFocusService.checkAndNotifyFocus(
+          (doc.user as any)._id.toString(),
+          id,
+          updatedDoc?.title || 'Document'
+        ).catch(err => console.error('[FCM] checkAndNotifyFocus failed:', err))
 
         console.log(
           `[AI Worker] Document ${id} successfully analyzed, orchestrated, scored, and embedded.`

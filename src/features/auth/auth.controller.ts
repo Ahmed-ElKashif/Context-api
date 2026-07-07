@@ -3,6 +3,7 @@ import { AuthService } from './auth.service'
 import { AppError } from '../../core/errors/AppError'
 import { COOKIE_NAME } from '../../core/middlewares/auth.middleware'
 import { User } from '../users/user.model'
+import { NotificationService } from '../../core/services/notification.service'
 
 import { CookieOptions } from 'express'
 
@@ -54,7 +55,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
         email: result.user?.email,
         persona: result.user?.persona,
         avatar: (result.user as any)?.avatar,
-        role: result.user?.role ?? 'user',   // ← added
+        role: result.user?.role ?? 'user',
         lastActiveDocumentId: (result.user as any)?.lastActiveDocumentId,
         lastActiveComparisonId: (result.user as any)?.lastActiveComparisonId,
         hasCompletedTour: (result.user as any)?.hasCompletedTour ?? false,
@@ -63,6 +64,9 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
         hasCompletedComparisonTour: (result.user as any)?.hasCompletedComparisonTour ?? false,
       }
     })
+
+
+
   } catch (error) {
     next(error)
   }

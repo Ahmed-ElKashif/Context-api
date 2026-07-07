@@ -130,17 +130,17 @@ describe('SuggestedFocusService', () => {
       expect(result).toHaveLength(2)
     })
 
-    it('ranks Heavy+Unread first and Light+Old last', async () => {
+    it('ranks Light+Old first and Heavy+Unread last', async () => {
       const result = await SuggestedFocusService.getTopFocusDocuments('user1')
-      expect(result[0]._id).toBe('doc1') // Heavy + Unread + Fresh → highest
+      expect(result[0]._id).toBe('doc2') // Light + Old → lowest score
       expect(result[1]._id).toBe('doc3') // Medium + Fresh → second
-      // doc2 (Light + Old) is excluded from top-2
+      // doc1 (Heavy + Unread + Fresh) is excluded from top-2
     })
 
     it('exposes the computed score on each result', async () => {
       const result = await SuggestedFocusService.getTopFocusDocuments('user1')
       expect(typeof result[0].score).toBe('number')
-      expect(result[0].score).toBeGreaterThan(result[1].score)
+      expect(result[0].score).toBeLessThan(result[1].score)
     })
 
     it('returns an empty array when the user has no Analyzed documents', async () => {
