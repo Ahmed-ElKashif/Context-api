@@ -78,15 +78,15 @@ export class ModelRegistry {
 
     // ─── Document Chat ──────────────────────────────────────────────────────
     this.documentChatService = new DocumentChatService(
-      new ChatOpenAI({ model: openAiDefault, temperature: 0.4 }).withFallbacks([
-        new ChatGroq({ model: groqInstant, temperature: 0.4 })
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.7 }).withFallbacks([
+        new ChatGroq({ model: groqInstant, temperature: 0.7 })
       ])
     )
 
     // ─── Comparison Service ─────────────────────────────────────────────────
     this.comparisonService = new ComparisonService(
-      new ChatOpenAI({ model: openAiDefault, temperature: 0.4 }).withFallbacks([
-        new ChatGroq({ model: groqInstant, temperature: 0.4 })
+      new ChatOpenAI({ model: openAiDefault, temperature: 0.7 }).withFallbacks([
+        new ChatGroq({ model: groqInstant, temperature: 0.7 })
       ])
     )
 
