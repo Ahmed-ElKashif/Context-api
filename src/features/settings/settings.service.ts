@@ -24,6 +24,9 @@ export class SettingsService {
         tokensUsed: budgetStatus.tokensUsed,
         dailyLimit: budgetStatus.limit,
         remaining: budgetStatus.remaining,
+        dailyTotalUsed: budgetStatus.dailyTotalUsed,
+        dailyTotalLimit: budgetStatus.dailyTotalLimit,
+        resetAt: budgetStatus.resetAt,
         monthlyUsed: monthlyStatus.tokensUsed,
         monthlyLimit: MONTHLY_TOKEN_BUDGET
       }
@@ -51,6 +54,9 @@ export class SettingsService {
         tokensUsed: budgetStatus.tokensUsed,
         dailyLimit: budgetStatus.limit,
         remaining: budgetStatus.remaining,
+        dailyTotalUsed: budgetStatus.dailyTotalUsed,
+        dailyTotalLimit: budgetStatus.dailyTotalLimit,
+        resetAt: budgetStatus.resetAt,
         monthlyUsed: monthlyStatus.tokensUsed,
         monthlyLimit: MONTHLY_TOKEN_BUDGET
       }
@@ -77,6 +83,9 @@ export class SettingsService {
         tokensUsed: budgetStatus.tokensUsed,
         dailyLimit: budgetStatus.limit,
         remaining: budgetStatus.remaining,
+        dailyTotalUsed: budgetStatus.dailyTotalUsed,
+        dailyTotalLimit: budgetStatus.dailyTotalLimit,
+        resetAt: budgetStatus.resetAt,
         monthlyUsed: monthlyStatus.tokensUsed,
         monthlyLimit: MONTHLY_TOKEN_BUDGET
       }
@@ -92,6 +101,8 @@ export class SettingsService {
         tokensUsed: budgetStatus.tokensUsed,
         dailyLimit: budgetStatus.limit,
         remaining: budgetStatus.remaining,
+        dailyTotalUsed: budgetStatus.dailyTotalUsed,
+        dailyTotalLimit: budgetStatus.dailyTotalLimit,
         resetAt: budgetStatus.resetAt
       },
       monthlyUsage: {

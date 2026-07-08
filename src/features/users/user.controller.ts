@@ -182,6 +182,8 @@ export const getUserSettings = async (
 
     // Fetch today's token consumption
     const budgetStatus = await TokenBudgetService.checkBudget(userId)
+    const monthlyStatus = await TokenBudgetService.getMonthlyUsage(userId)
+    const { MONTHLY_TOKEN_BUDGET } = require('../../core/services/token-budget.service')
 
     res.status(200).json({
       success: true,
@@ -194,7 +196,12 @@ export const getUserSettings = async (
         aiUsage: {
           tokensUsed: budgetStatus.tokensUsed,
           dailyLimit: budgetStatus.limit,
-          remaining: budgetStatus.remaining
+          remaining: budgetStatus.remaining,
+          dailyTotalUsed: budgetStatus.dailyTotalUsed,
+          dailyTotalLimit: budgetStatus.dailyTotalLimit,
+          resetAt: budgetStatus.resetAt,
+          monthlyUsed: monthlyStatus.tokensUsed,
+          monthlyLimit: MONTHLY_TOKEN_BUDGET
         }
       }
     })
