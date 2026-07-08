@@ -35,7 +35,8 @@ export class DeveloperEnglishClassifier {
 
     // Pull Request detection
     const isPR =
-      /\b(pull request|pr description|fixes #|closes #|what changed|why is this needed|testing steps|how to test|screenshots|checklist)\b/.test(lowerText)
+      /\b(pull request|pr description|fixes #|closes #|testing steps|how to test)\b/.test(lowerText) ||
+      (/\b(what changed|why is this needed|screenshots|checklist)\b/.test(lowerText) && /\b(pr|merge|review|commit|branch)\b/.test(lowerText))
 
     if (isPR) {
       patterns.push('Code Review Request')

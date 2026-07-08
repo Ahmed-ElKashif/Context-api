@@ -36,7 +36,8 @@ export class DeveloperArabicClassifier {
 
     // Pull Request detection
     const isPR =
-      /(طلب سحب|وصف طلب السحب|إصلاحات #|يغلق #|ما الذي تغير|لماذا هذا ضروري|خطوات الاختبار|كيفية الاختبار|لقطات شاشة|قائمة تحقق|pr description)/.test(lowerText)
+      /(طلب سحب|وصف طلب السحب|إصلاحات #|يغلق #|خطوات الاختبار|كيفية الاختبار|pr description)/.test(lowerText) ||
+      (/(ما الذي تغير|لماذا هذا ضروري|لقطات شاشة|قائمة تحقق)/.test(lowerText) && /(سحب|مراجعة|فرع|دمج|تغيير)/.test(lowerText))
 
     if (isPR) {
       patterns.push('Code Review Request')

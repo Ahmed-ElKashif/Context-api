@@ -7,7 +7,8 @@ export class StudentEnglishClassifier {
 
     // Study Guide detection
     const isStudyGuide =
-      /\b(study guide|key concepts|flashcards|chapter summary|review questions|definitions)\b/.test(lowerText)
+      /\b(study guide|flashcards|chapter summary|review questions|exam prep|course material)\b/.test(lowerText) ||
+      (/\b(key concepts|definitions)\b/.test(lowerText) && /\b(exam|test|quiz|study|chapter|lecture|syllabus)\b/.test(lowerText))
 
     if (isStudyGuide) {
       if (/\b(key concepts|definitions)\b/.test(lowerText)) patterns.push('Terminology')
@@ -195,7 +196,8 @@ export class StudentEnglishClassifier {
 
     // Essay detection (Fallback)
     const isEssay =
-      /\b(essay|thesis statement|introduction|body paragraphs|conclusion|argument|analytical|expository|persuasive)\b/.test(lowerText)
+      /\b(essay|thesis statement|body paragraphs|analytical essay|expository essay|persuasive essay)\b/.test(lowerText) ||
+      (/\b(introduction|conclusion|argument)\b/.test(lowerText) && /\b(essay|thesis|paragraph|assignment|prompt)\b/.test(lowerText))
 
     if (isEssay) {
       patterns.push('Essay Structure')
@@ -204,7 +206,8 @@ export class StudentEnglishClassifier {
 
     // Research Paper detection (Fallback)
     const isResearchPaper =
-      /\b(abstract|methodology|literature review|references|citations|discussion|results|conclusion)\b/.test(lowerText) &&
+      (/\b(literature review|research methodology|citations|peer-reviewed|academic paper)\b/.test(lowerText) ||
+       (/\b(abstract|methodology|references|discussion|results|conclusion)\b/.test(lowerText) && /\b(research|study|paper|journal|academic|thesis)\b/.test(lowerText))) &&
       !/\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\b/.test(lowerText)
 
     if (isResearchPaper) {
@@ -215,9 +218,8 @@ export class StudentEnglishClassifier {
 
     // Exam/Quiz detection (Absolute fallback)
     const isExam =
-      /\b(exam|quiz|test|midterm|final|assessment)\b/.test(lowerText) ||
-      /\b(multiple choice|true or false|right or wrong|fill in the blank|short answer|essay|matching)\b/.test(lowerText) ||
-      /\b(circle the correct answer|choose the best answer)\b/.test(lowerText) ||
+      /\b(exam|quiz|midterm|multiple choice|true or false|fill in the blank|circle the correct answer|choose the best answer)\b/.test(lowerText) ||
+      (/\b(test|final|assessment|short answer|matching)\b/.test(lowerText) && /\b(questions|grade|score|student|class|points)\b/.test(lowerText)) ||
       /\b([a-d]\)|[a-d]\.)\s+/i.test(text) // A) B) C) or a. b. c.
 
     if (isExam) {
