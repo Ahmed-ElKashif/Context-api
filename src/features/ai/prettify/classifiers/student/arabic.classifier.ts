@@ -8,7 +8,8 @@ export class StudentArabicClassifier {
 
     // Study Guide detection
     const isStudyGuide =
-      /(دليل دراسة|مفاهيم أساسية|بطاقات تعليمية|ملخص الفصل|أسئلة مراجعة|تعريفات)/.test(lowerText)
+      /(دليل دراسة|دليل الدراسة|بطاقات تعليمية|ملخص الفصل|أسئلة مراجعة|التحضير للامتحان|مواد الدورة)/.test(lowerText) ||
+      (/(مفاهيم أساسية|تعريفات)/.test(lowerText) && /(امتحان|اختبار|كويز|دراسة|فصل|محاضرة|منهج)/.test(lowerText))
 
     if (isStudyGuide) {
       if (/(مفاهيم أساسية|تعريفات)/.test(lowerText)) patterns.push('Terminology')
@@ -196,7 +197,8 @@ export class StudentArabicClassifier {
 
     // Essay detection (Fallback)
     const isEssay =
-      /(مقال|أطروحة|مقدمة|فقرات|خاتمة|حجة|تحليلي|تفسيري|مقنع)/.test(lowerText)
+      /(مقال|أطروحة|فقرات الجسم|مقال تحليلي|مقال تفسيري|مقال مقنع)/.test(lowerText) ||
+      (/(مقدمة|خاتمة|حجة)/.test(lowerText) && /(مقال|أطروحة|فقرة|واجب|موضوع)/.test(lowerText))
 
     if (isEssay) {
       patterns.push('Essay Structure')
@@ -205,8 +207,9 @@ export class StudentArabicClassifier {
 
     // Research Paper detection (Fallback)
     const isResearchPaper =
-      /(مستخلص|منهجية|مراجعة أدبيات|مراجع|استشهادات|مناقشة|نتائج|خاتمة)/.test(lowerText) &&
-      !/\\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\\b/.test(lowerText)
+      (/(مراجعة الأدبيات|منهجية البحث|استشهادات|مراجعة الأقران|ورقة أكاديمية)/.test(lowerText) ||
+       (/(مستخلص|منهجية|مراجع|مناقشة|نتائج|خاتمة)/.test(lowerText) && /(بحث|دراسة|ورقة|مجلة|أكاديمي|أطروحة)/.test(lowerText))) &&
+      !/\b(api|endpoint|swagger|openapi|changelog|readme|const|let|var|function|class|def|import|export|public|private)\b/.test(lowerText)
 
     if (isResearchPaper) {
       if (/(مستخلص|منهجية)/.test(lowerText)) patterns.push('Research Structure')
@@ -216,9 +219,8 @@ export class StudentArabicClassifier {
 
     // Exam/Quiz detection (Absolute fallback)
     const isExam =
-      /(امتحان|اختبار|كويز|تقييم|نصفي|نهائي)/.test(lowerText) ||
-      /(خيارات متعددة|صح أم خطأ|صح أو خطأ|أكمل الفراغ|إجابة قصيرة|مقال|توصيل)/.test(lowerText) ||
-      /(ضع دائرة|اختر الإجابة)/.test(lowerText) ||
+      /(امتحان|كويز|نصفي|خيارات متعددة|صح أم خطأ|صح أو خطأ|أكمل الفراغ|ضع دائرة|اختر الإجابة)/.test(lowerText) ||
+      (/(اختبار|تقييم|نهائي|إجابة قصيرة|توصيل)/.test(lowerText) && /(أسئلة|درجة|علامة|طالب|صف|نقاط)/.test(lowerText)) ||
       /([أ-د]\)|[أ-د]\.)\s+/i.test(text) // أ) ب) ج) أو أ. ب. ج.
 
     if (isExam) {
