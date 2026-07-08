@@ -32,7 +32,7 @@ describe('SettingsService', () => {
       ;(User.findById as jest.Mock).mockResolvedValueOnce(mockUser)
       
       ;(TokenBudgetService.checkBudget as jest.Mock).mockResolvedValueOnce({
-        tokensUsed: 1000, limit: 10000, remaining: 9000
+        tokensUsed: 1000, limit: 10000, remaining: 9000, dailyTotalUsed: 1000, dailyTotalLimit: 30000, resetAt: 'tomorrow'
       })
       ;(TokenBudgetService.getMonthlyUsage as jest.Mock).mockResolvedValueOnce({
         tokensUsed: 50000
@@ -63,7 +63,7 @@ describe('SettingsService', () => {
       ;(User.findById as jest.Mock).mockResolvedValueOnce(mockUser)
 
       ;(TokenBudgetService.checkBudget as jest.Mock).mockResolvedValueOnce({
-        tokensUsed: 0, limit: 100, remaining: 100
+        tokensUsed: 0, limit: 100, remaining: 100, dailyTotalUsed: 0, dailyTotalLimit: 300, resetAt: 'tomorrow'
       })
       ;(TokenBudgetService.getMonthlyUsage as jest.Mock).mockResolvedValueOnce({
         tokensUsed: 0
@@ -102,7 +102,7 @@ describe('SettingsService', () => {
   describe('getTokenBudget()', () => {
     it('returns token budget formatted', async () => {
       ;(TokenBudgetService.checkBudget as jest.Mock).mockResolvedValueOnce({
-        tokensUsed: 50, limit: 100, remaining: 50, resetAt: 'tomorrow'
+        tokensUsed: 50, limit: 100, remaining: 50, dailyTotalUsed: 50, dailyTotalLimit: 300, resetAt: 'tomorrow'
       })
       ;(TokenBudgetService.getMonthlyUsage as jest.Mock).mockResolvedValueOnce({
         tokensUsed: 200, requestCount: 10

@@ -4,10 +4,10 @@ import { TokenBudgetModel } from '../../features/ai/models/token-budget.model'
 
 /**
  * 8-hour block token budget per user. Configurable via env var.
- * Default: 50,000 tokens (gives them a healthy allowance every 8 hours).
+ * Default: 100,000 tokens (gives them a generous allowance every 8 hours — 300k/day total).
  * This forms a 'Habit Builder' loop where users return to the app when their tokens reset.
  */
-export const BLOCK_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '50000', 10)
+export const BLOCK_TOKEN_BUDGET = parseInt(process.env.AI_DAILY_TOKEN_BUDGET || '100000', 10)
 export const MONTHLY_TOKEN_BUDGET = parseInt(process.env.AI_MONTHLY_TOKEN_BUDGET || (BLOCK_TOKEN_BUDGET * 3 * 30).toString(), 10)
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
