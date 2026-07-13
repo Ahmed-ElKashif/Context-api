@@ -55,10 +55,11 @@ export const generateSemanticStructure = async (
         subfolders.forEach(sf => allFolderIds.add(sf._id.toString()))
       }
 
+      // No isOrganized filter — the flag is purely visual (tree icon).
+      // The user intentionally triggered re-organize, so include all docs regardless of status.
       const folderDocs = await DocumentModel.find({ 
         user: userId, 
-        folder: { $in: Array.from(allFolderIds) },
-        isOrganized: { $ne: true } 
+        folder: { $in: Array.from(allFolderIds) }
       }).select('_id title')
 
       const existingIds = new Set(documents.map((d: any) => d._id || d.id))

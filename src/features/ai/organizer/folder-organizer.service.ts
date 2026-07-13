@@ -82,15 +82,26 @@ export class FolderOrganizerService {
     // 4. Bind the injected model with structured output
     const llm = this.organizerModel.withStructuredOutput(ProposalSchema)
 
-    // 5. Build the lightweight document payload (summaries + tags only — no raw text)
-    const docPayload = dbDocs.map((doc) => ({
-      id: doc._id.toString(),
-      title: doc.title,
-      summary: doc.summary,
-      tags: doc.tags,
-      type: doc.contentType || doc.fileType,
-      cognitiveLoad: doc.cognitiveLoad
-    }))
+    // 5. Build the lightweight document payload (summaries + tags + current location)
+    const docPayload = dbDocs.map((doc) => {
+      const folderObj = doc.folder as any
+      // Derive the full ancestor path so the LLM understands where this doc currently lives.
+      // folder.path is the authoritative source (e.g. "testing/Chemistry/Exams");
+      // semanticPath is the fallback for docs not yet assigned to a physical folder.
+      const currentLocation =
+        folderObj?.path ||
+        (doc.semanticPath && doc.semanticPath !== '/' ? doc.semanticPath : null)
+
+      return {
+        id: doc._id.toString(),
+        title: doc.title,
+        summary: doc.summary,
+        tags: doc.tags,
+        type: doc.contentType || doc.fileType,
+        cognitiveLoad: doc.cognitiveLoad,
+        currentLocation // full path root→leaf, e.g. "testing/Chemistry/Exams" (null if unplaced)
+      }
+    })
 
     // 6. System prompt — the Librarian persona
     const systemPrompt = new SystemMessage(`
@@ -111,9 +122,14 @@ export class FolderOrganizerService {
       4. Group similar documents together.
       5. CRITICAL: Return exactly one update for EVERY document ID. Do not skip any.
       6. CRITICAL: NEVER use "Random Files" — this name is reserved.
+      7. Each document includes a "currentLocation" field — its FULL existing folder path (root → leaf,
+         e.g. "testing/Chemistry/Exams"). Use this as strong prior context about the document's subject.
+         Only propose a DIFFERENT path if the document's title, summary, and tags clearly indicate it
+         belongs elsewhere. Do NOT reclassify a document based on the folder name alone.
 
       ═══ REMINDER ═══
       Every document MUST appear exactly once. Never use "Random Files". Reuse existing folders when possible.
+      Respect "currentLocation" as ground truth unless semantic content clearly contradicts it.
     `)
 
     const humanPrompt = new HumanMessage(JSON.stringify(docPayload, null, 2))
