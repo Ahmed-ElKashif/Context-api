@@ -35,11 +35,11 @@ app.set('trust proxy', 1)
 // ==========================================
 
 const ALLOWED_ORIGINS: string[] = [
-  process.env.FRONTEND_URL,          // Primary: injected via Railway env var
-  'https://context-mvp-front.vercel.app',
+  process.env.FRONTEND_URL, // Primary: injected via Railway env var
+  'https://context-sfs-production.up.railway.app',
   'http://localhost:5173',
-  'http://localhost:3000',
-].filter(Boolean) as string[]        // Strips undefined if FRONTEND_URL is not set
+  'http://localhost:3000'
+].filter(Boolean) as string[] // Strips undefined if FRONTEND_URL is not set
 
 app.use(
   cors({
@@ -60,7 +60,13 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Session-Id', 'client-type']
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Requested-With',
+      'X-Session-Id',
+      'client-type'
+    ]
   })
 )
 
@@ -70,9 +76,12 @@ app.use(helmet())
 // Limit repeated requests to public APIs (Prevents brute-force / DDoS)
 const limiter = rateLimit({
   // In development, allow 10,000 requests. In production, 1,000.
-  max: process.env.NODE_ENV === 'development' ? 10000 : 1000, 
+  max: process.env.NODE_ENV === 'development' ? 10000 : 1000,
   windowMs: 60 * 60 * 1000, // 1 Hour
-  message: { success: false, message: 'Too many requests from this IP, please try again in an hour.' }
+  message: {
+    success: false,
+    message: 'Too many requests from this IP, please try again in an hour.'
+  }
 })
 app.use('/api', limiter)
 
@@ -82,11 +91,12 @@ const authLimiter = rateLimit({
   max: 20,
   // DEV: 1 minute. PROD: 15 minutes.
   windowMs: process.env.NODE_ENV === 'development' ? 1 * 60 * 1000 : 15 * 60 * 1000,
-  message: { 
-    success: false, 
-    message: process.env.NODE_ENV === 'development'
-      ? 'Too many login attempts from this IP, please try again in 1 minute. (Dev Mode)'
-      : 'Too many login attempts from this IP, please try again in 15 minutes.' 
+  message: {
+    success: false,
+    message:
+      process.env.NODE_ENV === 'development'
+        ? 'Too many login attempts from this IP, please try again in 1 minute. (Dev Mode)'
+        : 'Too many login attempts from this IP, please try again in 15 minutes.'
   }
 })
 
@@ -105,11 +115,11 @@ app.use(cookieParser())
 app.use(csrfProtection)
 
 app.use((req, res, next) => {
-  if (req.body) req.body = mongoSanitize.sanitize(req.body, { replaceWith: '_' });
-  if (req.params) req.params = mongoSanitize.sanitize(req.params, { replaceWith: '_' });
+  if (req.body) req.body = mongoSanitize.sanitize(req.body, { replaceWith: '_' })
+  if (req.params) req.params = mongoSanitize.sanitize(req.params, { replaceWith: '_' })
   // Skip modifying req.query entirely to prevent the Express 4.19+ getter crash.
   // Query strings are usually safe from deep NoSQL injection in this architecture anyway.
-  next();
+  next()
 })
 
 // Prevent HTTP Parameter Pollution: collapses duplicate query params into the last value
@@ -129,7 +139,7 @@ morgan.token('status-emoji', (_req, res) => {
   if (s >= 500) return '🔴' // Server error
   if (s >= 400) return '🟡' // Client error
   if (s >= 300) return '🔵' // Redirect
-  return '🟢'               // Success
+  return '🟢' // Success
 })
 
 // Dev format: emoji + method + url + status + response time
@@ -165,7 +175,7 @@ app.use('/api/ai', aiRoutes)
 app.use('/api/folders', folderRoutes)
 app.use('/api/comparison', comparisonRoutes)
 app.use('/api/prettify', prettifyRoutes)
-app.use('/api/admin', adminRoutes) // Admin routes (must be last to avoid conflicts) 
+app.use('/api/admin', adminRoutes) // Admin routes (must be last to avoid conflicts)
 app.use('/api/analytics', analyticsRoutes) // Analytics routes (after all other routes so it can track them)
 
 // 404 Handler for undefined routes
