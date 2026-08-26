@@ -1,6 +1,7 @@
 import express, { Application, Request, Response, NextFunction } from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import dotenv from 'dotenv'
 import morgan from 'morgan'
 import rateLimit from 'express-rate-limit'
 import mongoSanitize from 'express-mongo-sanitize'
@@ -26,6 +27,12 @@ import { analyticsMiddleware } from './core/middlewares/analytics.middleware'
 import { csrfProtection } from './core/middlewares/csrf.middleware'
 import analyticsRoutes from './features/analytics/analytics.routes'
 const app: Application = express()
+
+dotenv.config()
+// Normalize FRONTEND_URL to ensure it has a protocol (prevents CORS and email link errors)
+if (process.env.FRONTEND_URL && !process.env.FRONTEND_URL.startsWith('http')) {
+  process.env.FRONTEND_URL = `https://${process.env.FRONTEND_URL}`
+}
 
 // Trust the reverse proxy (required for Railway/Heroku/Render to pass secure cookies and real IPs)
 app.set('trust proxy', 1)
